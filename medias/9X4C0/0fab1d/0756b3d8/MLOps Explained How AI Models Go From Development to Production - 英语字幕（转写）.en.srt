@@ -1,0 +1,636 @@
+1
+00:00:00,430 --> 00:00:05,668
+MLOPS explained how AI actually gets to production.
+
+2
+00:00:06,446 --> 00:00:12,004
+Every production dashboard is green and the model is still making the wrong decision.
+
+3
+00:00:13,102 --> 00:00:15,556
+Offline accuracy is 86%.
+
+4
+00:00:16,942 --> 00:00:18,948
+The notebook demo looks flawless.
+
+5
+00:00:19,598 --> 00:00:23,268
+And then somebody says, perfect, put it in production.
+
+6
+00:00:24,174 --> 00:00:27,108
+And that is where the real problem begins.
+
+7
+00:00:27,982 --> 00:00:30,468
+Inside the notebook, the data is frozen.
+
+8
+00:00:31,118 --> 00:00:33,700
+In production, the data keeps changing.
+
+9
+00:00:34,446 --> 00:00:37,604
+It may perform beautifully in a controlled test.
+
+10
+00:00:38,446 --> 00:00:48,964
+Production adds new users, missing fields, delayed labels, changing behavior, and feature pipelines that can quietly diverge.
+
+11
+00:00:50,222 --> 00:00:59,524
+The API can stay online, latency can stay normal, your dashboard can stay green, and the model can still become wrong.
+
+12
+00:00:59,982 --> 00:01:11,280
+MLOps manages the gap between a successful experiment and a model that remains measurable, reproducible, and recoverable in production.
+
+13
+00:01:11,950 --> 00:01:17,156
+So in this video, we are taking one model from notebook to production step by step.
+
+14
+00:01:17,518 --> 00:01:24,388
+Then we will change its production data and see whether the system catches the failure before customers do.
+
+15
+00:01:24,782 --> 00:01:30,692
+By the end, MLOps should look like one continuous system for keeping AI trustworthy.
+
+16
+00:01:31,406 --> 00:01:33,636
+The notebook is not production.
+
+17
+00:01:34,190 --> 00:01:40,356
+Let us say we build a model that predicts whether a customer is likely to cancel a subscription.
+
+18
+00:01:41,038 --> 00:01:45,220
+The notebook knows exactly which data are loaded today.
+
+19
+00:01:45,520 --> 00:01:50,596
+Production needs to know how to reproduce the same result six months later.
+
+20
+00:01:50,862 --> 00:01:58,212
+We clean the data, create features, train models, compare metrics, and pick the best one.
+
+21
+00:01:58,990 --> 00:01:59,460
+Done?
+
+22
+00:01:59,982 --> 00:02:00,804
+Not even close.
+
+23
+00:02:01,294 --> 00:02:05,572
+The first production question is not what is the accuracy?
+
+24
+00:02:06,000 --> 00:02:10,640
+It is can somebody else reproduce what produced this model?
+
+25
+00:02:11,246 --> 00:02:21,668
+To reproduce the model, we need the data snapshot, code commit, feature logic, configuration, environment, and evaluation set.
+
+26
+00:02:22,542 --> 00:02:28,100
+If the answer is, I think it is in my notebook, the model is not production ready.
+
+27
+00:02:29,326 --> 00:02:33,444
+This is one reason MLOps differs from ordinary DevOps.
+
+28
+00:02:34,318 --> 00:02:38,436
+Deploying ML means tracking more than source code.
+
+29
+00:02:39,182 --> 00:02:47,876
+You manage code, data, features, model artifacts, configuration, evaluation results, and the serving environment.
+
+30
+00:02:48,654 --> 00:02:57,380
+Change the data, feature logic, dependencies or configuration, and the same training code can produce a different model.
+
+31
+00:02:58,126 --> 00:03:04,324
+First, I replace the manually executed notebook with a pipeline that records every step.
+
+32
+00:03:04,782 --> 00:03:10,020
+Instead of manually clicking cells in the correct order, the process becomes repeatable.
+
+33
+00:03:10,286 --> 00:03:19,268
+The pipeline validates the data, builds features, trains and evaluates the model, then packages and registers the result.
+
+34
+00:03:19,694 --> 00:03:21,412
+Not every run leaves evidence.
+
+35
+00:03:22,158 --> 00:03:32,100
+ML pipelines extend ordinary, CI or CD because they must validate code, data, schemas, and model quality.
+
+36
+00:03:32,942 --> 00:03:38,500
+That pipeline exists because production teams need to answer one important question.
+
+37
+00:03:39,534 --> 00:03:43,172
+Can we do this again and get a result we understand?
+
+38
+00:03:43,822 --> 00:03:46,148
+Now we can rebuild the candidate.
+
+39
+00:03:46,990 --> 00:03:49,700
+That still does not mean we should release it.
+
+40
+00:03:50,094 --> 00:03:52,068
+The model does not get the keys yet.
+
+41
+00:03:52,558 --> 00:03:55,428
+Now the pipeline produces a candidate model.
+
+42
+00:03:55,950 --> 00:04:03,440
+Version 12 raises overall accuracy from 84.1% to 84.8%.
+
+43
+00:04:04,654 --> 00:04:06,500
+Is that enough to replace production?
+
+44
+00:04:06,880 --> 00:04:07,140
+No.
+
+45
+00:04:07,566 --> 00:04:09,124
+The candidate needs a gate.
+
+46
+00:04:09,518 --> 00:04:12,324
+Compare it with the model already in production.
+
+47
+00:04:13,262 --> 00:04:16,036
+Check the metrics that matter to the business.
+
+48
+00:04:17,134 --> 00:04:27,536
+Then we test customer segments separately and discover that we call for annual plan, customers fell from 71% to 49%.
+
+49
+00:04:28,494 --> 00:04:33,572
+A fraud model that collapses on one customer segment is not automatically better.
+
+50
+00:04:34,158 --> 00:04:40,772
+A ranking model that improves clicks but hurts session quality is not automatically better.
+
+51
+00:04:41,454 --> 00:04:51,876
+If the candidate passes, the registry records exactly what it is, what produced it, and whether it has approval to serve traffic.
+
+52
+00:04:52,750 --> 00:05:00,388
+A registry tracks model versions, metadata, lineage, and which version is approved or currently serving.
+
+53
+00:05:00,910 --> 00:05:09,956
+MLflow describes the registry as a place to manage versions, lineage, analysis, and control deployment workflows.
+
+54
+00:05:10,862 --> 00:05:17,668
+It is the model's release history, including lineage, evaluation results, and deployment status.
+
+55
+00:05:18,542 --> 00:05:28,256
+Model version 12 needs more context than a file called final underscore model underscore v12 underscore really underscore final dot pkl.
+
+56
+00:05:28,782 --> 00:05:30,628
+Roll out like you expect trouble.
+
+57
+00:05:30,976 --> 00:05:32,896
+Now we have an approved candidate.
+
+58
+00:05:33,136 --> 00:05:36,996
+Approval earns the candidate a trial, not the entire audience.
+
+59
+00:05:38,190 --> 00:05:42,980
+Start small, maybe route a small percentage of traffic to the new model.
+
+60
+00:05:43,534 --> 00:05:52,132
+We send it 5% of traffic and compare service health, prediction behavior, and business outcomes with the current model.
+
+61
+00:05:53,358 --> 00:05:55,524
+If something goes wrong, roll back.
+
+62
+00:05:56,494 --> 00:06:04,420
+Stage releases matter even more in ML because a model can return a valid response and still make a poor decision.
+
+63
+00:06:05,262 --> 00:06:10,084
+That means operational health and model health are two different dashboards.
+
+64
+00:06:10,926 --> 00:06:13,284
+The first asks, is the service up?
+
+65
+00:06:13,934 --> 00:06:15,460
+Is latency acceptable?
+
+66
+00:06:16,334 --> 00:06:17,668
+Are errors increasing?
+
+67
+00:06:18,446 --> 00:06:23,460
+The second asks, do production inputs still look like the data we expected?
+
+68
+00:06:24,014 --> 00:06:27,972
+Are prediction patterns changing once real outcomes arrive?
+
+69
+00:06:28,336 --> 00:06:32,416
+Is production quality still close to the offline result?
+
+70
+00:06:33,070 --> 00:06:35,748
+Is the business outcome moving in the right direction?
+
+71
+00:06:36,302 --> 00:06:38,052
+Production AI needs both.
+
+72
+00:06:38,574 --> 00:06:40,484
+The world moves after deployment.
+
+73
+00:06:41,294 --> 00:06:43,332
+This is where the story gets interesting.
+
+74
+00:06:43,822 --> 00:06:46,916
+Three months later, the API is still perfect.
+
+75
+00:06:47,502 --> 00:06:55,172
+But churn predictions have jumped from 9% of customers to 31%, but customer behavior changes.
+
+76
+00:06:55,822 --> 00:06:58,628
+A new marketing campaign brings in a different audience.
+
+77
+00:06:59,310 --> 00:07:03,204
+Pricing changes, competitors change, the economy changes.
+
+78
+00:07:03,982 --> 00:07:07,588
+Your software can be doing exactly what it was told.
+
+79
+00:07:07,854 --> 00:07:14,596
+While the model becomes less useful, the marketing campaign changed the incoming customer population.
+
+80
+00:07:15,022 --> 00:07:16,196
+That is input drift.
+
+81
+00:07:16,576 --> 00:07:18,372
+Production data changes over time.
+
+82
+00:07:18,862 --> 00:07:21,828
+A second risk is training serving skew.
+
+83
+00:07:22,256 --> 00:07:26,628
+Production computes a feature differently from the training pipeline.
+
+84
+00:07:27,118 --> 00:07:34,340
+The feature logic used during training is not identical to the feature logic used when predictions are served.
+
+85
+00:07:34,734 --> 00:07:39,652
+Maybe training converted missing values one way while production handles them differently.
+
+86
+00:07:40,494 --> 00:07:43,748
+Same model, different inputs, different results.
+
+87
+00:07:44,622 --> 00:07:58,244
+Google Cloud model monitoring documentation explicitly treats both SKU and drift as production concerns and supports, thresholds and alerts around changes in feature distributions.
+
+88
+00:07:58,798 --> 00:08:04,100
+This is why the API is healthy is not the same as the AI is healthy.
+
+89
+00:08:04,846 --> 00:08:07,844
+A green dashboard can still hide a bad model.
+
+90
+00:08:08,302 --> 00:08:14,276
+Zillow offers a useful cautionary example, but it is important to describe it correctly.
+
+91
+00:08:14,734 --> 00:08:18,564
+In 2021, Zillow decided to wind down Zillow offers.
+
+92
+00:08:18,990 --> 00:08:26,948
+Its regulatory filing cited home pricing, unpredictability, capacity constraints, and other operational challenges.
+
+93
+00:08:27,918 --> 00:08:38,724
+The company recorded a $304.4 million inventory right down after buying homes at prices above its updated estimates of future selling prices.
+
+94
+00:08:39,790 --> 00:08:43,428
+This was not simply one bad algorithm crashed a company.
+
+95
+00:08:44,142 --> 00:08:50,468
+It involved forecasting, changing market conditions, operations, and scale.
+
+96
+00:08:51,150 --> 00:08:53,124
+That is why the example matters.
+
+97
+00:08:53,870 --> 00:08:56,196
+Real ML systems do not live alone.
+
+98
+00:08:56,814 --> 00:08:59,588
+They sit inside business processes.
+
+99
+00:09:00,302 --> 00:09:06,436
+A prediction can be technically generated, operationally accepted, and financially wrong.
+
+100
+00:09:07,150 --> 00:09:18,276
+ML ops cannot remove business risk, but lineage, monitoring, staged rollout, and rollback can expose problems earlier and limit their reach.
+
+101
+00:09:19,118 --> 00:09:22,756
+Monitoring without a response plan is only observation.
+
+102
+00:09:23,022 --> 00:09:26,032
+Our prediction distribution crosses its threshold.
+
+103
+00:09:26,414 --> 00:09:29,636
+The system pauses the rollout and opens an investigation.
+
+104
+00:09:30,318 --> 00:09:40,068
+The team decides whether the change is expected, whether new labels confirm a quality problem, and whether to restrain or roll back.
+
+105
+00:09:40,814 --> 00:09:44,708
+Good MLOps connects monitoring to controlled decisions.
+
+106
+00:09:45,806 --> 00:09:51,108
+It does not mean every alert should automatically train and deploy a new model.
+
+107
+00:09:51,534 --> 00:09:57,220
+Automatic retraining can help, but corrupted new data can also make the next model worse.
+
+108
+00:09:58,062 --> 00:10:01,156
+That is why evaluation gates remain important.
+
+109
+00:10:01,966 --> 00:10:05,188
+The goal is controlled, change backed by evidence.
+
+110
+00:10:06,158 --> 00:10:08,420
+It is controlled automation with evidence.
+
+111
+00:10:09,294 --> 00:10:14,020
+And the amount of control should match the cost of failure.
+
+112
+00:10:14,414 --> 00:10:19,524
+A low-risk internal recommendation tool may need simple versioning and monitoring.
+
+113
+00:10:20,046 --> 00:10:32,644
+A model influencing credit, healthcare, pricing, safety, or large financial decisions needs much stronger traceability, review, rollout, and the rollback controls.
+
+114
+00:10:33,646 --> 00:10:36,100
+Generative AI adds more moving parts.
+
+115
+00:10:37,006 --> 00:10:41,188
+The same production thinking is now moving into generative AI.
+
+116
+00:10:41,998 --> 00:10:47,236
+For an LLM application, the model may not be the only thing that changes.
+
+117
+00:10:47,982 --> 00:10:57,700
+In an LLM application, prompts, retrieval data, tool permissions, embeddings, and provider versions all affect behavior.
+
+118
+00:10:58,478 --> 00:11:06,992
+Now teams also need evaluations for groundedness, task success, safety, latency, and cost.
+
+119
+00:11:07,886 --> 00:11:18,692
+Traditional MLOps still matters while AI engineers increasingly work with model gateways, retrieval, evaluations, tracing, and agent monitoring.
+
+120
+00:11:18,992 --> 00:11:20,324
+The technology changes.
+
+121
+00:11:20,878 --> 00:11:30,084
+The production question does not can we reproduce what happened, measure whether it still works, and recover safely when it does not.
+
+122
+00:11:30,606 --> 00:11:40,644
+The fastest way to learn MLOps is to build one model, break it deliberately, and prove that you can detect and reverse the failure.
+
+123
+00:11:41,390 --> 00:11:43,524
+Build one model and make it survive.
+
+124
+00:11:44,192 --> 00:11:45,092
+Version the code.
+
+125
+00:11:45,838 --> 00:11:47,908
+Track the data and configuration.
+
+126
+00:11:48,718 --> 00:11:49,988
+Make training repeatable.
+
+127
+00:11:50,702 --> 00:11:52,420
+Containerize the serving path.
+
+128
+00:11:53,102 --> 00:11:54,468
+Create automated tests.
+
+129
+00:11:55,374 --> 00:11:57,028
+Register model versions.
+
+130
+00:11:57,966 --> 00:11:59,620
+Deploy one version.
+
+131
+00:12:00,142 --> 00:12:02,916
+Monitor service health and model behavior.
+
+132
+00:12:03,630 --> 00:12:05,668
+Then deliberately break something.
+
+133
+00:12:06,734 --> 00:12:08,292
+Change the input distribution.
+
+134
+00:12:08,814 --> 00:12:10,500
+Change the feature transformation.
+
+135
+00:12:11,054 --> 00:12:12,804
+Deploy a weaker candidate.
+
+136
+00:12:13,326 --> 00:12:14,724
+Can you detect the problem?
+
+137
+00:12:15,150 --> 00:12:17,828
+Can you identify which version caused it?
+
+138
+00:12:18,414 --> 00:12:20,420
+Can you reproduce the previous model?
+
+139
+00:12:21,070 --> 00:12:21,988
+Can you roll back?
+
+140
+00:12:22,734 --> 00:12:25,060
+That project teaches the real job.
+
+141
+00:12:25,614 --> 00:12:26,340
+Tools change.
+
+142
+00:12:26,958 --> 00:12:30,916
+Reproducibility, measurement, and recovery remain the job.
+
+143
+00:12:31,598 --> 00:12:35,908
+So the next time somebody says the model is ready, just deploy it.
+
+144
+00:12:36,302 --> 00:12:38,788
+Remember what production actually means.
+
+145
+00:12:39,406 --> 00:12:48,196
+The model shipped, production data changed, monitoring detected the shift, and the team returned traffic to a known version.
+
+146
+00:12:48,686 --> 00:12:50,724
+That complete loop is MLOps.
+
+147
+00:12:51,790 --> 00:12:52,836
+That is MLOps.
+
+148
+00:12:53,550 --> 00:12:56,740
+Not a collection of dashboards and cloud logos.
+
+149
+00:12:57,518 --> 00:13:04,260
+It is the lifecycle system that makes models reproducible, measurable, and recoverable.
+
+150
+00:13:05,262 --> 00:13:09,220
+The part that answers the questions the notebook cannot answer.
+
+151
+00:13:09,952 --> 00:13:11,792
+Is this still the right model?
+
+152
+00:13:12,590 --> 00:13:15,044
+Is it still seeing the world we trained it for?
+
+153
+00:13:15,598 --> 00:13:16,900
+Can we prove what happened?
+
+154
+00:13:17,390 --> 00:13:19,044
+Can we recover if we are wrong?
+
+155
+00:13:20,224 --> 00:13:24,324
+Because getting AI into production is not the finish line.
+
+156
+00:13:25,006 --> 00:13:28,036
+Production is where the test finally becomes real.
+
+157
+00:13:28,910 --> 00:13:32,196
+If this video made MLOps click for you, subscribe.
+
+158
+00:13:32,878 --> 00:13:39,748
+Next, we'll build this pipeline and follow one model from raw data to a monitored production endpoint.
+
+159
+00:13:40,526 --> 00:13:42,980
+That is where the architecture becomes real.
+
