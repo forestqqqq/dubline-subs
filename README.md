@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How Digital Electronics Works Explained Slowly (For Sleep)](medias/73X54/) | Quantara Explains | 2026-11-30 |
 | [NVIDIA NCP-AAI Practice Exam 8: 65 Agentic AI Professional Questions Explained](medias/62YMD/) | Core Concept Learning | 2026-11-30 |
 | [MLOps Architecture on AWS vs Azure vs GCP \| Multi-Cloud MLOps Explained](medias/604WQ/) | Skillfyme | 2026-11-30 |
 | [India is 3rd in Quantum Research - So Why No Billion-Dollar Companies?](medias/BS1XE/) | AIM Network | 2026-11-28 |
