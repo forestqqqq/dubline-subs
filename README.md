@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Claude’s New Artifacts Are Amazing (Master it in 15 minutes)](medias/83X39/) | Ben AI | 2026-11-30 |
 | [How Digital Electronics Works Explained Slowly (For Sleep)](medias/73X54/) | Quantara Explains | 2026-11-30 |
 | [NVIDIA NCP-AAI Practice Exam 8: 65 Agentic AI Professional Questions Explained](medias/62YMD/) | Core Concept Learning | 2026-11-30 |
 | [MLOps Architecture on AWS vs Azure vs GCP \| Multi-Cloud MLOps Explained](medias/604WQ/) | Skillfyme | 2026-11-30 |
