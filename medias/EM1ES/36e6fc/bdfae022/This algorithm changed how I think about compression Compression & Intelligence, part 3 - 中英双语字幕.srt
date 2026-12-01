@@ -1,0 +1,1900 @@
+1
+00:00:00,000 --> 00:00:09,316
+这段动画展示了一种算法，它能把大段文本压缩到每
+字符不到 1 比特，如果仔细想想，这简直不可思议。
+This animation is previewing an algorithm that can compress large pieces of text down to less than just one bit per character,
+which is kind of mind-boggling if you think about it.
+
+2
+00:00:09,646 --> 00:00:20,160
+实际上有一个关于文本压缩的公开奖金，被称为 Hutter 奖，任何能打破目前记录、
+把 1 GB 的 Wikipedia 压缩到尽可能小的人都可以获得。
+There's actually an open cash prize for text compression, it's known as the Hutter prize,
+available to anyone who can beat the current best record for compressing a gigabyte of Wikipedia as small as possible.
+
+3
+00:00:20,462 --> 00:00:24,240
+我保证，我们会在适当的时候深入探讨这段动画具体展示了什么。
+I promise we'll build up to what exactly this animation is showing in due time.
+
+4
+00:00:24,622 --> 00:00:30,800
+它所传达的核心思想是……好吧，我本来想说它是这里几个获奖作品的基础，但那并不准确。
+The core idea that it conveys underlies, well I was going to say it
+underlies several of the winning submissions here, but that's not true.
+
+5
+00:00:30,990 --> 00:00:33,924
+它实际上是所有作品的核心，每一个作品都是如此。
+It's actually the backbone for all of them, every single one.
+
+6
+00:00:34,382 --> 00:00:36,356
+而且这种方法甚至不局限于文本。
+And the method is not even specific to text.
+
+7
+00:00:36,640 --> 00:00:42,532
+这是一种完全通用的技术，你可以用它来压缩图像、视频、音频，或者任何数据类型。
+It is a fully general technique that you could use to compress images or videos, audio, really any data type.
+
+8
+00:00:43,054 --> 00:00:47,876
+而且这个算法也让我对「压缩即智能」这个短语有了不同的思考。
+And this algorithm also got me thinking differently about that phrase, compression is intelligence.
+
+9
+00:00:48,398 --> 00:00:51,200
+但我打算把相关的讨论留到最后。
+But I'll save the discussion for that until the end.
+
+10
+00:00:54,640 --> 00:01:05,120
+和任何压缩算法一样，你可以把它看作是两个互补的程序：
+一个由发送方用于将文本编码为 0 和 1（最好越少越好），
+As with any compression algorithm, you can think of this as two complementary programs,
+one used by a sender to encode text into ones and zeros, preferably as few as possible,
+
+11
+00:01:05,120 --> 00:01:05,380
+和任何压缩算法一样，你可以把它看作是两个互补的程序：
+一个由发送方用于将文本编码为 0 和 1（最好越少越好），
+and the other used by the receiver to decode that bitstream back into text.
+
+12
+00:01:05,380 --> 00:01:09,604
+另一个由接收方用于将该比特流解码回文本。
+and the other used by the receiver to decode that bitstream back into text.
+
+13
+00:01:10,126 --> 00:01:16,480
+这里的目标是无损压缩，这意味着输出必须是原始输入的精确副本。
+And the goal here is lossless compression, meaning that output needs to be an exact replica of the original input.
+
+14
+00:01:16,782 --> 00:01:24,772
+而且 Hutter 奖的获胜标准不仅仅取决于压缩表示的大小，还要考虑到解码程序的大小。
+And winners for that Hutter prize are not just determined based on the size of this compressed representation,
+it also takes into account the size of the decoding program.
+
+15
+00:01:25,806 --> 00:01:28,964
+所以，想象一下你现在正准备去赢这个奖。
+So imagine yourself right now setting out to win this prize.
+
+16
+00:01:29,390 --> 00:01:30,000
+你会从哪里开始？
+Where would you start?
+
+17
+00:01:30,190 --> 00:01:32,804
+你甚至该如何着手构思出这样的算法呢？
+How would you even begin to concoct such an algorithm?
+
+18
+00:01:33,486 --> 00:01:37,796
+一个选择是深入思考可压缩性的根本极限。
+One option would be to think deeply about the fundamental limit of compressibility.
+
+19
+00:01:38,190 --> 00:01:42,640
+毕竟，理解这一极限的本质可能会告诉我们如何接近它。
+After all, understanding the nature of that limit might inform how to get close to it.
+
+20
+00:01:42,958 --> 00:01:45,796
+我们之前在上一章讲过这个内容，但值得快速回顾一下。
+We've covered this in a previous chapter, but it's worth a quick recap.
+
+21
+00:01:46,158 --> 00:01:57,668
+早在 20 世纪 40 年代，Claude Shannon 就证明了，对一条消息进行最优压缩所使用的比特数，
+大约是看到该消息的概率的负对数（以 2 为底）。
+Back in the 1940s, Claude Shannon showed that the number of bits used for an optimal compression of a message should be approximately
+the negative log base 2 of the probability of seeing that message.
+
+22
+00:01:58,030 --> 00:02:08,120
+这个负对数数值就是他定义的事件的信息量。我之前说过，我有点希望我们能采用另一种约定，
+把它称为 p 的对数（以 1/2 为底），因为我认为这更能体现这个表达式试图传达的核心属性。
+This negative log quantity is what he defined as the information of an event, and I've said before,
+I kind of wish we had adopted a convention of calling this the log base one half of p instead,
+
+23
+00:02:08,120 --> 00:02:13,200
+这个负对数数值就是他定义的事件的信息量。我之前说过，我有点希望我们能采用另一种约定，
+把它称为 p 的对数（以 1/2 为底），因为我认为这更能体现这个表达式试图传达的核心属性。
+since I think that better captures the core property that this expression is trying to convey.
+
+24
+00:02:13,454 --> 00:02:19,332
+也就是说，每当概率减半一次，信息量就增加 1 比特。
+Namely, each time a probability gets chopped in half, the information content increases by one bit.
+
+25
+00:02:20,430 --> 00:02:27,908
+例如，一个概率为 (1/2)^k 的消息，恰好拥有 k 比特的信息量。
+So, for example, a message with a probability of one half raised to the power k has exactly k bits of information.
+
+26
+00:02:28,750 --> 00:02:32,320
+看看 Shannon 的结果，一方面，这非常直观。
+Looking at Shannon's result, on the one hand, this is very intuitive.
+
+27
+00:02:32,622 --> 00:02:37,636
+更可能的消息需要更少的比特，而不太可能的消息需要更多的比特。
+More likely messages require fewer bits, and less likely messages require more bits.
+
+28
+00:02:38,000 --> 00:02:41,440
+而且这个更精确的陈述本身也相当直观。
+And the more precise statement itself is also decently intuitive.
+
+29
+00:02:41,614 --> 00:02:46,596
+每多需要 1 比特，就对应一个概率减半的消息。
+Each time one more bit is required, it corresponds to a message that's half as likely.
+
+30
+00:02:46,990 --> 00:02:53,220
+但另一方面，如果你认真思考这个结果究竟在表达什么，它似乎完全荒谬。
+On the other hand, though, if you really think seriously about what this whole result is saying, it seems utterly absurd.
+
+31
+00:02:53,774 --> 00:02:58,640
+花点时间思考一段包含大量高度可预测字符的文字。
+Take a moment to think about some passage with a large number of highly predictable characters.
+
+32
+00:02:59,118 --> 00:03:02,500
+假设我给你 US Constitution 前言的开头。
+Say I give you the opening to the preamble of the US Constitution.
+
+33
+00:03:02,926 --> 00:03:12,040
+在读了这几个词之后，作为熟悉著名历史文献的聪明观众，只要引用内容的上下文变清晰，
+你几乎就能非常自信地预测出接下来要出现的内容。
+After these first few words, you, an intelligent viewer familiar with famous historical documents,
+can predict with a very high confidence what's going to follow pretty
+
+34
+00:03:12,040 --> 00:03:15,620
+在读了这几个词之后，作为熟悉著名历史文献的聪明观众，只要引用内容的上下文变清晰，
+你几乎就能非常自信地预测出接下来要出现的内容。
+much as soon as the context of what's being quoted has become clear.
+
+35
+00:03:16,142 --> 00:03:21,092
+假设你给紧接在第一句后面的所有字符各分配 50% 的概率。
+Say you give a 50% chance to all of these characters following that first phrase.
+
+36
+00:03:21,614 --> 00:03:27,268
+这意味着这些剩余字符的 Shannon 信息量仅仅是 1 比特。
+That would mean that the Shannon information of those remaining characters is just one bit.
+
+37
+00:03:27,790 --> 00:03:34,916
+即使你给出现这些特定字符的概率设为 1/1000，那也仍然只有 10 比特的 Shannon 信息量。
+Even if you gave a 1 in 1000 chance to those being the specific characters that arise,
+that's still only 10 bits of Shannon information.
+
+38
+00:03:35,310 --> 00:03:39,908
+但现在试想一下，要编写一个能把文本转换成 0 和 1 的程序。
+But now try to imagine writing a program that converts text into ones and zeros.
+
+39
+00:03:40,270 --> 00:03:49,156
+要把整段话的大部分内容塞进仅仅 1 比特，甚至 10 比特里，这听起来……嗯，简直荒谬。
+The prospect of somehow cramming most of a full paragraph down into just one bit, or even 10 bits, feels, well, ridiculous.
+
+40
+00:03:50,062 --> 00:03:56,164
+作为对比，使用默认的 ASCII 编码，这些单词就要消耗超过 2500 比特。
+For comparison, the default encoding using ASCII would spend over 2500 bits on these words.
+
+41
+00:03:56,878 --> 00:04:05,924
+你们中有些人可能听说过 Huffman encodings，这是一种更高效的将单个字符与比特串关联的方
+法，让更常见的字符拥有更短的比特串。
+Some of you may have heard of Huffman encodings, a more efficient way to associate individual characters with bit strings,
+such that more common characters get shorter bit strings.
+
+42
+00:04:06,414 --> 00:04:13,316
+使用我左侧展示的特定 Huffman 编码，这一部分也只能压缩到大约 1500 比特。
+Using the specific Huffman encoding I have illustrated on the left, that only gets you down to around 1500 bits for this section.
+
+43
+00:04:13,774 --> 00:04:26,350
+即使你为了更聪明而尝试对更大的字母块应用 Huffman 编码，就像现代语言模型使用的标记一样，
+但即便如此，依然似乎完全无法实现：无论多么可预测，整段话的大部分内容无论如何也无法塞
+Even if you try to get smarter by applying a Huffman encoding to larger chunks of letters instead,
+something like the tokens used by modern language models, it just seems completely intractable to hope that most of a full paragraph
+
+44
+00:04:26,350 --> 00:04:29,710
+即使你为了更聪明而尝试对更大的字母块应用 Huffman 编码，就像现代语言模型使用的标记一样，
+但即便如此，依然似乎完全无法实现：无论多么可预测，整段话的大部分内容无论如何也无法塞
+like this, no matter how predictable, could ever fit into just a single bit, or even into a small handful of bits.
+
+45
+00:04:29,710 --> 00:04:32,452
+进仅仅 1 比特，甚至几个比特里。
+like this, no matter how predictable, could ever fit into just a single bit, or even into a small handful of bits.
+
+46
+00:04:33,198 --> 00:04:37,124
+然而，到本视频结束时，你将看到正是这种情况发生了。
+And yet, by the end of this video, you're going to see exactly this happening.
+
+47
+00:04:38,318 --> 00:04:46,628
+像 Huffman 编码这种总是将给定字符转换为固定比特串的方法，
+问题在于它完全没有考虑到上下文。
+The issue with any method like a Huffman encoding that always turns a given
+character into a fixed bit string is that it does nothing to incorporate context.
+
+48
+00:04:47,246 --> 00:04:57,892
+Claude Shannon 的结论告诉我们，可压缩性完全与可预测性挂钩，
+但给定单词的可预测性会根据它前面的内容而大幅变化。
+Claude Shannon's result is telling us compressibility is entirely tied to predictability,
+but predictability of a given word can vary a lot depending on what came before it.
+
+49
+00:04:58,798 --> 00:05:11,044
+现在，到了 2020 年代，如果我告诉你，嘿，我们需要利用文本基于上下文的可预测性，
+我们手头有一个非常明显的工具，那就是大语言模型。
+Now, sitting here in the 2020s, if I told you, hey, we need to leverage the predictability of text based on the context around it,
+there's a very obvious tool at our disposal, namely a large language model.
+
+50
+00:05:11,598 --> 00:05:17,568
+实际上，这里的“大”并不重要，而且正如我们稍后看到的，小模型反而有真正的优势。
+And actually, the large part here doesn't matter, and if anything, as we'll see later, small ones have a real advantage.
+
+51
+00:05:17,998 --> 00:05:31,460
+语言模型专门经过训练，用于接收一段任意文本并预测接下来的内容，
+而这个预测表现为对所有可能后续选项的概率分布。
+A language model is specifically trained to take in an arbitrary piece of text and make a prediction of what comes next,
+where that prediction takes the form of a probability distribution over a set of all possible choices for what might come next.
+
+52
+00:05:32,558 --> 00:05:39,492
+但即便我只是给你一个黑盒预测机器，要把这个变成压缩算法并不是显而易见的。
+But even if I just hand you some black box prediction machine, it's
+really not obvious how you would turn that into a compression algorithm.
+
+53
+00:05:40,494 --> 00:05:52,932
+回顾我们之前关于发送方和接收方的设定，我们在整个视频中要做的关键补充是：
+假设双方都拥有同一个语言模型，并将其作为编码和解码过程的一部分。
+Looking back at our setup with a sender and a receiver, the critical addition we're going to make for this whole video is to assume
+that each one has a copy of the same language model that can be used as part of that encoding and decoding process.
+
+54
+00:05:53,870 --> 00:06:04,370
+思考这个算法最好的方式是：你可以插入一个任意的语言模型，
+然后该模型做出的预测将多次用于编码和解码过程，
+The best way to think about this algorithm is that it's something where you can kind of slot in an arbitrary language model,
+and then the predictions that model makes are going to be used many times for the encoding and the decoding processes,
+
+55
+00:06:04,370 --> 00:06:05,520
+基本上，你使用的模型越好，最终的压缩效果就越好。
+The best way to think about this algorithm is that it's something where you can kind of slot in an arbitrary language model,
+and then the predictions that model makes are going to be used many times for the encoding and the decoding processes,
+
+56
+00:06:05,520 --> 00:06:09,316
+基本上，你使用的模型越好，最终的压缩效果就越好。
+and basically the better the model you use, the better the final compression.
+
+57
+00:06:10,382 --> 00:06:21,316
+这个算法实际要做的事情，从宏观角度看就是：将一段任
+意文本编码成 0 到 1 之间的一个极其、极其特定的实数。
+The 10,000 high foot view of what this algorithm is actually going to do is that it encodes an arbitrary piece of text into one
+highly, highly specific real number between 0 and 1.
+
+58
+00:06:21,710 --> 00:06:25,328
+我承认这听起来可能很荒谬，但它实际上非常精妙。
+I recognize that might sound absurd at first, but it's actually very beautiful.
+
+59
+00:06:25,614 --> 00:06:27,328
+让我给你们演示一下它是如何工作的。
+Let me show you how it works.
+
+60
+00:06:31,568 --> 00:06:44,228
+尽管大多数现代语言模型将文本作为标记序列处理，而标记是常见的字符块（如单词），
+但如果我们使用逐字符处理文本的模型来演示这个算法，过程会容易得多。
+Even though most modern language models process text as a sequence of tokens, which are common chunks of characters like words,
+illustrating this algorithm is going to be much, much easier if we use one that processes text character by character.
+
+61
+00:06:44,750 --> 00:06:51,172
+也就是说，你输入一段任意文本，它输出的是所有字符的概率分布。
+That is, you feed in an arbitrary string of text, and what it spits out is a probability distribution over all characters.
+
+62
+00:06:51,630 --> 00:07:01,092
+为了追求极致的简洁和减少视觉干扰，我将输出限制为 26 个字母，忽略大小写并忽略标点符号。
+In fact, for maximal simplicity and complete reduced visual clutter, I'm going to limit the output to just be 26 letters,
+ignoring capitalization and neglecting punctuation.
+
+63
+00:07:01,774 --> 00:07:08,516
+明确一点，我们描述的实际算法中的所有内容，如
+果你使用具有更大标记词汇表的模型，同样适用。
+To be clear, everything about the actual algorithm we'll describe works
+just as well if you're using a model with a larger token vocabulary.
+
+64
+00:07:08,782 --> 00:07:11,876
+事实上，我们稍后必须切换到那种模型，来看看它的效果如何。
+In fact, we have to switch to one later to see how effective it is.
+
+65
+00:07:12,110 --> 00:07:15,328
+这只是为了让我们的图表更容易理解。
+This just makes our diagrams much easier to follow.
+
+66
+00:07:16,430 --> 00:07:25,156
+我们从完全空的输入开始，这意味着它在另一侧输出的分布，是模型对任意文本起始字符的预测。
+We'll start off with a completely empty input, meaning the distribution it spits out on the other side,
+is the model's prediction for what character starts an arbitrary piece of text.
+
+67
+00:07:25,646 --> 00:07:38,208
+而且，与其使用像这样的柱状图，在整个视频中，我们将把概率分布可视化为水平排列的并排条
+块，其中给定条块的宽度代表看到给定字母的概率。
+And instead of a bar chart like this, throughout the video, we'll visualize probability distributions as horizontal stacks of
+side-by-side bars, where the width of a given bar represents the probability of seeing a given letter.
+
+68
+00:07:38,478 --> 00:07:44,448
+这个图表的总宽度就是 1，因为所有可能结果的概率相加应该等于 1。
+The total width of this diagram is then one, since adding up the probabilities of every possible outcome should be one.
+
+69
+00:07:44,782 --> 00:07:52,452
+事实上，整个算法的核心在于，把这个堆叠结构想象成存在于 0 到 1 的数轴上的单位区间中。
+In fact, the essence of the whole algorithm is going to be to imagine
+this stack as living on the unit interval of the number line from 0 to 1.
+
+70
+00:07:52,814 --> 00:07:58,980
+你可以把每一个可能的首字母看作是占据了该区间上的一个数值范围。
+And you think of each of these possible first characters as occupying a range of values on that interval.
+
+71
+00:07:59,470 --> 00:08:11,168
+注意，像 t 这样更常见的起始字母占据了更大的数值范围，
+而 p 这个条形的宽度大约只有四分之一，这意味着模型认为它作为起始字母的可能性只有四倍低。
+Notice a more common starting letter like t occupies a larger range of numbers, whereas this bar for p is about a fourth as wide,
+meaning the model sees that as four times less likely to be the starting letter.
+
+72
+00:08:11,438 --> 00:08:15,460
+相比之下，它的邻居 q 得到的区域就非常微小了。
+And then its neighbor, q, gets an absolutely puny region by comparison.
+
+73
+00:08:15,790 --> 00:08:24,580
+我们要建立的方法是，不仅是将单个字符，而是将任意
+长度的文本字符串与这个区间上的极窄区域联系起来。
+What we're going to set up here is a way to associate not just individual characters,
+but arbitrarily long strings of text with very narrow regions on this interval.
+
+74
+00:08:25,262 --> 00:08:33,572
+那么，编码文本就变成了在相应的微小区域内表示一个非常具体的实数，并将其发送给接收方。
+Then encoding the text will look like representing a very specific real
+number inside the appropriate tiny region and sending it to the receiver.
+
+75
+00:08:34,638 --> 00:08:43,430
+这里，让我们来看看编码像 math 这样特定小词的过程。如果不是输入空白，
+而是向模型输入单个字母 M，那么模型预测出的结果分布如下。
+Here, let's step through what it looks like to encode a specific small word like math.
+If instead of a blank input you feed in a single letter M to the model,
+
+76
+00:08:43,430 --> 00:08:47,172
+这里，让我们来看看编码像 math 这样特定小词的过程。如果不是输入空白，
+而是向模型输入单个字母 M，那么模型预测出的结果分布如下。
+here's what the resulting output looks like for its prediction.
+
+77
+00:08:47,662 --> 00:08:49,824
+你会注意到，结果主要由元音占据。
+And you'll notice it's dominated by the vowels.
+
+78
+00:08:50,064 --> 00:08:54,304
+A 的概率是 38%，E 的概率是 16%，以此类推。
+A gets a 38% chance, E gets a 16% chance, and so on.
+
+79
+00:08:54,574 --> 00:08:55,104
+这很合理。
+Which makes sense.
+
+80
+00:08:55,310 --> 00:08:58,052
+在字母 M 后面看到辅音的可能性很低。
+It would be unlikely to see a consonant following the letter M.
+
+81
+00:08:58,510 --> 00:09:08,036
+按照我画图的方式，第二个概率堆叠完美地对齐在那个 M 下方，
+这让第二层中每个条形的宽度有了非常直观的解释。
+And the way I'm drawing things, where the second probability stack is perfectly lined up under that M,
+gives the width of each bar in the second layer a really nice interpretation.
+
+82
+00:09:08,462 --> 00:09:19,220
+从整个图表的全宽缩小到这个 M 的宽度，涉及到了按以 M 开头的概率进行缩放；接着，
+为了进一步缩小到这个 A 的宽度，则需要按在已知以 M 开头的情况下看到 A 的概率进行缩放。
+Going from the full width of the diagram down to the width of this M involves scaling by the probability of starting with M,
+and then to shrink further down to the width of this A requires scaling
+
+83
+00:09:19,220 --> 00:09:22,948
+从整个图表的全宽缩小到这个 M 的宽度，涉及到了按以 M 开头的概率进行缩放；接着，
+为了进一步缩小到这个 A 的宽度，则需要按在已知以 M 开头的情况下看到 A 的概率进行缩放。
+by the probability of seeing an A, given that you started with an M.
+
+84
+00:09:23,374 --> 00:09:30,244
+那个乘积恰好就是模型给出的以两个字母 MA 开头的概率。
+That product right there is exactly the probability of starting with the two letters MA according to the model.
+
+85
+00:09:30,544 --> 00:09:32,452
+这就是概率论中的链式法则。
+This is the chain rule from probability.
+
+86
+00:09:32,814 --> 00:09:39,524
+同样，这些其他的微小宽度代表了模型给出的以 Me 或 Mi 开头的概率，以此类推。
+Likewise, these other small widths represent the probability that the model gives to starting with Me or Mi and so on.
+
+87
+00:09:40,270 --> 00:09:42,084
+而且没有理由只停留在两层。
+And there's no reason to stop at two layers.
+
+88
+00:09:42,382 --> 00:09:47,396
+如果你向模型输入上下文 MA，这就是它认为接下来会出现的分布。
+If you feed into the model the context MA, here's the distribution of what it thinks will follow.
+
+89
+00:09:47,630 --> 00:09:55,492
+同样，第三层中任何条形的宽度都在告诉你，模型给出的以特定三个字母序列开头的概率。
+And then again, the width of any bar in this third layer is telling you the
+probability that the model gives to starting with a given three-letter sequence.
+
+90
+00:09:56,430 --> 00:10:09,940
+对前缀 MAT 再应用一次同样的想法，我们得到了所有可能第四字母的分布，
+而这里的这个小条形的宽度对应于模型给出的以 math 为起始的整个文本的概率。
+Applying the same idea one more time to the prefix MAT, we get a distribution over all possible fourth letters,
+and the width of this little bar here corresponds to the probability that the model gives to the whole text starting with math.
+
+91
+00:10:09,940 --> 00:10:10,190
+对前缀 MAT 再应用一次同样的想法，我们得到了所有可能第四字母的分布，
+而这里的这个小条形的宽度对应于模型给出的以 math 为起始的整个文本的概率。
+And this is what I mean when I say that a narrow region on the interval corresponds to a given piece of text.
+
+92
+00:10:10,190 --> 00:10:15,908
+这就是我所说的，区间上的一个窄区域对应于一段给定的文本。
+And this is what I mean when I say that a narrow region on the interval corresponds to a given piece of text.
+
+93
+00:10:16,462 --> 00:10:27,184
+如果我给你这个范围内的任何一个数字，再加上我打算编码一个只有四个字符的单词这一事实，
+你就能毫无歧义地找回我所说的那个单词。
+If I give you some number in this range, really any number, together with the fact that I intend to encode a word with only four
+characters, you can unambiguously recover what word I'm talking about.
+
+94
+00:10:27,598 --> 00:10:32,544
+缩小一层看，你可以看到其他范围对应于其他以 MAT 开头的字符串。
+Zooming out one layer, you can see that other ranges correspond to other strings starting with MAT.
+
+95
+00:10:33,934 --> 00:10:40,868
+再往外缩一点，你可以看到对应于仅以字母 MA 开头的字符串的数值范围，以此类推。
+Zooming out even more from that, you can see ranges of values corresponding to strings starting just with the letters MA, and so on.
+
+96
+00:10:42,222 --> 00:10:48,996
+一旦我们缩放到这么远，由于那些概率非常小，很难实际看到超过两三层之后的微小范围。
+Once we're zoomed out this far, it's hard to actually see the tiny
+ranges past a couple of levels given how small those probabilities are.
+
+97
+00:10:49,422 --> 00:10:55,428
+但从这个高度看整个单位区间，我们可以看到遍历所有可能的四个字母字符串是什么样子的。
+But from up here, looking at the full unit interval, we can see what it looks like to range over all possible four letter strings.
+
+98
+00:10:55,822 --> 00:10:58,704
+当然，展示四层完全是随意的。
+And of course, displaying four layers is completely arbitrary.
+
+99
+00:10:58,864 --> 00:11:04,580
+原则上，每一个无限字符串都对应于 0 到 1 之间的一个唯一实数。
+In principle, every infinite string corresponds to a unique real number between 0 and 1.
+
+100
+00:11:08,398 --> 00:11:17,110
+所以，回到我们的发送方和接收方，压缩算法的想法是，我作为发送方，
+将代表我文本的实数与该文本的字符数打包在一起，然后把它们传给你。
+And so, back to our sender and receiver, the idea of the compression algorithm is that I, the sender,
+am going to package up a real number representing my text together with
+
+101
+00:11:17,110 --> 00:11:20,484
+所以，回到我们的发送方和接收方，压缩算法的想法是，我作为发送方，
+将代表我文本的实数与该文本的字符数打包在一起，然后把它们传给你。
+the number of characters in that text, and I pass them along to you.
+
+102
+00:11:20,910 --> 00:11:27,076
+稍后，我们将深入探讨如何用二进制表示那个实数，以及如何分析所需的精度位数。
+In a moment, we'll dig into representing that real number in binary and how to analyze the number of bits of precision required.
+
+103
+00:11:27,502 --> 00:11:35,780
+但首先，最好先弄清楚，作为接收方，你将如何结合这个数字和共享的语言模型来解码文本。
+But first, it might be worth being clear on what exactly it looks like for you as the
+receiver to use this number together with the shared language model to decode the text.
+
+104
+00:11:36,526 --> 00:11:46,404
+解压算法也是一样，你可以想象把这个文本预测器插进去，至关重要的是，
+它必须和编码时使用的文本预测器完全相同。
+The decompression algorithm is also something where you imagine slotting in this text predictor,
+and it's critically important that it be exactly the same text predictor that was used for the encoding.
+
+105
+00:11:47,310 --> 00:11:56,868
+第一步是在空白上下文中运行语言模型，获取初始的字符分布，
+从中你可以推断出我给你的数字落在 M 的区域内。
+Step one is to run the language model on a blank context to get this initial distribution of characters,
+and from that you can deduce that the number I gave you lands inside the region for M.
+
+106
+00:11:57,902 --> 00:12:09,504
+现在你知道要用 M 作为上下文再次运行模型，这会给你一个新的分布，
+通过观察我的特殊数字在第二层落在哪，你可以推断出我消息的第二个字母是 A。
+You now know to run the model a second time using M as the context, that gives you this new distribution,
+and by looking at where my special number falls in the second layer, you can deduce that the second letter of my message is an A.
+
+107
+00:12:09,870 --> 00:12:17,604
+这反过来又告诉你下一步该往模型里填入什么，你只需重复这个过程，
+次数等于我告诉你的单词中字母的数量。
+That in turn tells you what to plug into the model next, and you just repeat
+this a number of times equal to however many letters I told you are in my word.
+
+108
+00:12:19,918 --> 00:12:28,256
+如果你愿意，可以通过在词汇表中引入一个代表“
+消息结束”的特殊符号，来避免显式发送消息长度。
+If you want, you can avoid the need to send that message length explicitly if you
+introduce a special symbol into the vocabulary that represents end of message.
+
+109
+00:12:28,526 --> 00:12:32,964
+在这种情况下，解码过程就像是不断放大，直到撞到那个符号为止。
+In that case, the decoding procedure would look like zooming in until you hit that symbol.
+
+110
+00:12:33,550 --> 00:12:40,950
+这是一种设计选择，在很多方面它更优雅，但为了我们的目的，我打算把消息长度显式地分开，
+主要是因为如果它们只是纯文本，开头的例子会更清晰。
+This is a design decision, in many ways that's more elegant, but for our purposes,
+I'm going to separate out that message length explicitly, mainly because
+
+111
+00:12:40,950 --> 00:12:44,260
+这是一种设计选择，在很多方面它更优雅，但为了我们的目的，我打算把消息长度显式地分开，
+主要是因为如果它们只是纯文本，开头的例子会更清晰。
+the introductory examples become cleaner if they're just pure text.
+
+112
+00:12:44,782 --> 00:12:52,868
+当 Shannon 描述最优压缩时，核心观点之一是，完美压缩的消息看起来应该与随机噪声无异。
+When Shannon was describing optimal compression, one of the key ideas was that
+a perfectly compressed message should look indistinguishable from random noise.
+
+113
+00:12:53,326 --> 00:13:00,868
+你可以通过在 0 到 1 之间选择均匀随机的实数，来感受我们正在构建的算法如何符合这一特性。
+And you can get a feel for how the algorithm we're building up here fits
+this property by choosing uniformly random real numbers between 0 and 1.
+
+114
+00:13:01,550 --> 00:13:05,700
+你会注意到，这些对应的字符串看起来并不随意。
+What you'll notice is that the strings these correspond to don't look arbitrary.
+
+115
+00:13:05,936 --> 00:13:12,976
+尽管这个图表代表了所有可能的字符串，但我们落入的绝大多数字符串看起来都很合理。
+Even though every possible string is represented in this diagram, almost all of the ones that we're landing on look reasonable.
+
+116
+00:13:13,198 --> 00:13:15,108
+它们看起来就像真实的英文片段。
+They look like actual snippets of English text.
+
+117
+00:13:15,598 --> 00:13:26,040
+这是因为这个图表中的条形宽度是这样定义的：根据模型，
+更可能的字符串占据数轴上更大的比例，这意味着如果你随机选一个点，
+And that's because the widths of the bars in this diagram are defined such that more likely strings, according to the model,
+take up a larger portion of the number line, meaning if you just pick a spot at random, it's very likely to land on a likely string.
+
+118
+00:13:26,040 --> 00:13:29,284
+它极有可能落在某个高概率的字符串上。
+And that's because the widths of the bars in this diagram are defined such that more likely strings, according to the model,
+take up a larger portion of the number line, meaning if you just pick a spot at random, it's very likely to land on a likely string.
+
+119
+00:13:29,742 --> 00:13:34,596
+事实上，这基本上就是一种可视化语言模型如何生成文本的方法。
+In fact, this is basically just a way to visualize how it is that language models produce text.
+
+120
+00:13:35,118 --> 00:13:43,340
+到目前为止，我一直把这些实数写成小数，但为了把它当作真正的编码，我们必须用二进制，
+也就是 0 和 1 来表示它们，根据文本的长度，可能需要大量的 0 和 1。
+And so far, I've been writing these real numbers down as decimals, but to think of this as an actual encoding,
+we're going to have to represent them in binary, as ones and zeros,
+
+121
+00:13:43,340 --> 00:13:46,692
+到目前为止，我一直把这些实数写成小数，但为了把它当作真正的编码，我们必须用二进制，
+也就是 0 和 1 来表示它们，根据文本的长度，可能需要大量的 0 和 1。
+potentially a lot of ones and zeros depending on the length of the text.
+
+122
+00:13:47,854 --> 00:13:57,860
+为了明确我这里说的二进制是什么意思，就像我们常用的十进制系统中，
+小数点后的第一位告诉你你落在哪个十分位区间一样。
+Just to be clear on what I mean by binary here, in the same way that the first digit after the decimal point in our usual base 10
+system tells you which tenth of the interval you fall in.
+
+123
+00:13:58,190 --> 00:14:04,068
+二进制表示中点后的第一位告诉你你是在左半部分还是右半部分。
+The first bit after a point in binary representation tells you whether you're in the left half or the right half.
+
+124
+00:14:04,430 --> 00:14:13,860
+再往后的下一位告诉你你是在该区域的左半部分还是右半部分，
+然后第三位就把你缩小到区间中特定的八分之一，以此类推。
+The next bit after that tells you whether you're in the left half or the right half of that section,
+and then the third bit narrows you down to one specific eighth of the interval, and so on.
+
+125
+00:14:14,190 --> 00:14:17,156
+每一个新位都会把可能性空间减半。
+Each new bit chops the space of possibilities in half.
+
+126
+00:14:17,678 --> 00:14:24,196
+所以这里高亮的区域代表了你可以从这些位开始指定的实数范围。
+So the highlighted section here represents the range of real numbers that you could specify starting with these bits.
+
+127
+00:14:24,686 --> 00:14:28,324
+换句话说，就是这个二进制字符串所有可能的后续内容。
+Or in other words, every possible continuation of this binary string.
+
+128
+00:14:28,878 --> 00:14:37,924
+每当我们选择停止添加更多位，只给出一个有限的表示时，
+你得到的数字就是位于这个高亮区域最左端点的那个数字。
+Whenever we choose to stop adding more bits, giving just a finite representation,
+the number that you get is the one sitting on the leftmost endpoint of this highlighted region.
+
+129
+00:14:38,638 --> 00:14:48,200
+现在如果我们把刚才看过的图表下方的文本片段拿回来，我在这里选择写下的二进制数就是落在
+MATH 字符串那个狭窄区域内的数字，它总共使用了 10 位精度。
+Now if we bring back the pieces of text under this diagram that we were just looking at,
+the binary number that I've chosen to write down here is one that sits inside that
+
+130
+00:14:48,200 --> 00:14:52,644
+现在如果我们把刚才看过的图表下方的文本片段拿回来，我在这里选择写下的二进制数就是落在
+MATH 字符串那个狭窄区域内的数字，它总共使用了 10 位精度。
+narrow region for the string MATH, and it uses a total of 10 bits of precision.
+
+131
+00:14:53,102 --> 00:14:57,776
+通过缩小比例，你可以看到 9 位实际上不足以编码这个特定的单词。
+By zooming out, you can actually see that 9 bits could not be enough to encode this particular word.
+
+132
+00:14:58,094 --> 00:15:09,680
+左边最接近的 9 位数字在外面，完全超出了目标区域，而紧接着的下一个 9 位数字就超出了，
+加上额外的第 10 位能把高亮区域缩小到足以让我
+The closest 9-bit number on the left is over here, well outside the target region,
+and then the next 9-bit number after that overshoots, including that extra 10th bit narrows down the highlighted region enough so that
+
+133
+00:15:09,680 --> 00:15:10,070
+们落在这两个数字的正中间，也就是落入目标范围。
+The closest 9-bit number on the left is over here, well outside the target region,
+and then the next 9-bit number after that overshoots, including that extra 10th bit narrows down the highlighted region enough so that
+
+134
+00:15:10,070 --> 00:15:14,052
+们落在这两个数字的正中间，也就是落入目标范围。
+we can get right in the middle of these two, landing in that target range.
+
+135
+00:15:14,382 --> 00:15:24,804
+事实上，从这个角度来看，考虑到目标区域的大小与 10 位数字之间的间距，
+感觉我们在这种情况下能只用 10 位简直是运气好。
+And in fact, from this point of view, considering the size of that target region compared to the spacing between 10-bit numbers,
+it kind of feels like we lucked out being able to use only 10 bits in this case.
+
+136
+00:15:25,710 --> 00:15:36,612
+四个字母的单词用 10 位，平均下来是每个字符 2.5 位，这不算太糟，
+但真正的优势是在我们将这种方法应用于越来越长的文本片段时才会体现出来。
+10 bits for a four-letter word works out to be an average of 2.5 bits per character, which is not terrible,
+but the real advantage kicks in as we apply this method to longer and longer pieces of text.
+
+137
+00:15:37,134 --> 00:15:41,284
+让我给你们看看这个过程在完整的 mathematics 这个单词上是如何运作的。
+Let me show you what it looks like for this process to play out over the full word mathematics.
+
+138
+00:15:41,710 --> 00:15:46,980
+你会注意到，它看到的每一个新字母，比如 E、M、A，都是高度可预测的。
+You'll notice that each new letter it sees, the E, the M, the A, are highly predictable.
+
+139
+00:15:47,342 --> 00:15:50,656
+因此，我们的目标区域几乎完全没有缩小。
+And as such, the size of our target region hardly shrinks at all.
+
+140
+00:15:50,862 --> 00:15:55,588
+直到你看到最后一个字母 S 时，才感觉像是真的做出了选择。
+It's only by the time you get to that final S that it feels like an actual decision was made.
+
+141
+00:15:55,982 --> 00:16:05,124
+事实上，我们用来表示单词 math 的那串 10 位二进制数，
+在 mathematics 这个词里依然落在这一区域，把每字符位数降到了 0.91。
+And in fact, that same 10 bit string that we used to represent the word math still falls in this region for mathematics,
+bringing our bits per character down to 0.91.
+
+142
+00:16:05,966 --> 00:16:11,556
+实际上，这有点不严谨，因为除了发送实数，我们还得发送消息的长度。
+Actually, that's a little disingenuous, because in addition to sending the real number, we also have to send the message length.
+
+143
+00:16:11,824 --> 00:16:15,588
+毕竟，这就是区分我们发送的是 math 还是 mathematics 的关键。
+That is, after all, what distinguishes whether we're sending math versus mathematics.
+
+144
+00:16:15,824 --> 00:16:18,692
+但即便如此，这看起来已经开始像真正高效的压缩了。
+But still, this is starting to look like actually good compression.
+
+145
+00:16:19,054 --> 00:16:22,144
+看到这个具体的例子时，我其实感到非常惊讶。
+And I was actually really surprised when I saw this particular example.
+
+146
+00:16:22,478 --> 00:16:30,628
+我知道用 mathematics 应该能得到不错的结果，但如果用 10 位表示 math 只是运气好一点，
+那用它来表示这个更长的单词 mathematics 就极其幸运了。
+I knew that we should get something good with mathematics, but if using only 10 bits was a little lucky for math,
+it is extremely lucky for this longer word mathematics.
+
+147
+00:16:31,118 --> 00:16:41,124
+这个单词对应的微小区域宽度是 2 的负 18 次方，而数轴上
+能用 10 位或更少位数表示的点，其间距是 2 的负 10 次方。
+The small region for this word has a width of 2 to the negative 18, whereas the points on the number line that are representable with
+10 bits or fewer are spaced out by 2 to the negative 10.
+
+148
+00:16:41,902 --> 00:16:49,188
+本质上，你看到的是这个事实：我们的单词本应需要 18
+位的信息量，但我们运气好，居然能用 10 位来表示它。
+In essence, what you're looking at is the fact that our word should have required 18 bits of information,
+and yet we lucked out being able to represent it with 10 bits.
+
+149
+00:16:49,742 --> 00:16:56,260
+事实上，值得花点时间思考一下，通常情况下，表示给定区域内的点需要多少位。
+In fact, it's worth taking a moment to think about how many bits in
+general it should require to represent a point inside a given region.
+
+150
+00:17:01,422 --> 00:17:11,664
+注意，所有能用 2 位或更少位数表示的值，其刻度间距是 1/4，
+而能用 3 位或更少位数表示的值，间距是 1/8。
+Notice how all of the tick marks for values expressible with 2 bits or fewer are spaced out by 1 fourth,
+and those expressible with 3 bits or fewer are spaced out by 18.
+
+151
+00:17:12,144 --> 00:17:18,915
+通常情况下，所有能用 k 位或更少位数表示的数字，其间距恰好是 2 的负 k 次方。
+And in general, all the numbers expressible with k bits or fewer are spaced out by exactly 2 to the negative k.
+
+152
+00:17:19,214 --> 00:17:33,780
+所以，如果你有一个大小为 p 的目标区域，且不想依赖运气，你希望确保无论这个区域如何定位，
+你都能用 k 位或更少位数表示的数字落在目标区域内，那么你需要确保 2 的负 k 次方小于 p。
+So if you have some target region of size p, and you don't want to rely on luck, you want a guarantee that you'll be able to land
+inside that target region using a number expressible in k bits or fewer, regardless of how this region is positioned,
+
+153
+00:17:33,780 --> 00:17:37,796
+所以，如果你有一个大小为 p 的目标区域，且不想依赖运气，你希望确保无论这个区域如何定位，
+你都能用 k 位或更少位数表示的数字落在目标区域内，那么你需要确保 2 的负 k 次方小于 p。
+what you need is to be sure that 2 to the negative k is smaller than p.
+
+154
+00:17:38,606 --> 00:17:49,188
+稍微变换一下，这等同于说负 k 最大是 p 的以2为底的对数，
+反过来也就是说 k 大于或等于 p 的负以2为底的对数。
+Rearranging a bit, this is the same as saying negative k is at most log base 2 of p,
+which in turn is the same as saying k is greater than or equal to the negative log base 2 of p.
+
+155
+00:17:49,742 --> 00:18:02,020
+换句话说，如果你的文本概率是 p，而你向上取整 p 的负以2为底的对数，
+那么你就保证能用这么多位来表示你的文本，如果运气好，甚至可能更少。
+So in other words, if your text has a probability p and you round up the negative log base 2 of that probability,
+you are guaranteed to be able to represent your text with this many bits, and possibly fewer if you're lucky.
+
+156
+00:18:02,958 --> 00:18:05,412
+现在，这个表达式应该让你觉得非常熟悉。
+Now this expression should feel very familiar.
+
+157
+00:18:05,614 --> 00:18:10,144
+它看起来就像是 Shannon 对给定消息信息量的定义。
+It looks just like Shannon's definition for the information of a given message.
+
+158
+00:18:10,510 --> 00:18:11,904
+而这正是这里最精妙的地方。
+And that's really the whole beauty here.
+
+159
+00:18:12,206 --> 00:18:23,268
+Shannon 从原理上证明了为什么没有任何压缩算法能平均以少于此位数的编码来压缩文本，
+他甚至展示了从原理上讲，为什么可以无限接近这个极限。
+Shannon proved in principle why no compression algorithm can encode text with fewer bits than this, on average,
+and he even showed why it should be possible, in principle, to get arbitrarily close to this limit.
+
+160
+00:18:23,822 --> 00:18:28,548
+但我们现在看到的这个，至少乍一看，就像是实现了 Shannon 的梦想。
+But what we're looking at here feels, at least at first glance, like it realizes Shannon's dream.
+
+161
+00:18:28,974 --> 00:18:37,124
+这是一种具体的、可实现的方案，其中压缩消息的
+大小基本上就等于信息量，误差仅在舍入范围内。
+It's a concrete, implementable method where the size of a compressed message
+is basically the same as the information value, up to a rounding error.
+
+162
+00:18:37,838 --> 00:18:41,476
+更准确地说，这只是在描述编码后的实数。
+To be more exact, this is only describing the encoded real number.
+
+163
+00:18:41,742 --> 00:18:43,972
+记住，我们还需要发送消息长度。
+Remember, we also need to send that message length.
+
+164
+00:18:44,398 --> 00:18:47,024
+但相比之下，那个消息长度会非常小。
+But that message length will be very small by comparison.
+
+165
+00:18:47,374 --> 00:18:55,584
+例如，如果你分配 32 位的固定报头来描述长度，这将足以让你编码长达 40 亿个字符的消息。
+For example, if you allocate a fixed header of 32 bits to describe that length,
+this would leave you safe to encode messages up to 4 billion characters long.
+
+166
+00:18:55,918 --> 00:19:02,180
+因此在大规模情况下，本质上所有的编码大小都集中在那个实数的精度位数上。
+So at large scales, essentially all of the encoding size is tied up in the bits of precision for that real number.
+
+167
+00:19:02,510 --> 00:19:05,828
+而正是这些位数，紧贴着 Shannon 极限。
+And it's the number of those bits that rubs right up against Shannon's limit.
+
+168
+00:19:06,766 --> 00:19:11,044
+事实上，你已经看到过有些时候它似乎比 Shannon 极限表现得更好一点。
+And in fact, you've already seen how there are times when it seems to do a little better than Shannon's limit.
+
+169
+00:19:11,342 --> 00:19:17,348
+我们那个 mathematics 的例子有 18 位的信息量，但它恰好与一个 10 位的数值重叠了。
+Our example of mathematics had 18 bits of information, but it just happened to overlap with a 10-bit value.
+
+170
+00:19:17,806 --> 00:19:28,740
+在更极端的例子中，一个完全由字母 A 组成的消息将对应图表的最左侧点，而在我们的方案中，
+这实际上就是空位字符串所代表的。
+In a much more extreme case, a message that consists entirely of the letter A would correspond to the leftmost point of the diagram,
+which in our scheme is actually what the empty bit string would represent.
+
+171
+00:19:29,230 --> 00:19:34,308
+所以在那个极端例子中，所有的实际内容都完全取决于消息的长度。
+So in that extreme example, all of the actual content is tied up purely in the message length.
+
+172
+00:19:34,734 --> 00:19:39,904
+这些例子之所以不违反香农定理，是因为他的定理全是关于平均值的。
+The reason these examples don't violate Shannon's theorem is because his theorem is all about averages.
+
+173
+00:19:40,174 --> 00:19:44,144
+它的意思是，平均而言，你无法做得比这个负对数概率表达式更好。
+It's saying that you can't do better than this negative log p expression on average.
+
+174
+00:19:44,462 --> 00:19:52,644
+所有这些侥幸的情况，都被那些更常见的情况所抵消，
+即你通常必须把那个分数信息向上取整到更大的整数。
+All these cases of getting lucky are balanced out by the fact that, more typically,
+you have to round up that fractional information to a larger whole number.
+
+175
+00:19:53,870 --> 00:19:58,948
+然而，还有一个更深层的原因是，这种编码大小实际上并没有达到香农极限。
+However, there's a much deeper reason that this encoding size does not actually achieve Shannon's limit.
+
+176
+00:19:59,726 --> 00:20:12,410
+这个量，也就是我们写下的负对数概率，实际上并不是消息的香农信息量，
+因为这个 P 值代表的是模型根据文本给出的概率，而不是看到该文本的真实概率，
+This quantity, the negative log p that we wrote down, is not actually the Shannon information of the message,
+because this value P is representing the probability of the text according to the model, not the true probability of seeing that text,
+
+177
+00:20:12,410 --> 00:20:13,100
+比如由典型的发送方发送时所采样的概率。
+This quantity, the negative log p that we wrote down, is not actually the Shannon information of the message,
+because this value P is representing the probability of the text according to the model, not the true probability of seeing that text,
+
+178
+00:20:13,100 --> 00:20:15,940
+比如由典型的发送方发送时所采样的概率。
+say, as sampled by what a typical sender might send.
+
+179
+00:20:16,398 --> 00:20:26,372
+从这个意义上说，最终的压缩率几乎完全取决于接入的语言模型的质量，
+以及它的预测与语言真实统计特征的接近程度。
+In this sense, the final compression rate depends almost entirely on the quality of the language model plugged in,
+and how close its predictions are to the true statistics of language.
+
+180
+00:20:26,990 --> 00:20:38,020
+现在是一个很好的时刻，我们可以退一步思考一下，学习整个算法的一个好处是，
+它为语言模型最初是如何被训练的提供了一个有趣的视角。
+And this is actually a nice moment to step back and reflect on how one benefit of learning about this whole algorithm is that it
+offers an interesting perspective on how language models are even trained in the first place.
+
+181
+00:20:38,926 --> 00:20:51,390
+所以如果你看我们得出的这个核心结论，即压缩大小看起来像是模型给出的给定文本概率的负对
+数，你可以把这个概率展开为一个乘积，也就是模
+So if you look at this key conclusion we have, that the compression size looks like the negative log of the probability that the model
+gives to a given piece of text, you can expand that probability as a product, namely a product over all the individual probabilities
+
+182
+00:20:51,390 --> 00:20:52,830
+型所做的每一个连续预测的各个独立概率的乘积。
+So if you look at this key conclusion we have, that the compression size looks like the negative log of the probability that the model
+gives to a given piece of text, you can expand that probability as a product, namely a product over all the individual probabilities
+
+183
+00:20:52,830 --> 00:20:55,684
+型所做的每一个连续预测的各个独立概率的乘积。
+for each successive prediction that the model makes.
+
+184
+00:20:56,142 --> 00:21:04,932
+每当你看到像这样的对数乘积时，最好把它分解成一个求和，在这种情况下，
+就是所有这些独立预测的负对数之和。
+And whenever you see a product in a log like this, it's always nice to break it up as a sum,
+in this case the sum of the negative logs of all those individual predictions.
+
+185
+00:21:05,582 --> 00:21:10,852
+现在你可以把其中的每一个项都看作是与模型其中一个预测相关的成本。
+Now you can think of each one of these terms as something like a cost associated with one of the model's predictions.
+
+186
+00:21:11,310 --> 00:21:22,020
+当模型给真实的下一个字符分配较低的概率时，成本就很高；
+而如果它给真实的下一个字符分配较高的概率，成本就很低，接近于零。
+When the model gives a low probability to the true next character, the cost is very high,
+whereas if it gives a high probability to that true next character, the cost is low, approaching zero.
+
+187
+00:21:22,510 --> 00:21:31,980
+我想这对很多观众来说听起来非常熟悉，因为在上一章中，
+我们讨论了模型是如何专门优化以最小化这个值的，或者更准确地说，
+I imagine this sounds very familiar to many viewers because in the last chapter we talked all about how models are specifically
+optimized to minimize this value, or rather, the average of this value over all tokens that they see during the pre-training process.
+
+188
+00:21:31,980 --> 00:21:36,804
+是最小化在预训练过程中看到的模型所有标记上的该值的平均值。
+I imagine this sounds very familiar to many viewers because in the last chapter we talked all about how models are specifically
+optimized to minimize this value, or rather, the average of this value over all tokens that they see during the pre-training process.
+
+189
+00:21:37,294 --> 00:21:42,144
+事实上，这个值在从语言中采样出的所有标记上的平均值甚至有一个专门的名称。
+In fact, the average of this value over all tokens sampled from language even has a special name.
+
+190
+00:21:42,414 --> 00:21:43,748
+它被称为交叉熵。
+It's called the cross-entropy.
+
+191
+00:21:44,046 --> 00:21:50,148
+更具体地说，它是模型语言分布相对于真实分布的交叉熵。
+More specifically, it's the cross-entropy of the model's distribution of language against the true distribution.
+
+192
+00:21:50,702 --> 00:21:53,988
+现在，我想表达的观点是，你可以用两种方式来思考预训练。
+Now, the point I want to make is that there are two ways you can think about pre-training.
+
+193
+00:21:54,318 --> 00:22:01,348
+典型的框架是说，目标是创建一个下一个 token 预测器，而这个交叉熵充当损失函数。
+The typical framing says that the goal is to create a next token predictor, and this cross-entropy acts as a loss function.
+
+194
+00:22:01,646 --> 00:22:05,540
+它是将那个目标转化为可以被最小化的数值分数的方法。
+It is the way to turn that goal into a numerical score that can be minimized.
+
+195
+00:22:05,998 --> 00:22:15,620
+但通过我们今天讨论的这个算法的视角——这在数学上是等价的，
+但我认为在心理上是不同的框架——可以说，目标本身不是预测，
+But through the lens of this algorithm that we're talking about today, a mathematically equivalent,
+but I think psychologically distinct framing, is to say that the objective is not prediction per se,
+
+196
+00:22:15,620 --> 00:22:16,040
+而是创建一个尽可能好的文本压缩器。
+But through the lens of this algorithm that we're talking about today, a mathematically equivalent,
+but I think psychologically distinct framing, is to say that the objective is not prediction per se,
+
+197
+00:22:16,040 --> 00:22:18,544
+而是创建一个尽可能好的文本压缩器。
+it's to create the best possible text compressor.
+
+198
+00:22:18,798 --> 00:22:23,104
+在第一个框架中，这种交叉熵的使用最初感觉像是一个设计决策。
+In that first framing, that use of cross-entropy initially feels like a design decision.
+
+199
+00:22:23,374 --> 00:22:26,692
+你知道，你必须选择某种损失函数，这是众多选择中的一种。
+You know, you have to choose some loss function and it's one choice out of many.
+
+200
+00:22:26,926 --> 00:22:30,884
+但在第二个框架中，哪个数字需要被最小化就变得非常明显了。
+But in the second framing, it's much more obvious what number needs to be minimized.
+
+201
+00:22:31,184 --> 00:22:34,704
+就是每个训练样本被压缩成的比特数。
+It's the number of bits that each training example gets compressed into.
+
+202
+00:22:35,054 --> 00:22:35,812
+就这么简单。
+Simple as that.
+
+203
+00:22:36,110 --> 00:22:41,188
+我不知道你们怎么想，但我发现这是思考预训练过程中究竟发生了什么的更棒的方法。
+I don't know about you, but I just found this a much nicer way to think about what's really going on during pre-training.
+
+204
+00:22:41,934 --> 00:22:47,684
+这对压缩算法的故事意味着，它的好坏完全取决于你接入的预测模型。
+What this means for the story of the compression algorithm is that it's only as good as the prediction model you plug into it.
+
+205
+00:22:48,110 --> 00:22:49,584
+我们可以在这里玩点有意思的。
+And we can actually have some fun here.
+
+206
+00:22:49,806 --> 00:23:00,772
+让我给你们展示同一个示例短语的两种不同编码，即：证明的概念及其相关的数学严谨性始于古
+希腊数学，以欧几里得的《几何原本》为例。
+Let me show you two different encodings of the same example phrase, namely, the concept of proof and its associated mathematical rigor
+began in ancient Greek mathematics, exemplified in Euclid's Elements.
+
+207
+00:23:01,710 --> 00:23:10,116
+第一个编码来自 NanoGPT，这是一个拥有 370 万参数的小型玩具模型，
+我们在整个视频中为了演示目的一直在使用它。
+This first encoding comes from NanoGPT, a small 3.7 million parameter toy model
+that we've been using throughout this video for the sake of illustrations.
+
+208
+00:23:10,670 --> 00:23:19,140
+它总共使用了 254 位，平均每个字符约 2 位，是 Claude Shannon 估计出的可能上限的两倍。
+It uses 254 bits in total, which averages to around 2 bits per character,
+which is double what Claude Shannon estimated should be possible.
+
+209
+00:23:19,534 --> 00:23:23,140
+我想请大家特别注意最后两个词。
+And I want to draw your attention specifically to the last two words.
+
+210
+00:23:23,470 --> 00:23:28,996
+问题是，如果你有数学及其历史的背景知识，最后这两个词就极具可预测性。
+The thing is, if you have a background in math and its history, those last two words are highly predictable.
+
+211
+00:23:29,294 --> 00:23:35,780
+相比之下，这是使用拥有 5 亿参数的开源模型 Quen 进行编码后的样子。
+Now by contrast, this is what the encoding looks like using Quen, an open source model with half a billion parameters.
+
+212
+00:23:36,366 --> 00:23:43,364
+注意看，最后两个词现在只消耗 5 位，整体平均值甚至不到每个字符 1 位。
+Notice how those last two words now only cost five bits, and the overall average is less than one bit per character.
+
+213
+00:23:44,110 --> 00:23:48,708
+为了更极端的例子，让我把 US Constitution 的前言再拿出来。
+As an even more extreme example, let me bring back that preamble to the US Constitution.
+
+214
+00:23:49,102 --> 00:24:00,068
+在第一个短语之后（它本身用了约 35 位），接下来的所有内容都如此可预测，
+以至于几乎不增加任何内容，总共只有 10 位。
+After that first phrase, which itself uses about 35 bits, everything that follows
+is so predictable that it hardly adds anything at all, only 10 bits in total.
+
+215
+00:24:00,622 --> 00:24:06,916
+把它与我在视频开头展示的 Huffman 编码对比一下，这就是两个数量级的提升。
+Contrast that with the Huffman encoding I showed at the very beginning of the video, and that is a two order of magnitude improvement.
+
+216
+00:24:07,726 --> 00:24:10,896
+这个例子在我们的图表背景下看特别有意思。
+This one is especially fun to see in the context of our diagram.
+
+217
+00:24:11,246 --> 00:24:21,790
+Quen 处理的是标记而不是字符，这意味着每个概率分布中有很多、很多更多的选项；
+锁定第一个标记 we 似乎耗费了约 11 位，同样地，获取第二个标记也需要大约十几位。
+Quen processes tokens instead of characters, meaning there are many, many more options in each probability distribution,
+and zeroing in on that first token Wii seems to cost about 11 bits, and
+
+218
+00:24:21,790 --> 00:24:25,860
+Quen 处理的是标记而不是字符，这意味着每个概率分布中有很多、很多更多的选项；
+锁定第一个标记 we 似乎耗费了约 11 位，同样地，获取第二个标记也需要大约十几位。
+likewise getting to that second token, the takes another dozen or so bits.
+
+219
+00:24:26,798 --> 00:24:32,836
+People 稍微可预测一点，而在我们填入 United States 时，依然还有一点缩放过程。
+People is a little more predictable, and there's a bit more zooming in still as we fill out of the United States.
+
+220
+00:24:33,774 --> 00:24:45,060
+但在初始短语之后，注意看每个新标记几乎占据了所有的概率空间，
+这意味着我们极少需要更新我们位置的实际实数编码。
+But after that initial phrase, notice how each new token dominates almost all of the probability space,
+meaning we only very rarely have to update the actual real number encoding our position.
+
+221
+00:24:45,518 --> 00:24:50,436
+如果你仔细观察，似乎大部分决策都归结为大小写和拼写选择。
+If you look carefully, it seems like most of the decisions come down to capitalization and spelling choices.
+
+222
+00:24:50,830 --> 00:24:55,204
+例如，选择用 C 而不是 S 来拼写 defense，会消耗几个位。
+For example, the choice to spell defense with a C rather than an S costs us a couple bits.
+
+223
+00:24:55,886 --> 00:25:00,356
+但从高层来看，高可预测性确实转化成了高可压缩性。
+But at a high level, high predictability really has turned into high compressibility.
+
+224
+00:25:02,478 --> 00:25:12,450
+等等，我听到有人在说，如果只是在调用一个基本已经背下了这段文字的庞大模型（其权重高达
+数亿），那么夸奖算法压缩了这么多内容是不是有点虚伪？
+Hang on a second, I hear some of you saying, isn't it kind of disingenuous to praise an algorithm for compressing this passage so
+much, if it's just calling out to some massive model that's basically
+
+225
+00:25:12,450 --> 00:25:16,228
+等等，我听到有人在说，如果只是在调用一个基本已经背下了这段文字的庞大模型（其权重高达
+数亿），那么夸奖算法压缩了这么多内容是不是有点虚伪？
+memorized that passage somewhere in its hundreds of millions of weights?
+
+226
+00:25:16,846 --> 00:25:18,496
+是的，完全正确。
+And yes, absolutely.
+
+227
+00:25:18,736 --> 00:25:20,096
+事实上，先保留这个想法。
+In fact, hold on to that thought.
+
+228
+00:25:20,206 --> 00:25:21,508
+我们一分钟后会回到这个话题。
+We'll come back to it in just a minute.
+
+229
+00:25:22,094 --> 00:25:26,976
+第二个实际问题，我想有些观众可能在心里纠结：那是怎么实现的？
+A second practical concern that I imagine is niggling in the minds of some viewers, is: how.
+
+230
+00:25:27,342 --> 00:25:38,590
+如果你真的坚持这个过程并不断缩放，如果你需要实数的超高精度表示，
+那很快就会变得有问题——不仅是我们正在编码的那个实数，
+if you really keep up this process and you keep zooming in, it is very quickly going to become problematic if you need some
+ultra-precise representation of real numbers, not just the one real number that we're encoding,
+
+231
+00:25:38,590 --> 00:25:39,350
+如果你真的坚持这个过程并不断缩放，如果你需要实数的超高精度表示，
+那很快就会变得有问题——不仅是我们正在编码的那个实数，
+but also all of the other values delineating the bounds of each successive probability distribution.
+
+232
+00:25:39,350 --> 00:25:43,908
+还有界定每个连续概率分布边界的所有其他数值。
+but also all of the other values delineating the bounds of each successive probability distribution.
+
+233
+00:25:44,942 --> 00:25:50,916
+确实，对这些图表所示内容的幼稚字面解释还不是一个实用的算法。
+And indeed, a naive literal interpretation of what these diagrams show would not yet be a practical algorithm.
+
+234
+00:25:51,374 --> 00:25:57,764
+正如我目前展示的那样，这个想法至少可以追溯到 1960 年，
+源于 Peter Elias 的一些未发表的作品。
+The idea, as I've shown it so far, dates back at least to 1960, with some unpublished work by Peter Elias.
+
+235
+00:25:58,096 --> 00:26:12,100
+但直到 1976 年它才变得实用，当时 Jormarisanen 和 Richard Paschow 独立开发了一个可行的
+版本，该版本避免了对不断增长的数值精度的需求，这就是今天所知的算术编码。
+but it wasn't made practical until 1976, when Jormarisanen and Richard Paschow independently developed a workable version,
+one that avoids a need for ever-growing numerical precision, giving what's known today as an arithmetic coding.
+
+236
+00:26:12,494 --> 00:26:23,296
+核心思想是在每一步重新规范化你正在查看的区间，使其长度始终为 1，
+这非常类似于我们在整个视频中演示的方式，即始终填满屏幕的宽度。
+The core idea involves renormalizing the interval you're looking at at each step to always have a length of one,
+pretty much analogous to the way that we've been animating it throughout the video, to always fill the width of the screen.
+
+237
+00:26:23,630 --> 00:26:27,204
+对于好奇实现细节的人，我会在描述栏留下链接。
+I'll leave links in the description for anyone curious about implementation details.
+
+238
+00:26:27,726 --> 00:26:33,776
+结论是，算术编码提供了一种近乎完美的将预测器转化为压缩器的办法。
+The upshot is that arithmetic codes offer a nearly perfect way to turn a predictor into a compressor.
+
+239
+00:26:34,030 --> 00:26:41,828
+这就是我提到的所有 Hutter 奖获奖者的结构，改进通常来自于插入更好、更强的预测器。
+This is the structure used for all of those hutter prize winners that I referenced,
+where improvements generally came from plugging in better and better predictors.
+
+240
+00:26:42,830 --> 00:26:51,536
+我不提一下还有另一种完全不同的将预测器转化为压缩器的方法就太失职了，
+这是 Jarek Duda 在 2013 年发表的。
+I would be remiss not to mention that there is another completely different approach
+for turning a predictor into a compressor like this, published in 2013 by Jarek Duda.
+
+241
+00:26:51,776 --> 00:27:03,930
+它被称为非对称数系统，它也非常漂亮，它通过用一个巨大的、不断增长的整数来编码信息，
+并结合其他一些技巧，避免了实数带来的任何精度问题，从而实现了更快的整体编码过程。
+It's known as an asymmetric numeral system, it's also very beautiful, and it avoids any of these precision issues with real numbers by
+instead encoding a message with a large, ever-growing integer, applying a few other tricks as well,
+
+242
+00:27:03,930 --> 00:27:06,724
+它被称为非对称数系统，它也非常漂亮，它通过用一个巨大的、不断增长的整数来编码信息，
+并结合其他一些技巧，避免了实数带来的任何精度问题，从而实现了更快的整体编码过程。
+resulting in a much faster overall encoding process.
+
+243
+00:27:07,694 --> 00:27:10,564
+如果我们就在这里结束，我觉得这也是一个很好的总结。
+And if we ended things right here, I think that's a fine lesson.
+
+244
+00:27:10,894 --> 00:27:13,216
+算术编码本身就非常精妙。
+Arithmetic codes are very beautiful on their own.
+
+245
+00:27:13,550 --> 00:27:22,564
+它们让信息论的一个核心思想变得更加具体，并为我们思考语
+言模型提供了一个不同的视角，无论是在推理还是在训练阶段。
+They make a core idea from information theory a lot more concrete, and they offer an alternate perspective on how to even think about
+language models, both at inference and in training.
+
+246
+00:27:23,246 --> 00:27:28,256
+但这是我命名为「压缩即智能」的三部曲中的第三部分。
+But this is part three in a trilogy that I gave the title Compression is Intelligence.
+
+247
+00:27:33,456 --> 00:27:36,576
+现在，这个短语是很难进行严格分析的。
+Now, this phrase is something that's hard to analyze rigorously.
+
+248
+00:27:36,736 --> 00:27:41,156
+智能的定义非常模糊，很多人会对它的确切含义产生分歧。
+Intelligence is very ill-defined, lots of people will disagree about what precisely it means.
+
+249
+00:27:41,518 --> 00:27:46,756
+我认为更好的处理方式是把它当作一个关于智能的提议定义。
+I think the better way to engage with it is to treat it like a proposed definition of intelligence.
+
+250
+00:27:47,374 --> 00:27:56,196
+假设你想给这个原本非常模糊且具有人性化的概念建立数学基础，
+仅靠压缩真的足以承担这个重任吗？
+Suppose you wanted to give a mathematical foundation to this otherwise very squishy and human concept,
+is compression alone really enough to carry that burden?
+
+251
+00:27:56,942 --> 00:28:05,348
+类比来说，我想到牛顿给能量这个词赋予了数学意义，即这个单位为千克·米/秒²的可测量量。
+By analogy, I think of it like when Newton gave the word energy a mathematical meaning,
+this measurable quantity with units of kilogram meters per second squared.
+
+252
+00:28:05,678 --> 00:28:07,940
+当他做出这个定义时，它是简化式的。
+When he made this definition, it was reductive.
+
+253
+00:28:08,206 --> 00:28:12,740
+它忽略了人们在日常生活中使用能量这个词时所包含的很多含义。
+It misses out on a lot of what people mean when they use the word energy colloquially.
+
+254
+00:28:12,976 --> 00:28:18,176
+然而，尽管范围更受限，他做出那个定义仍然是富有成效的。
+And yet, despite this more limited scope, it was still productive for him to make that definition.
+
+255
+00:28:18,446 --> 00:28:24,036
+而且，尽管它是简化式的，它仍然成功地统一了许多看似迥异的概念。
+And, reductive though it might have been, it still managed to unify a number of seemingly disparate concepts.
+
+256
+00:28:24,590 --> 00:28:35,056
+同样，任何试图给智能这样的词赋予数学意义的尝试，似乎都
+注定会遗漏掉我们日常用法中包含的一些独特的人类细微差别。
+Similarly, any attempt to give a word like intelligence a mathematical meaning seems bound to miss out on some of the uniquely human
+nuance that our everyday usage bakes into that word.
+
+257
+00:28:35,310 --> 00:28:44,260
+但问题是，这样的定义即使是简化式的，是否仍然
+有效，并且能够统一智能中看似迥异的各个方面。
+But the question is whether any such definition, even if reductive, is still productive,
+and manages to unify seemingly disparate aspects of intelligence.
+
+258
+00:28:45,230 --> 00:28:52,164
+我最后想总结的是，压缩在三个特定方面捕捉到了我所认为的智能的一部分。
+What I want to close with here are three specific ways that compression
+captures part of what I think I mean when I use the word intelligence.
+
+259
+00:28:52,558 --> 00:29:01,572
+与今天话题的联系在于，在这三种情况下，脑海中若有
+像算术编码这样的算法，会让这种联系变得更加具体。
+Where it plays into the topic for today is that in all three cases, having an algorithm
+like an arithmetic coding freshly in our minds makes the connection more concrete.
+
+260
+00:29:02,478 --> 00:29:06,308
+所以，第一，压缩和预测实际上是同一枚硬币的两面。
+So, number one, compression and prediction are really two sides of the same coin.
+
+261
+00:29:06,702 --> 00:29:10,596
+而预测反过来似乎与智能的关系更加明确。
+And prediction, in turn, seems a lot more clearly related to intelligence.
+
+262
+00:29:10,990 --> 00:29:13,572
+算术编码展示了这种等价关系的一半。
+Arithmetic codes show one half of this equivalence.
+
+263
+00:29:14,030 --> 00:29:19,236
+具体来说，它们提供了一种近乎完美的办法，将任意预测器转化为压缩器。
+Specifically, they offer a nearly perfect way to turn an arbitrary predictor into a compressor.
+
+264
+00:29:19,822 --> 00:29:21,440
+而且你也可以反过来操作。
+And you can go the other way around too.
+
+265
+00:29:21,774 --> 00:29:27,812
+假设你有一个任意的文本压缩器，你想用它来预测给定段落之后可能出现的内容。
+Suppose you have an arbitrary text compressor and you want to use it to make predictions about what might follow a given passage.
+
+266
+00:29:28,110 --> 00:29:30,720
+我不会深入探讨所有细节，但基本思路是这样的。
+I won't go into the full details, but here's the basic idea.
+
+267
+00:29:31,054 --> 00:29:38,724
+对于任何可能跟随的字符串，你询问加入该字符串后压缩消息的大小与不加入时相比增加了多少。
+For any potential string that might follow, you ask how much larger the compressed message would be with that addition versus without.
+
+268
+00:29:39,342 --> 00:29:50,916
+如果你让 delta 代表这两者之间的差异，那么 2 的负 delta
+次方就能很好地近似预测模型对该后续字符串概率的推测。
+If you let delta represent the difference between these two, then 2 to the negative delta gives you a pretty good approximation for
+the implied predictive model's guess about how probable that next string is.
+
+269
+00:29:51,470 --> 00:29:59,972
+例如，对给定词汇表中的所有字符串这样做，可以得到一个类似于现代语言模型产生的概率分布。
+Doing this over all strings in a given token vocabulary, for example, could give you
+a probability distribution analogous to the type we get out of modern language models.
+
+270
+00:30:00,590 --> 00:30:12,800
+所以，从预测器可以转化为压缩器且反之亦然的角度来看，压缩和预测确实是等价的；
+既然良好的预测似乎需要拥有一个关于真实情况的连贯模型，
+So, in the sense that predictors can be turned into compressors and vice versa, compression and prediction really are equivalent,
+and insofar as good prediction seems to require having a coherent model of what's really going on,
+
+271
+00:30:12,800 --> 00:30:13,030
+所以，从预测器可以转化为压缩器且反之亦然的角度来看，压缩和预测确实是等价的；
+既然良好的预测似乎需要拥有一个关于真实情况的连贯模型，
+this hints at the idea that compression ratios may be a good proxy for intelligence.
+
+272
+00:30:13,030 --> 00:30:17,252
+这暗示了压缩比可能是衡量智能的一个良好指标。
+this hints at the idea that compression ratios may be a good proxy for intelligence.
+
+273
+00:30:18,094 --> 00:30:22,276
+这也与现代神经科学中一个极具影响力的理论相关，即预测加工。
+This also ties to an influential theory in modern neuroscience known as predictive processing.
+
+274
+00:30:22,958 --> 00:30:33,670
+该理论假设大脑在不断地为感觉信号生成自上而下的预测，
+然后从感觉器官传回的并不是它们接收到的全部信息，而仅仅是预测与感知现实之间的误差。
+It posits that the brain is continuously generating top-down predictions for sensory signals,
+and then what gets passed back up from the sensory organs is not the full information of what they received,
+
+275
+00:30:33,670 --> 00:30:37,200
+该理论假设大脑在不断地为感觉信号生成自上而下的预测，
+然后从感觉器官传回的并不是它们接收到的全部信息，而仅仅是预测与感知现实之间的误差。
+it's just the error between the prediction and the sensed reality.
+
+276
+00:30:37,550 --> 00:30:45,316
+这个理论的结论是，我们所体验到的大部分智能，可能仅仅归结为神经系统的预测和压缩。
+The upshot of this theory is that much of what we experience as
+intelligence may just boil down to neurological predictions and compression.
+
+277
+00:30:46,158 --> 00:30:52,708
+但智能还有一些方面，或者至少是我用这个词时所指的某些方面，仅靠预测是无法涵盖的。
+But there are aspects of intelligence, or at the very least, what I
+think I mean when I use that word, that prediction alone would miss.
+
+278
+00:30:53,454 --> 00:31:04,100
+就我个人而言，我觉得当某些东西在脑海中变得更精炼时，我反而能更好地理解它，
+比如只需要记住或推导出一小部分事实，就能推导出一大片结果。
+Personally, I feel like I understand something better when it becomes smaller in my mind, when a handful of facts, or even just one,
+are all I need to remember or rederive a wide swath of results.
+
+279
+00:31:04,846 --> 00:31:07,440
+物理等领域的进步也给人这种感觉。
+Progress in fields like physics also feels like this.
+
+280
+00:31:07,694 --> 00:31:12,932
+拥有更少、更短的定律感觉就像是进步，即使它们给出的预测结果是一样的。
+Having fewer, shorter laws feels like a step forward, even if they make identical predictions.
+
+281
+00:31:13,806 --> 00:31:16,516
+在机器学习的语境下，这一点变得更加可衡量。
+This becomes more measurable in a machine learning context.
+
+282
+00:31:16,846 --> 00:31:28,068
+如果你有两个预测能力相当的模型，但一个需要数万亿个参数，而另一个很小，
+这说明较小的模型依赖于更少的记忆性假设。
+If you have two models with equivalent predictive abilities, but one requires trillions of parameters and the other is small,
+it suggests that the smaller one is relying on fewer memorized assumptions.
+
+283
+00:31:28,622 --> 00:31:40,000
+现在，如果你把这两个模型分别放入算术编码中，假设它们的预测能力相当，
+那么它们会将给定的大型数据集（比如 1 GB 的 Wikipedia）压缩到相同的尺寸。
+Now, if you plug each one of these into an arithmetic coding, if we assume each has equivalent prediction ability,
+that would mean that they compress a given large dataset, say a gigabyte of Wikipedia, down to the same size.
+
+284
+00:31:40,270 --> 00:31:45,604
+毕竟，到目前为止这个视频的核心观点就是，压缩率仅取决于预测。
+After all, the whole point of this video so far is that that compression ratio is dependent only on the prediction.
+
+285
+00:31:46,638 --> 00:31:56,100
+然而，对最终压缩率的诚实评估，实际上应该考虑到解
+码器程序的大小，在这种情况下，它包含了模型本身。
+However, an honest account of the final compression ratio here should really take into account the size of the decoder program,
+which in this case includes the model itself.
+
+286
+00:31:56,622 --> 00:32:08,932
+毕竟，如果你真的想把 1 GB 的 Wikipedia 以压缩包的形式发给别人，
+如果你不给他们解码的手段，那么从那个算术编码中出来的原始数据流就毫无用处。
+After all, if you actually wanted to send somebody a gigabyte of Wikipedia in a compressed package,
+the raw data stream coming out of that arithmetic coding would be useless if you didn't also give them the means of decoding it.
+
+287
+00:32:09,678 --> 00:32:13,028
+这就是我之前提到的，Hutter 奖评分结果的方式。
+This is, as I referenced earlier, how the Hutter prize scores its results.
+
+288
+00:32:13,518 --> 00:32:25,988
+如果你不把解码程序的大小包含在内，你基本上可以通过让解码程序直接包含 Wikipedia 的所有
+副本到源代码中来作弊，这样所谓的有效载荷就可以任意小。
+If you didn't include the decoding program size in this, you could basically cheat by having such a decoding program just include a
+hard copy of all of Wikipedia in its source code, and then the supposed payload could be arbitrarily small.
+
+289
+00:32:26,542 --> 00:32:34,916
+如果之前让你觉得用巨大的模型去记忆 US Constitution 并用于预测就像作弊一样，
+那么现在这一点就是如何把这种情况纳入考量的。
+If earlier it felt like cheating to have a huge model kind of memorize the US Constitution and use that for prediction,
+this right here is how that would get accounted for.
+
+290
+00:32:35,374 --> 00:32:42,596
+当你用这种方式衡量时，意味着预测能力与大模型相当的小模型，将被视为更好的压缩。
+When you measure things this way, it means a small model with equivalent
+predictive capacity to a larger one would count as better compression.
+
+291
+00:32:43,118 --> 00:32:52,068
+而这至少与这样一个观点契合：更清晰的理解是使
+用较少的一般性原则，而不是大量的记忆性事实。
+And this, at the very least, rhymes with the idea that a clearer understanding uses
+a smaller number of general principles instead of a large number of memorized facts.
+
+292
+00:32:52,526 --> 00:32:59,332
+对我来说，这就是为什么「压缩即智能」这个短语比「预测即智能」更具启发性。
+And that to me is what makes the phrase compression is intelligence a
+lot more thought provoking than prediction is intelligence would be.
+
+293
+00:33:00,398 --> 00:33:06,256
+我所指的智能的第三个方面是快速学习新事物的能力。
+A third aspect of what I think I mean when I use the word intelligence is an ability to learn new things quickly.
+
+294
+00:33:06,574 --> 00:33:10,436
+我认识的最聪明的人都能相对轻松地深入到一个新领域。
+The smartest people I know are able to dive into a new field with relative ease.
+
+295
+00:33:11,118 --> 00:33:15,696
+再次强调，乍一看，这似乎完全无法通过压缩率来体现。
+And again, at first glance, this would seem not at all to be captured by a compression ratio.
+
+296
+00:33:16,078 --> 00:33:26,340
+如果我们集中关注预测模型接入算术编码的例子，即使你按照 Hutter 奖的方式衡量（包含解码
+器程序的大小），最终的压缩尺寸也不会受到最初训练底层模型所需时间的任何影响。
+If we stay focused on our example of a predictive model plugged into an arithmetic coding,
+even if you measure things the way the Hutter prize does, where you include the size of the decoder program,
+
+297
+00:33:26,340 --> 00:33:32,612
+如果我们集中关注预测模型接入算术编码的例子，即使你按照 Hutter 奖的方式衡量（包含解码
+器程序的大小），最终的压缩尺寸也不会受到最初训练底层模型所需时间的任何影响。
+nothing about that final compression size depends on how long it took to train that underlying model in the first place.
+
+298
+00:33:33,358 --> 00:33:37,828
+除非，确实有一种情况是学习率会影响这个最终得分。
+Except, there actually is a case where learning rate influences this final score.
+
+299
+00:33:38,446 --> 00:33:51,140
+假设你从一个初始设置开始，其中的底层预测模型是在某些特定数据集（如 Wikipedia）上训练
+的，但随后你想把同样的编码器和解码器应用于不同类型的文本，比如编码所有的 Shakespeare。
+Suppose you start with a setup where the underlying predictive model was trained on some specific dataset, like Wikipedia,
+but then later you want to apply the same encoder and decoder to a different kind of text, maybe encoding all of Shakespeare.
+
+300
+00:33:51,726 --> 00:34:00,868
+由于底层模型是在不同的上下文中训练的，你会预期它在不同的环境下表现较差，
+肯定比专门为莎士比亚英语定制的模型差。
+Since the underlying model was trained in a different context, you would expect it to perform worse in this different setting,
+certainly worse than a model that was tailor-trained to Shakespearean English.
+
+301
+00:34:01,326 --> 00:34:03,716
+但这里有一个巧妙的方法来调整算法。
+But here's a clever way that we can tweak the algorithm.
+
+302
+00:34:04,142 --> 00:34:10,096
+与其让模型在整个压缩过程中保持静态，不如在过程中对其进行微调呢？
+Rather than having the model stay static during the full compression process, what if you fine-tuned it on the fly?
+
+303
+00:34:10,350 --> 00:34:14,016
+让它适应在过程中看到的特定标记？
+You let it adapt to the particular tokens that it sees along the way?
+
+304
+00:34:14,382 --> 00:34:20,931
+具体来说，这意味着每看到一个新的标记，你就会应用反向传播，
+根据它看到的内容来调整所有的权重。
+Concretely, this would mean with each new token it sees, you would
+apply backpropagation to tweak all of the weights based on what it saw.
+
+305
+00:34:21,293 --> 00:34:28,255
+这意味着在压缩过程中，模型会变得越来越契合那个新的上下文。
+What this would mean is that over the course of the compression process,
+the model would get better and better tailored to that new context.
+
+306
+00:34:28,590 --> 00:34:34,255
+为了让这套机制奏效，在解码端，你必须让解码器做完全相同的事情。
+In order for this to work, over on the decoding side, you would have to have the decoder do exactly the same thing.
+
+307
+00:34:34,510 --> 00:34:44,900
+只要所有的更新都是确定性的，接收端模型更新的方式就和编码过程中更新的方式完全一致。
+As long as all of the updates are deterministic, the way that the model would get updated on the receiving side would be an identical
+replay of the way that it was updated during encoding.
+
+308
+00:34:45,389 --> 00:34:49,027
+这一点很重要，因为每一步的预测都必须保持一致。
+This is important because the predictions at each step have to stay identical.
+
+309
+00:34:49,389 --> 00:35:02,016
+这实际上是实践中采用的一种思路。事实上，如果编码器和解码器一开始就生成一个完全随机的
+模型，但这种伪随机性对两者来说是相同的，你甚至可以完全不需要发送任何参数。
+This is actually an idea used in practice, and in fact, you can avoid the need to send any parameters at all if you have the encoder
+and decoder start off by generating a completely random model, but pseudo-random in a way that's identical for both of them.
+
+310
+00:35:02,318 --> 00:35:11,876
+无论哪种情况，当你这样做时，最终的压缩率不仅取决于静态的预测能力，
+还取决于模型适应新上下文的速度。
+In either case, when you do this, the final compression rate depends not just on the static predictive capacity,
+but also on how quickly the model is adapting to the new context.
+
+311
+00:35:12,366 --> 00:35:15,140
+也就是说，学习率越高，压缩效果就越好。
+That is, the better the learning rate, the better the compression.
+
+312
+00:35:17,198 --> 00:35:26,816
+所以，放眼全局，如果我们回顾整个三部曲，第一部分的结论是，
+当 Shannon 开始严谨地研究压缩时，他被迫去面对智能问题。
+So, zooming out, if we look over the full trilogy, the conclusion from part one was that when Shannon began studying compression
+rigorously, he was forced to engage with intelligence.
+
+313
+00:35:27,118 --> 00:35:29,156
+单纯的数据分析是不够的。
+Pure data analysis was not enough.
+
+314
+00:35:29,422 --> 00:35:33,636
+他只能通过调查人类的预测来估算英语的可压缩性。
+He could only estimate the compressibility of English by surveying human predictions.
+
+315
+00:35:34,030 --> 00:35:42,180
+第二部分的结论是，现代人工智能工程所使用的数学工具，最初就是为了研究压缩而开发的。
+The conclusion of part two was that the modern engineering for artificial intelligence
+uses mathematical tools that were originally developed to study compression.
+
+316
+00:35:42,606 --> 00:35:46,596
+仅这两点就足以暗示压缩与智能之间的联系。
+Together, these two alone hint at a connection between compression and intelligence.
+
+317
+00:35:46,990 --> 00:35:50,500
+看来研究其中一个，就不得不去涉及另一个。
+It would appear that studying one forces you to engage with the other.
+
+318
+00:35:51,182 --> 00:36:03,844
+在第三部分中，结论是，我们目前最好的压缩算法之一（比如以 Hutter 奖为衡量标准），
+要求使用一个既能有效预测、体积又小，而且还能快速学习的模型。
+For this third part, the upshot is that one of the best compression algorithms we have, say, as measured by the Hutter Prize,
+requires using a model which is effective at prediction, while being small, and which also learns quickly.
+
+319
+00:36:04,558 --> 00:36:07,940
+那么，压缩和智能真的就是一回事吗？
+So are compression and intelligence just really the same thing?
+
+320
+00:36:08,462 --> 00:36:13,604
+稳妥的回答当然是：不是，就像牛顿对能量的定义和韦伯的定义不同一样。
+The safe answer is, of course, no, just as Newton's definition of energy is not the same as Webster's.
+
+321
+00:36:13,936 --> 00:36:24,450
+但如果你真的需要一个智能的数学定义，我个人的感悟是，我真的很惊讶，
+压缩涵盖了比我最初想到“缩小文件”这个看似简单的任务时预想的要多的维度。
+But if you did need a mathematical definition for intelligence, my own takeaway here is that I was just genuinely surprised that
+compression takes off many more boxes than I would have guessed the first time
+
+322
+00:36:24,450 --> 00:36:28,496
+但如果你真的需要一个智能的数学定义，我个人的感悟是，我真的很惊讶，
+压缩涵盖了比我最初想到“缩小文件”这个看似简单的任务时预想的要多的维度。
+that I ever thought about the seemingly innocent task of making files smaller.
+
+323
+00:36:32,496 --> 00:36:37,444
+如果你喜欢这些视频并想支持制作团队，主要有三种方式。
+If you enjoy these videos and you want to support the team behind them, there are three main ways you can do that.
+
+324
+00:36:37,710 --> 00:36:43,936
+如果你正在寻找职业机会，我们有一系列合作伙伴
+机构正在积极招聘，并旨在雇佣像你们这样的人。
+If any of you are looking for a career, we have a set of partner organizations actively recruiting and aiming to hire people like you.
+
+325
+00:36:44,206 --> 00:36:46,976
+你可以在 3b1b.com/talent 探索这些机会。
+You can explore them at 3b1b.com slash talent.
+
+326
+00:36:47,182 --> 00:36:53,860
+我制作那个页面的主要目的是让你略微了解每个团队的文化，
+以及是什么原因让我觉得他们足够出色，从而推荐他们。
+My main aim with that page is just to give you a little glimpse of each team's
+culture and what made each one stand out to me enough to recommend them.
+
+327
+00:36:54,542 --> 00:37:00,548
+当然还有 Patreon，这是频道长期以来的支柱，频道支持者可以在那里抢先观看新视频。
+There is also, of course, the Patreon, a long-standing backbone of
+the channel, where channel supporters get early views of new videos.
+
+328
+00:37:00,816 --> 00:37:04,260
+这一直对我获取最终剪辑反馈很有帮助。
+That has always been helpful for me in getting feedback for the final edits.
+
+329
+00:37:04,814 --> 00:37:13,508
+最后是商店，我刚为假期添加了一些有趣的商品，比如
+黑胶唱片和分形马克杯，如果你感兴趣的话可以去看看。
+And last, there's the store, and there's a couple fun items that I just added in there for the holidays,
+like a vinyl record and a fractal mug, so take a look if you're interested.
+
