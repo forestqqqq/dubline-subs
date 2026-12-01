@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [The 6 NEW Claude Features to Get You Ahead of 99% in 2027](medias/BN1PB/) | Tristen O'Brien | 2026-12-01 |
 | [Everything Is Ops? DevOps, CVOps, MLOps, LLMOps, AgentOps Explained](medias/B5HVH/) | Kilo Education | 2026-12-01 |
 | [Inside the Engine Behind GTA VI](medias/AMX42/) | Speclizer | 2026-11-30 |
 | [Neuralink’s Newest Brain Chip Isn’t What You Think](medias/ACDDP/) | Cleo Abram | 2026-11-30 |
