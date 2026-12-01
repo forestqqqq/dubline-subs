@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How Internet Speed Grew Over Time](medias/DWX2F/) | Bit by Bit Explained | 2026-12-01 |
 | [Is Embedded Systems Still a Good Career?](medias/CM5P5/) | hoff._world | 2026-12-01 |
 | [How Hackers CRACK Video Games!](medias/CGC6N/) | IYS | 2026-12-01 |
 | [The 6 NEW Claude Features to Get You Ahead of 99% in 2027](medias/BN1PB/) | Tristen O'Brien | 2026-12-01 |
