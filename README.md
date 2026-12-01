@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Is Embedded Systems Still a Good Career?](medias/CM5P5/) | hoff._world | 2026-12-01 |
 | [How Hackers CRACK Video Games!](medias/CGC6N/) | IYS | 2026-12-01 |
 | [The 6 NEW Claude Features to Get You Ahead of 99% in 2027](medias/BN1PB/) | Tristen O'Brien | 2026-12-01 |
 | [Everything Is Ops? DevOps, CVOps, MLOps, LLMOps, AgentOps Explained](medias/B5HVH/) | Kilo Education | 2026-12-01 |
