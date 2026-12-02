@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [GPT-7 Bel New Results: Breakthrough Methodology Revealed + Big AI Warning](medias/XN9W6/) | AI That Works | 2026-12-02 |
 | [What is Agile in UX Design? \| Agile Process & Common UX Terminologies Explained](medias/PTJQ5/) | Institute of Emerging Careers | 2026-12-02 |
 | [Anthropic's RSI Breakthrough?! NEW Fable 5.5 Checkpoint, NEW GPT, DeepSeek Harness, & More! AI NEWS](medias/PGHCF/) | WorldofAI | 2026-12-01 |
 | [This case study presentation led to my dream design job](medias/P9Y8F/) | Eric Sin | 2026-12-01 |
