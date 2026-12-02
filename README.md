@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Class 3 - Creating Web Apps with AI \| Coding With AI For Kids](medias/NMG9S/) | Kaabil School | 2026-12-01 |
 | [What is a Microcontroller? \| MCU Explained for Beginners \| Embedded Systems #MRP-MadhavaRaoPatta](medias/KH8TE/) | MRP-MadhavaRaoPatta | 2026-12-01 |
 | [ARTEX AI Explained: Why the FBI Is Warning Everyone](medias/JHA47/) | Professor Zero | 2026-12-01 |
 | [The Consequences Of Debian's AI Resolution](medias/HF83K/) | Brodie Robertson | 2026-12-01 |
