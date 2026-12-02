@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [What is a Microcontroller? \| MCU Explained for Beginners \| Embedded Systems #MRP-MadhavaRaoPatta](medias/KH8TE/) | MRP-MadhavaRaoPatta | 2026-12-01 |
 | [ARTEX AI Explained: Why the FBI Is Warning Everyone](medias/JHA47/) | Professor Zero | 2026-12-01 |
 | [The Consequences Of Debian's AI Resolution](medias/HF83K/) | Brodie Robertson | 2026-12-01 |
 | [OpenAI Declares War On Self-Improving AI](medias/FJGY3/) | Tech Unfiltered | 2026-12-01 |
