@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [OpenAI Declares War On Self-Improving AI](medias/FJGY3/) | Tech Unfiltered | 2026-12-01 |
 | [Canadian Engineers Replaced Copper Transistors With Laser Light — Silicon Valley Is Shocked](medias/FBBQN/) | Knightley Talk | 2026-12-01 |
 | [How LLM Models Work: Karpathy's 1-Hour Talk Explained](medias/F79YH/) | Ray Chui | 2026-12-01 |
 | [Every embedded system explained in 15 mins](medias/EYXQX/) | Techwem | 2026-12-01 |
