@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Anthropic's RSI Breakthrough?! NEW Fable 5.5 Checkpoint, NEW GPT, DeepSeek Harness, & More! AI NEWS](medias/PGHCF/) | WorldofAI | 2026-12-01 |
 | [This case study presentation led to my dream design job](medias/P9Y8F/) | Eric Sin | 2026-12-01 |
 | [Class 3 - Creating Web Apps with AI \| Coding With AI For Kids](medias/NMG9S/) | Kaabil School | 2026-12-01 |
 | [What is a Microcontroller? \| MCU Explained for Beginners \| Embedded Systems #MRP-MadhavaRaoPatta](medias/KH8TE/) | MRP-MadhavaRaoPatta | 2026-12-01 |
