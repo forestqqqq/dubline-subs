@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How "Independent" AI Safety Groups Are Pumping Anthropic's IPO](medias/ZZSR3/) | Internet of Bugs | 2026-12-02 |
 | [GPT-7 Bel New Results: Breakthrough Methodology Revealed + Big AI Warning](medias/XN9W6/) | AI That Works | 2026-12-02 |
 | [NVIDIA NCP-AAI Practice Exam 10: 65 Agentic AI Professional Questions Explained](medias/SN5F2/) | Core Concept Learning | 2026-12-02 |
 | [What is Agile in UX Design? \| Agile Process & Common UX Terminologies Explained](medias/PTJQ5/) | Institute of Emerging Careers | 2026-12-02 |
