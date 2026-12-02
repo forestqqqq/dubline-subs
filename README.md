@@ -9,6 +9,7 @@
 | [NVIDIA NCP-AAI Practice Exam 10: 65 Agentic AI Professional Questions Explained](medias/SN5F2/) | Core Concept Learning | 2026-12-02 |
 | [What is Agile in UX Design? \| Agile Process & Common UX Terminologies Explained](medias/PTJQ5/) | Institute of Emerging Careers | 2026-12-02 |
 | [Every CPU Nanometer Size Explained in 23 Minutes](medias/MEQMT/) | Bit by Bit Explained | 2026-12-02 |
+| [Basics of Analog-to-Digital Converters - Maurits Ortmanns \| Circuit Insights - ISSCC 2023 (5)](medias/MD5ZB/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-02 |
 | [Anthropic's RSI Breakthrough?! NEW Fable 5.5 Checkpoint, NEW GPT, DeepSeek Harness, & More! AI NEWS](medias/PGHCF/) | WorldofAI | 2026-12-01 |
 | [This case study presentation led to my dream design job](medias/P9Y8F/) | Eric Sin | 2026-12-01 |
 | [Class 3 - Creating Web Apps with AI \| Coding With AI For Kids](medias/NMG9S/) | Kaabil School | 2026-12-01 |
