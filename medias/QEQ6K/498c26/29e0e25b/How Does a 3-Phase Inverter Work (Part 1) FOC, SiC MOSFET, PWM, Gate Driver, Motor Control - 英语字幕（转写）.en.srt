@@ -1,0 +1,1608 @@
+1
+00:00:00,078 --> 00:00:02,948
+This is the three-phase inverter used in the Tesla Model 3.
+
+2
+00:00:03,310 --> 00:00:11,428
+If we open the schematic of the open source board that replaces this inverter's board, from gate drivers and current sensors to protection circuits, there are this many parts.
+
+3
+00:00:11,790 --> 00:00:13,956
+But in the end, this circuit does one thing.
+
+4
+00:00:14,254 --> 00:00:18,788
+It turns DC from the battery into the three-phase current that drives the motor.
+
+5
+00:00:19,150 --> 00:00:22,560
+Draw that conversion as a circuit, and it's six switches.
+
+6
+00:00:22,958 --> 00:00:32,196
+In the real hardware, each switch position holds four silicon carbide modules in parallel, and if you count the chips in the whole inverter, there are 48 in total.
+
+7
+00:00:32,526 --> 00:00:39,680
+Today, we'll use those six switches to go from the operating principle to dead time, the gate driver, and current control.
+
+8
+00:00:40,142 --> 00:00:43,280
+By the end, you'll see why each block in that schematic is there.
+
+9
+00:00:43,598 --> 00:00:49,572
+In the Tesla teardown video, we go through this inverter component by component based on actual teardown material.
+
+10
+00:00:49,934 --> 00:00:53,924
+If you need hardware or embedded content like this, please be sure to subscribe.
+
+11
+00:00:55,918 --> 00:01:00,196
+The output of the Tesla Model 3 inverter is three terminals bolted to the motor.
+
+12
+00:01:00,494 --> 00:01:03,492
+So to make the motor rotate, what do we need at these terminals?
+
+13
+00:01:03,790 --> 00:01:10,500
+To keep the rotor of a permanent magnet motor turning, the magnetic field has to keep rotating too, so the rotor magnet can follow it.
+
+14
+00:01:10,800 --> 00:01:14,880
+Now, what happens if we pass DC current through a single coil?
+
+15
+00:01:15,246 --> 00:01:18,560
+The magnetic field the current produces points in a fixed direction.
+
+16
+00:01:18,862 --> 00:01:22,160
+In that state, it's hard to keep the rotor turning in the same direction.
+
+17
+00:01:22,350 --> 00:01:24,068
+That's why we use three phase current.
+
+18
+00:01:24,400 --> 00:01:33,156
+Inside the motor, we place three phase coils 120 degrees apart and drive each coil with a sine current shifted 120 degrees in phase.
+
+19
+00:01:33,550 --> 00:01:41,508
+Then, as the field of the first coil weakens, the field of the second coil gets stronger, and after that, the field of the third coil gets stronger.
+
+20
+00:01:42,350 --> 00:01:45,520
+If we add these three fields together, we get an interesting result.
+
+21
+00:01:45,870 --> 00:01:51,716
+Each coil's field keeps changing, but the sum of the three keeps a constant magnitude and rotates, tracing out a circle.
+
+22
+00:01:52,046 --> 00:01:54,020
+We call this a rotating magnetic field.
+
+23
+00:01:54,926 --> 00:02:02,468
+But in a motor with four pole pairs, even when the current completes one cycle, the field rotates only a quarter turn mechanically.
+
+24
+00:02:02,734 --> 00:02:08,292
+So in motors, we use the concept of electrical angle, distinct from the mechanical angle we normally use.
+
+25
+00:02:08,686 --> 00:02:17,316
+Think of the 120 degree coil spacing I mentioned, and all the angles from here on, like 60 or 120 degrees, as electrical angles.
+
+26
+00:02:17,742 --> 00:02:22,180
+Then how do we control the motor's speed and torque with this rotating magnetic field?
+
+27
+00:02:22,478 --> 00:02:30,480
+First, in a permanent magnet synchronous motor, the speed of the rotating magnetic field is set by the current frequency and the number of pole pairs.
+
+28
+00:02:30,830 --> 00:02:38,308
+And the motor's torque depends not only on the current magnitude, but also on the angle between the rotor magnet and the field the current produces.
+
+29
+00:02:38,766 --> 00:02:44,164
+We have to properly control the current's magnitude, its frequency, and its direction relative to the rotor.
+
+30
+00:02:44,462 --> 00:02:47,012
+In the end, the inverter's job becomes clear.
+
+31
+00:02:47,246 --> 00:02:54,276
+It uses the battery's DC voltage to produce 3 phase voltage at the magnitude and frequency we want, and it controls the motor current.
+
+32
+00:02:54,574 --> 00:02:56,740
+Now let's build this as an actual circuit.
+
+33
+00:02:58,702 --> 00:03:04,068
+The battery's plus and minus terminals stay fixed, but current has to flow through the motor coil in both directions.
+
+34
+00:03:04,462 --> 00:03:06,788
+To solve this, we'll start with two switches.
+
+35
+00:03:07,118 --> 00:03:11,268
+We put one switch at the top and the other at the bottom and connect the two in series.
+
+36
+00:03:11,566 --> 00:03:14,852
+Then we connect the midpoint between the two switches to the motor coil.
+
+37
+00:03:15,150 --> 00:03:18,948
+Turn on the upper switch and the output node connects to the battery's plus.
+
+38
+00:03:19,310 --> 00:03:22,080
+Turn on the lower switch and it connects to minus.
+
+39
+00:03:22,350 --> 00:03:26,880
+A circuit like this, where two switches make one output node, is called a half bridge.
+
+40
+00:03:27,150 --> 00:03:30,596
+The upper and lower switches must never be on at the same time.
+
+41
+00:03:30,958 --> 00:03:38,880
+That's because the moment both switches are on, DC plus and DC minus are connected directly and a large short circuit current flows.
+
+42
+00:03:39,246 --> 00:03:45,280
+The gate driver in the Tesla inverter has a dedicated setting to prevent this problem, and we'll get to its value later in this video.
+
+43
+00:03:45,550 --> 00:03:51,460
+Now let's take three half bridges and connect them to phases A, B, and C of the motor.
+
+44
+00:03:51,822 --> 00:03:57,360
+That completes the three-phase inverter circuit, and the basic structure of the Tesla inverter is this same circuit.
+
+45
+00:03:57,614 --> 00:03:59,044
+Let's add one more component here.
+
+46
+00:03:59,342 --> 00:04:03,680
+It's the DC link capacitor, connected between DC plus and DC minus.
+
+47
+00:04:04,014 --> 00:04:10,532
+In the Tesla inverter, a film capacitor block goes in this position, and we'll see why it matters when we cover PWM.
+
+48
+00:04:10,862 --> 00:04:13,028
+For now, just remember this circuit.
+
+49
+00:04:13,390 --> 00:04:17,476
+Six switches, the DC link capacitor, and the motor's three phase coils.
+
+50
+00:04:17,838 --> 00:04:20,868
+Now let's look at what voltages these six switches can produce.
+
+51
+00:04:21,198 --> 00:04:27,044
+Each phase's half bridge can be in one of two states, upper switch on or lower switch on.
+
+52
+00:04:27,374 --> 00:04:33,280
+With three of these half bridges, the total number of combinations is two to the third power, or eight in all.
+
+53
+00:04:33,646 --> 00:04:35,440
+Let's work out one of these states ourselves.
+
+54
+00:04:35,822 --> 00:04:40,880
+For phase A, we'll turn on the upper switch, and for phases B and C, the lower switches.
+
+55
+00:04:42,158 --> 00:04:48,580
+Then the phase A output connects to DC plus, and the phase B and C outputs connect to DC minus.
+
+56
+00:04:49,646 --> 00:04:56,836
+Here, let's assume the motor is Y connected with three symmetric phase coils, and that the neutral point isn't connected externally.
+
+57
+00:04:57,198 --> 00:05:01,668
+In this case, the phase B and C coils end up connected in parallel.
+
+58
+00:05:02,144 --> 00:05:10,350
+So, relative to the motor's neutral point, phase A sees 2 thirds of the DC voltage, and phases B and C each see minus 1 third.
+
+59
+00:05:10,798 --> 00:05:17,424
+We only connected each output to plus or minus, yet the voltage actually across each coil comes out different, like this.
+
+60
+00:05:17,806 --> 00:05:20,932
+We can also represent these three phase voltages as a single arrow.
+
+61
+00:05:21,104 --> 00:05:22,784
+We call this a voltage vector.
+
+62
+00:05:23,022 --> 00:05:30,544
+If we work out the remaining switching states the same way and draw them, we get six voltage vectors of equal magnitude, spaced 60 degrees apart.
+
+63
+00:05:30,830 --> 00:05:33,380
+Connect these six and you get a regular hexagon.
+
+64
+00:05:33,742 --> 00:05:38,308
+But we said at the start there are eight switching states, so why are there only six voltage vectors?
+
+65
+00:05:38,702 --> 00:05:44,420
+The other two are the states where all three phases have the upper switch on, or all three have the lower switch on.
+
+66
+00:05:44,686 --> 00:05:50,852
+In those states, all three outputs are at the same potential, so the voltage across the motor coils is zero.
+
+67
+00:05:51,086 --> 00:05:53,732
+That's why these two states are called zero vectors.
+
+68
+00:05:54,062 --> 00:06:01,024
+In the end, a three-phase inverter is a circuit that works by combining six active voltage vectors and two zero vectors.
+
+69
+00:06:01,390 --> 00:06:04,580
+Then how can we actually turn a motor with just these eight states?
+
+70
+00:06:06,542 --> 00:06:10,304
+The simplest way is to use the six active voltage vectors in order.
+
+71
+00:06:10,542 --> 00:06:16,384
+We apply the first vector, then move on to the second and the third, changing the direction by 60 degrees each time.
+
+72
+00:06:16,654 --> 00:06:20,864
+Once we get through the sixth vector, that completes one full turn in electrical angle.
+
+73
+00:06:21,102 --> 00:06:28,324
+As the direction of the voltage vector rotates like this, the magnetic field produced by the coil currents rotates too, and the rotor can follow that field.
+
+74
+00:06:29,070 --> 00:06:31,184
+This method is what we call 6 step drive.
+
+75
+00:06:31,470 --> 00:06:37,572
+In the method I just described, each phase output is always connected to either DC plus or DC minus.
+
+76
+00:06:37,902 --> 00:06:45,504
+And since each switch is on for 180 of the 360 electrical degrees, it's called 180 degree conduction 6 step drive.
+
+77
+00:06:45,806 --> 00:06:52,064
+BLDC drives with Hall sensors usually use 120 degree conduction, which leaves one phase open.
+
+78
+00:06:52,270 --> 00:06:57,252
+But here we'll look at 180 degree conduction, which uses all six voltage vectors.
+
+79
+00:06:57,582 --> 00:06:59,584
+But this method has one problem.
+
+80
+00:07:00,014 --> 00:07:06,532
+If we plot the phase voltage relative to the motor's neutral point, we get a staircase-shaped voltage, not a smooth sine wave.
+
+81
+00:07:06,830 --> 00:07:11,844
+Because the motor coils have inductance, the current doesn't change instantly the way the voltage does.
+
+82
+00:07:12,174 --> 00:07:15,876
+But having inductance doesn't mean the current turns into a perfect sine wave.
+
+83
+00:07:16,174 --> 00:07:21,252
+Harmonic components in the voltage, such as the 5th and the 7th, can remain in the current too.
+
+84
+00:07:21,614 --> 00:07:23,824
+Then ripple shows up in the motor's torque as well.
+
+85
+00:07:24,046 --> 00:07:28,196
+The most typical one is torque ripple that repeats six times per electrical cycle.
+
+86
+00:07:28,384 --> 00:07:31,424
+Components like these can increase motor noise and vibration.
+
+87
+00:07:31,630 --> 00:07:38,144
+Ultimately, what we want is not to step the voltage vector like a staircase, but to rotate it as smoothly as possible.
+
+88
+00:07:38,510 --> 00:07:43,492
+But if a switch only has two states, on and off, how can we produce a smooth sine wave?
+
+89
+00:07:43,886 --> 00:07:45,732
+This is where PWM comes in.
+
+90
+00:07:47,694 --> 00:07:50,532
+Now let's turn one switch on and off very quickly.
+
+91
+00:07:50,862 --> 00:07:55,044
+What happens if we change the ratio of the time the switch is on to the time it's off?
+
+92
+00:07:55,534 --> 00:08:01,636
+The output is still connected to either DC plus or DC minus, but the average voltage over a given time changes.
+
+93
+00:08:02,030 --> 00:08:07,108
+For example, suppose the DC link voltage is about 350 volts, as with the Tesla battery.
+
+94
+00:08:07,438 --> 00:08:12,864
+We turn the upper switch on for 30% of one period and the lower switch on for the remaining 70%.
+
+95
+00:08:13,454 --> 00:08:19,744
+Then the average voltage at the half bridge output measured from DC minus is 105 volts.
+
+96
+00:08:20,046 --> 00:08:26,820
+Conversely, if the upper switch is on for 70%, the average voltage comes out to 245 volts.
+
+97
+00:08:27,182 --> 00:08:31,460
+The fraction of time the switch is on, like this, is called the duty cycle.
+
+98
+00:08:32,782 --> 00:08:39,216
+So, what if, instead of holding this duty cycle constant, we keep changing it to follow the shape of a sine wave?
+
+99
+00:08:39,534 --> 00:08:45,636
+When the duty cycle is small, the average voltage goes down, and when it gets larger, the average voltage goes up.
+
+100
+00:08:45,998 --> 00:08:51,204
+So the switch is only ever turning on and off, but the average voltage varies like a sine wave.
+
+101
+00:08:51,534 --> 00:08:54,500
+The method that uses this principle is sine PWM.
+
+102
+00:08:54,894 --> 00:08:56,900
+So how do we actually calculate the duty cycle?
+
+103
+00:08:57,742 --> 00:09:01,028
+The most basic method is to compare a triangle wave with a sine wave.
+
+104
+00:09:01,358 --> 00:09:06,736
+We take one triangle wave that repeats quickly, and we use the sine wave we want to produce as the reference.
+
+105
+00:09:07,054 --> 00:09:13,856
+Whenever the sine wave is above the triangle wave, we turn on the upper switch, and whenever it's below, we turn on the lower switch.
+
+106
+00:09:14,190 --> 00:09:20,336
+Then where the sine wave is high, the upper switch's pulses get wider, and where it's low, the pulses get narrower.
+
+107
+00:09:20,622 --> 00:09:28,068
+We apply the same process to phases B and C as well as phase A, and the only change is that the sine waves are shifted 120 degrees from each other.
+
+108
+00:09:28,302 --> 00:09:34,756
+That way, we can produce voltages in the three phases that are, on average, 120 degrees apart in phase.
+
+109
+00:09:35,086 --> 00:09:39,936
+The actual output is pulses like these, changing quickly by hundreds of volts.
+
+110
+00:09:40,334 --> 00:09:43,332
+So why does a nearly sinusoidal current flow in the motor?
+
+111
+00:09:43,662 --> 00:09:46,336
+The reason is the inductance of the motor coils.
+
+112
+00:09:46,702 --> 00:09:48,996
+Inductance opposes rapid changes in current.
+
+113
+00:09:49,358 --> 00:09:55,268
+So for voltage components that change quickly, like those at the switching frequency, the change in current is relatively small.
+
+114
+00:09:55,630 --> 00:10:04,996
+On the other hand, the fundamental current we want changes relatively slowly, so it's set by the difference between the average voltage we apply and the back EMF of the motor.
+
+115
+00:10:05,326 --> 00:10:12,016
+As a result, if you measure the motor current, you see a nearly sinusoidal waveform with a small switching ripple on top.
+
+116
+00:10:12,256 --> 00:10:16,804
+The important point here is that the inverter doesn't actually output a perfect sine voltage.
+
+117
+00:10:17,134 --> 00:10:23,716
+It controls the average voltage made by switching and uses the motor's inductance and current control to produce the current we want.
+
+118
+00:10:24,654 --> 00:10:26,336
+Now, let's look at the battery side.
+
+119
+00:10:26,670 --> 00:10:33,216
+Since the half-bridge switches keep turning on and off, the current going from the DC link into the inverter also changes rapidly.
+
+120
+00:10:33,486 --> 00:10:41,376
+But the cable between the battery and the inverter has inductance, so it's hard for the battery side to supply all of this high frequency current directly.
+
+121
+00:10:41,710 --> 00:10:44,900
+That's why we place the DC link capacitor right next to the inverter.
+
+122
+00:10:45,230 --> 00:10:52,496
+This capacitor supplies the high frequency current component needed during switching so that a relatively smooth current flows on the battery side.
+
+123
+00:10:52,718 --> 00:10:55,268
+That means it's not simply a part for holding voltage.
+
+124
+00:10:55,502 --> 00:10:58,976
+It's a part that actually has to handle a fairly large ripple current.
+
+125
+00:10:59,246 --> 00:11:07,652
+Depending on operating conditions, the RMS ripple current in the capacitor can get as high as about 0.65 times the RMS motor phase current.
+
+126
+00:11:08,014 --> 00:11:14,256
+So electric vehicle inverters often use film capacitors, which have good ripple current ratings and thermal characteristics.
+
+127
+00:11:14,734 --> 00:11:22,308
+The Tesla Model 3 inverter has a film capacitor block like this too, and in the Tesla teardown video I show where it actually sits and how it's connected.
+
+128
+00:11:22,638 --> 00:11:23,972
+Let's go back to PWM.
+
+129
+00:11:24,334 --> 00:11:33,732
+Raising the switching frequency helps reduce the current ripple within one switching period, but the switches turn on and off that much more often, so the switching loss generally goes up too.
+
+130
+00:11:34,030 --> 00:11:42,416
+So in a real design, we choose the frequency by weighing current ripple, efficiency, noise, and the characteristics of the switching devices together.
+
+131
+00:11:42,766 --> 00:11:48,644
+In typical motor inverters, a range from a few kHz to a few tens of kHz is commonly used.
+
+132
+00:11:48,942 --> 00:11:51,236
+But sine PWM has a limit too.
+
+133
+00:11:51,534 --> 00:11:56,804
+The average output voltage of each half bridge moves up and down around half the DC voltage.
+
+134
+00:11:57,134 --> 00:12:02,404
+Once the sign reference reaches the maximum of the triangle wave, the duty cycle can't be increased any further.
+
+135
+00:12:02,830 --> 00:12:10,948
+So in the linear modulation range, the maximum peak of the phase voltage, fundamental, reference to the neutral point, is half the DC voltage.
+
+136
+00:12:11,246 --> 00:12:14,020
+But there's a way to raise this limit with the same battery voltage.
+
+137
+00:12:14,350 --> 00:12:16,336
+That's SVPWM.
+
+138
+00:12:18,414 --> 00:12:24,208
+What if we could raise the voltage applied to the motor by about 15.5% with the same battery voltage?
+
+139
+00:12:24,462 --> 00:12:28,288
+That would help quite a bit in extending the motor's high speed operating range.
+
+140
+00:12:28,558 --> 00:12:32,964
+To understand this, we first need to know one property of three phase voltages.
+
+141
+00:12:33,294 --> 00:12:38,208
+What happens if we add the same value to the voltages of phases A, B, and C?
+
+142
+00:12:38,542 --> 00:12:44,608
+Then the potential at each phase output goes up, but the voltage difference between phase A and phase B stays the same.
+
+143
+00:12:44,942 --> 00:12:47,140
+The same is true between phases B and C.
+
+144
+00:12:47,342 --> 00:12:53,316
+In other words, a voltage component added equally to all three phases doesn't change the line-to-line voltages.
+
+145
+00:12:53,806 --> 00:13:00,164
+What matters here is that the motor uses a 3-wire configuration, with its neutral point not connected externally.
+
+146
+00:13:00,558 --> 00:13:08,420
+In an ideal 3-phase winding, a common voltage component added like this doesn't change the differential voltage across the windings or the phase currents.
+
+147
+00:13:08,782 --> 00:13:17,028
+In a real motor, a small common mode current can flow through parasitic capacitance, but here we'll focus on the principle of voltage synthesis.
+
+148
+00:13:17,422 --> 00:13:21,860
+So what if we add a suitable common component to the reference voltages of the three phases?
+
+149
+00:13:22,190 --> 00:13:28,740
+We can keep the voltage differences between the phases while placing each phase reference more efficiently within the range PWM can represent.
+
+150
+00:13:29,102 --> 00:13:30,692
+The method is simpler than you might think.
+
+151
+00:13:31,054 --> 00:13:35,300
+First, we find the highest and the lowest of the three phase reference voltages.
+
+152
+00:13:35,598 --> 00:13:40,740
+Then we take the average of those two values and subtract it equally from all three phase reference voltages.
+
+153
+00:13:41,198 --> 00:13:49,220
+This makes the headroom from the highest phase up to the PWM upper limit equal to the headroom from the lowest phase down to the PWM lower limit.
+
+154
+00:13:49,550 --> 00:13:55,556
+The three references, which started out as sine waves, turn into a somewhat unusual saddle shape, like this.
+
+155
+00:13:55,918 --> 00:14:00,868
+This way, the line-to-line voltage stays unchanged while the peak of the references comes down.
+
+156
+00:14:01,166 --> 00:14:07,408
+So we can scale up the overall magnitude by that amount and, within the same PWM range, produce a higher voltage.
+
+157
+00:14:07,758 --> 00:14:11,648
+The principle gets clearer if we look at this in terms of the voltage vectors we saw earlier.
+
+158
+00:14:11,982 --> 00:14:16,288
+You remember the six active voltage vectors and the regular hexagon from before, right?
+
+159
+00:14:16,654 --> 00:14:20,836
+This time, let's build the voltage vector we want inside that hexagon.
+
+160
+00:14:21,134 --> 00:14:26,564
+For example, let's say the target voltage vector lies between the first vector and the second vector.
+
+161
+00:14:26,894 --> 00:14:31,492
+Then we apply the first vector for a set time, followed by the second vector for another set time.
+
+162
+00:14:31,854 --> 00:14:41,168
+Depending on how long we apply each of the two vectors, the average voltage vector over one switching period changes, and for the rest of the time, we use the zero vectors we saw earlier.
+
+163
+00:14:41,486 --> 00:14:50,404
+If we split the zero vector time appropriately and place it at the beginning, middle, and end of the period, we can also make a switching pattern that's symmetric left to right.
+
+164
+00:14:50,670 --> 00:15:00,804
+Synthesizing the average voltage we want by computing the times for two adjacent active vectors and zero vectors like this is called space vector, PWM, or svpwm.
+
+165
+00:15:01,326 --> 00:15:11,140
+Whereas sine PWM compares each phase's reference directly with the triangle wave, svpwm divides up the time based on where the voltage vector is in the hexagon.
+
+166
+00:15:11,470 --> 00:15:13,636
+So how much higher can the voltage actually go?
+
+167
+00:15:13,966 --> 00:15:19,888
+With sine PWM, the maximum peak of the phase voltage fundamental was half the DC voltage.
+
+168
+00:15:20,238 --> 00:15:26,948
+But with svpwm, we can use the voltage vector all the way out to the largest circle that fits inside the hexagon.
+
+169
+00:15:27,278 --> 00:15:33,860
+So in the linear modulation range, the maximum phase voltage peak goes up to the DC voltage divided by root 3.
+
+170
+00:15:34,222 --> 00:15:37,808
+If we compare the two, that's about 1.155 times.
+
+171
+00:15:38,158 --> 00:15:46,848
+At 350 volts, the phase voltage peak goes from 175 volts to about 202 volts, which is about 15.5% higher.
+
+172
+00:15:47,118 --> 00:15:50,500
+This difference becomes especially important when the motor is spinning fast.
+
+173
+00:15:50,702 --> 00:15:57,888
+That's because as the motor speed goes up, the back EMF grows too, so a higher voltage is needed to maintain the current we want.
+
+174
+00:15:58,222 --> 00:16:03,168
+Just because the inverter has reached its voltage limit doesn't mean the motor speed can't be raised any further.
+
+175
+00:16:03,342 --> 00:16:07,968
+That's because there's a way to weaken the motor's effective flux by adjusting the direction of the current.
+
+176
+00:16:08,206 --> 00:16:11,492
+This is field weakening, and I'll tie it in when we cover FOC later.
+
+177
+00:16:13,454 --> 00:16:20,548
+The gate driver in the Tesla inverter is set to wait 800 nanoseconds between turning one switch off and turning the opposite switch on.
+
+178
+00:16:20,878 --> 00:16:21,664
+Why wait?
+
+179
+00:16:22,030 --> 00:16:25,252
+Because a real MOSFET doesn't change state instantly.
+
+180
+00:16:25,582 --> 00:16:32,932
+After you apply a signal to the gate, it takes time before the device actually turns on, and turning it off also takes a certain amount of time.
+
+181
+00:16:33,230 --> 00:16:34,304
+Why is that a problem?
+
+182
+00:16:34,670 --> 00:16:37,188
+Let's think about a half bridge where the upper switch is on.
+
+183
+00:16:37,424 --> 00:16:46,084
+Now we want to turn the upper switch off and turn the lower switch on, but what happens if the lower switch turns on before the upper switch has fully turned off?
+
+184
+00:16:46,574 --> 00:16:50,784
+DC Link Plus and DC Link minus are connected directly through the two switches.
+
+185
+00:16:51,118 --> 00:16:54,692
+A very large short circuit current flows without passing through the motor windings.
+
+186
+00:16:55,024 --> 00:16:56,708
+This is known as shoot through.
+
+187
+00:16:57,870 --> 00:17:05,028
+Especially in high voltage inverters, even a very brief shoot through can damage the semiconductor devices, so it must be prevented.
+
+188
+00:17:05,358 --> 00:17:10,052
+So after we turn the upper switch off, we insert a short wait before turning the lower switch on.
+
+189
+00:17:10,350 --> 00:17:12,624
+During that time, both switches are kept off.
+
+190
+00:17:12,878 --> 00:17:16,944
+We do the same thing going the other way, from the lower switch to the upper switch.
+
+191
+00:17:17,230 --> 00:17:21,424
+A short interval like this, when both switches are off, is called dead time.
+
+192
+00:17:21,838 --> 00:17:31,236
+In fact, if you use reverse engineered data to read the settings of the ST gate driver used in the Tesla Model 3 inverter, the dead time comes out as the 800 nanoseconds I mentioned earlier.
+
+193
+00:17:31,534 --> 00:17:37,104
+Here, we'll use this 800 nanoseconds as an example to see how dead time affects the output voltage.
+
+194
+00:17:37,326 --> 00:17:41,184
+But while adding dead time can prevent shoot-through, it creates a new problem.
+
+195
+00:17:41,518 --> 00:17:44,164
+During the dead time, both MOSFETs are off.
+
+196
+00:17:44,398 --> 00:17:47,984
+But the current that was flowing in the motor windings can't suddenly drop to zero.
+
+197
+00:17:48,238 --> 00:17:54,724
+That's because the inductance opposes a sudden change in current, so this current keeps flowing through paths such as the body diodes of the MOSFET.
+
+198
+00:17:55,024 --> 00:18:00,068
+During the dead time, the half-bridge output voltage isn't determined by our switching commands alone.
+
+199
+00:18:00,430 --> 00:18:03,684
+The output voltage depends on which direction the current is flowing.
+
+200
+00:18:03,950 --> 00:18:09,344
+As a result, there's an error between the average voltage we intended to produce and the actual average voltage.
+
+201
+00:18:09,710 --> 00:18:11,012
+Let's work it out with numbers.
+
+202
+00:18:11,470 --> 00:18:16,740
+Suppose the DC length voltage is 350 volts and the switching frequency is 10 kHz.
+
+203
+00:18:17,038 --> 00:18:19,744
+And let's set the dead time to 800 nanoseconds.
+
+204
+00:18:20,014 --> 00:18:28,100
+With these values, under ideal conditions, the dead time error in the average half-bridge output voltage comes out to about 2.8 volts.
+
+205
+00:18:28,430 --> 00:18:34,820
+Compared with 350 volts, that might look small, but in motor control, it can be an error that's hard to ignore.
+
+206
+00:18:35,150 --> 00:18:38,852
+In particular, this error changes sign with the direction of the current.
+
+207
+00:18:39,214 --> 00:18:46,384
+So near the point where the current crosses zero, the voltage error reverses direction and the current waveform can become distorted.
+
+208
+00:18:46,638 --> 00:18:53,476
+To reduce this, the controller sometimes corrects the PWM duty cycle, taking the current direction and the dead time into account.
+
+209
+00:18:53,838 --> 00:18:55,716
+This is dead time compensation.
+
+210
+00:18:56,622 --> 00:18:58,468
+But dead time has another problem.
+
+211
+00:18:58,944 --> 00:18:59,504
+Loss.
+
+212
+00:18:59,886 --> 00:19:04,900
+During the dead time, the body diode can carry the current instead of the MOSFET channel.
+
+213
+00:19:05,230 --> 00:19:09,924
+When that happens, the diode's forward voltage drop causes additional conduction loss.
+
+214
+00:19:10,318 --> 00:19:12,964
+So a longer dead time isn't automatically better.
+
+215
+00:19:13,294 --> 00:19:15,716
+Too short, and the risk of shoot through goes up.
+
+216
+00:19:15,984 --> 00:19:19,940
+Too long, and the output voltage error and the losses can increase.
+
+217
+00:19:20,270 --> 00:19:30,144
+In the end, we have to choose a suitable value by considering the actual device turn-on and turn off times, the gate driver delay, and even temperature and device-to-device variation.
+
+218
+00:19:30,478 --> 00:19:34,624
+Then what takes care of turning the MOSFETs on and off precisely within such a short time?
+
+219
+00:19:34,958 --> 00:19:35,716
+The gate driver.
+
+220
+00:19:37,774 --> 00:19:39,812
+The Tesla board has six of these chips.
+
+221
+00:19:40,334 --> 00:19:42,820
+Let's look at how a real MOSFET is driven.
+
+222
+00:19:43,246 --> 00:19:50,212
+A MOSFET is a semiconductor device that turns on only when an appropriate voltage is applied between its gate and source.
+
+223
+00:19:50,574 --> 00:19:52,704
+First, let's look at the lower switch.
+
+224
+00:19:53,038 --> 00:20:00,036
+The source of the lower MOSFET is connected to DC-, so we can simply control the gate voltage relative to DC minus.
+
+225
+00:20:00,462 --> 00:20:02,304
+But the upper switch is a little different.
+
+226
+00:20:02,574 --> 00:20:06,436
+The source of the upper MOSFET is connected to the output node of the half bridge.
+
+227
+00:20:06,734 --> 00:20:12,224
+And as the half bridge switches, this output node swings quickly from near DC minus to near DC plus.
+
+228
+00:20:12,686 --> 00:20:20,676
+In other words, to turn on the upper MOSFET, we have to drive the gate not with respect to a fixed ground, but with respect to a source voltage that keeps moving.
+
+229
+00:20:21,550 --> 00:20:22,720
+There's another problem here.
+
+230
+00:20:23,086 --> 00:20:32,356
+When we use silicon carbide MOSFETs, as the Tesla inverter does, we typically turn them on by applying about 15 to 20 volts to the gate, depending on the device specs.
+
+231
+00:20:32,590 --> 00:20:38,340
+But the GPIO output of a microcontroller, like an STM32, is usually 3.3 volts.
+
+232
+00:20:38,766 --> 00:20:40,800
+To begin with, the voltage isn't enough.
+
+233
+00:20:41,038 --> 00:20:49,188
+On top of that, the MOSFET gate has capacitance, so to turn it on and off quickly, we have to charge or discharge that capacitance in a very short time.
+
+234
+00:20:49,518 --> 00:20:53,280
+This can momentarily require a gate current on the order of several amps.
+
+235
+00:20:53,614 --> 00:20:59,040
+So if we connect one GPIO pin of the MCU straight to the MOSFET gate, we can't drive it properly.
+
+236
+00:20:59,310 --> 00:21:01,284
+That's why we need a circuit called a gate driver.
+
+237
+00:21:01,614 --> 00:21:04,676
+Broadly, you can think of a gate driver as having three jobs.
+
+238
+00:21:04,880 --> 00:21:10,788
+The first is to convert the small control signal from the MCU into the voltage and current needed to drive the MOSFET.
+
+239
+00:21:11,054 --> 00:21:16,708
+The second is to provide the isolation needed between the high voltage power circuit and the low voltage control circuit.
+
+240
+00:21:17,166 --> 00:21:24,612
+And the third is to apply the gate voltage relative to the source, even on a switch whose reference voltage keeps moving, like the upper MOSFET.
+
+241
+00:21:24,880 --> 00:21:26,180
+Let's start with isolation.
+
+242
+00:21:26,574 --> 00:21:36,480
+In an electric vehicle inverter, it's important to electrically separate the high voltage battery circuit from the low voltage control circuit, so isolated gate drivers are widely used.
+
+243
+00:21:36,782 --> 00:21:42,720
+Inside these drivers, there's an isolation barrier, which passes the input signal to the other side without a direct electrical connection.
+
+244
+00:21:42,894 --> 00:21:47,120
+But the potential difference across the isolation barrier changes very quickly every time the devices switch.
+
+245
+00:21:47,374 --> 00:21:52,320
+SIC MOSFETs in particular switch fast, so this rate of voltage change is quite large.
+
+246
+00:21:52,622 --> 00:21:59,760
+That's why isolated gate driver datasheets list a separate item for the ability to pass the signal correctly even through these rapid voltage changes.
+
+247
+00:21:59,950 --> 00:22:03,588
+It's called CMTI, common mode transient immunity.
+
+248
+00:22:03,886 --> 00:22:08,676
+Next, let's look at how we make the source reference supply the upper MOSFET's gate needs.
+
+249
+00:22:09,070 --> 00:22:11,556
+One of the simplest ways is the bootstrap method.
+
+250
+00:22:11,854 --> 00:22:17,796
+When the lower switch turns on and the output node voltage goes low, a bootstrap capacitor is charged through a diode.
+
+251
+00:22:18,062 --> 00:22:22,560
+And when we turn the upper switch on, we use the voltage stored on this capacitor.
+
+252
+00:22:22,958 --> 00:22:30,564
+This lets us drive the upper switch without a dedicated isolated supply, but to recharge the capacitor, the output node has to go low periodically.
+
+253
+00:22:30,862 --> 00:22:38,660
+So with a typical bootstrap circuit, you can't keep the upper switch on indefinitely, and it's also not easy to produce a stable negative gate voltage.
+
+254
+00:22:38,926 --> 00:22:47,120
+That's why high power traction inverters use an isolated DC DC supply with multiple isolated output windings to provide the power each gate drive circuit needs.
+
+255
+00:22:47,502 --> 00:22:55,520
+The Tesla Model 3 inverter also makes separate gate supplies from one isolation transformer, one for each switch at a different source potential.
+
+256
+00:22:55,854 --> 00:23:01,188
+In the Tesla teardown video, I show that transformer and the gate voltages that were actually measured.
+
+257
+00:23:01,902 --> 00:23:04,640
+Now, we just mentioned a negative gate voltage.
+
+258
+00:23:05,038 --> 00:23:08,480
+Doesn't a MOSFET turn off when you bring the gate voltage down to 0 volts?
+
+259
+00:23:08,814 --> 00:23:10,640
+Why would we even need a negative voltage?
+
+260
+00:23:10,990 --> 00:23:16,132
+Between the gate and the drain of a MOSFET, there's a parasitic capacitance called the Miller capacitance.
+
+261
+00:23:16,398 --> 00:23:22,212
+For example, suppose the upper MOSFET turns on and the half-bridge output voltage rises quickly.
+
+262
+00:23:22,542 --> 00:23:27,332
+At that moment, the drain voltage of the lower MOSFET, which is off, rises too.
+
+263
+00:23:27,694 --> 00:23:31,364
+Then current flows through the capacitance between its gate and drain.
+
+264
+00:23:31,758 --> 00:23:38,880
+If this current develops a voltage in the gate circuit, the gate voltage of the MOSFET that's supposed to be off can rise momentarily.
+
+265
+00:23:39,214 --> 00:23:47,172
+If that voltage crosses the threshold, the lower MOSFET, which should stay off, turns on briefly, and that can end up leading to the shoot through we saw earlier.
+
+266
+00:23:47,502 --> 00:23:51,652
+So one method is to apply a negative voltage to the gate when turning the MOSFET off.
+
+267
+00:23:51,920 --> 00:24:03,332
+For example, if we hold the gate at a few volts negative instead of zero volts, then even if the gate voltage rises a little because of the Miller current, we'd have more margin before it reaches the threshold where the MOSFET turns on.
+
+268
+00:24:03,694 --> 00:24:05,600
+Another method is the Miller clamp.
+
+269
+00:24:06,030 --> 00:24:12,612
+It holds the gate through a low impedance path, so the gate voltage of a MOSFET that's off doesn't rise unnecessarily.
+
+270
+00:24:12,974 --> 00:24:16,160
+That said, not every MOSFET needs a negative voltage.
+
+271
+00:24:16,462 --> 00:24:19,120
+You decide based on the device and the circuit conditions.
+
+272
+00:24:19,374 --> 00:24:28,560
+In particular, SIC MOSFETs often have a low threshold voltage that drops further as temperature rises, so a negative voltage or a Miller clamp is often used with them.
+
+273
+00:24:28,814 --> 00:24:31,716
+But a gate driver doesn't just turn the MOSFET on and off.
+
+274
+00:24:32,014 --> 00:24:35,200
+It also includes functions that protect the device when a fault occurs.
+
+275
+00:24:35,470 --> 00:24:37,680
+A typical example is DSAP protection.
+
+276
+00:24:37,998 --> 00:24:43,520
+When a MOSFET is on and operating normally, the voltage between its drain and source is relatively low.
+
+277
+00:24:43,854 --> 00:24:51,760
+But if a short circuit or a severe overcurrent occurs, the drain to source voltage can become abnormally high even though the MOSFET is on.
+
+278
+00:24:52,174 --> 00:24:55,600
+DSAP protection detects this condition and shuts the device off.
+
+279
+00:24:55,982 --> 00:25:01,028
+Of course, right after the MOSFET is turned on, the drain to source voltage would still be falling.
+
+280
+00:25:01,326 --> 00:25:09,732
+That's why there's a short blanking time, so a fault isn't declared right after switching, and from then on, if the voltage goes above the threshold, a fault is declared.
+
+281
+00:25:10,030 --> 00:25:19,172
+At this point, if the MOSFET is turned off too abruptly while a large current is flowing, the parasitic inductance can cause a significant voltage transient.
+
+282
+00:25:19,534 --> 00:25:26,096
+So under fault conditions, functions such as soft turnoff, which turns the gate off at a controlled rate, are also used.
+
+283
+00:25:26,446 --> 00:25:31,108
+SIC MOSFETs in particular can withstand a short circuit for only a fairly brief time.
+
+284
+00:25:31,438 --> 00:25:44,656
+It depends on the device and the operating conditions, but some devices have a short circuit withstand time in the range of 2 to 3 microseconds, so the time from the start of the short until the device is fully shut off has to stay within what that device can tolerate.
+
+285
+00:25:44,910 --> 00:25:55,216
+According to reverse engineered data, the Tesla inverter is set to declare a fault when the voltage on the gate driver's DSAT pin exceeds 8 volts, and we cover this setting in the Tesla teardown video as well.
+
+286
+00:25:55,598 --> 00:25:59,524
+Seen this way, a gate driver isn't just a part that turns switches on and off.
+
+287
+00:25:59,886 --> 00:26:07,332
+It's a key circuit that handles high voltage isolation, gate drive, preventing false turn-on, and even short circuit protection.
+
+288
+00:26:07,662 --> 00:26:15,076
+In my course, you design an inverter circuit yourself, including gate drivers and bootstrap circuits like these, and take it all the way to the PCB.
+
+289
+00:26:15,406 --> 00:26:19,812
+If you've been curious about gate driver design, take a look at the link in the pinned comment.
+
+290
+00:26:21,838 --> 00:26:24,736
+We've now looked at how the hardware produces the voltage we want.
+
+291
+00:26:25,070 --> 00:26:30,180
+If we've produced the voltage we want, can we be sure that exactly the current we want is flowing in the motor?
+
+292
+00:26:30,496 --> 00:26:31,456
+Not necessarily.
+
+293
+00:26:31,854 --> 00:26:40,292
+That's because the motor current depends not only on resistance, inductance, and back EMF, but also on the rotational speed and the load conditions.
+
+294
+00:26:40,622 --> 00:26:46,404
+So for accurate motor control, we have to measure the current that's actually flowing and feed it back.
+
+295
+00:26:46,736 --> 00:26:50,176
+First, how many of the three phase currents do we need to measure?
+
+296
+00:26:50,478 --> 00:26:53,956
+With three phases, you'd think we need three current sensors.
+
+297
+00:26:54,286 --> 00:26:59,876
+But in a typical 3 phase motor whose neutral point isn't connected externally, measuring just two is enough.
+
+298
+00:27:00,206 --> 00:27:03,108
+That's because the 3 phase currents always add up to zero.
+
+299
+00:27:03,502 --> 00:27:09,156
+So if we measure the phase A and phase B currents, we can calculate the phase C current as the negative of their sum.
+
+300
+00:27:09,518 --> 00:27:14,496
+For that reason, measuring only two phase currents is a common arrangement in real inverters too.
+
+301
+00:27:14,830 --> 00:27:18,596
+The Tesla Model 3 inverter also has only two phase current sensors.
+
+302
+00:27:18,958 --> 00:27:27,490
+Of course, if you measure all three phases, you can check whether the sum of the three currents is normal and use that to diagnose measurement errors or faults.
+
+303
+00:27:27,856 --> 00:27:30,308
+Now, let's think about when we should measure the current.
+
+304
+00:27:30,606 --> 00:27:35,364
+Earlier, when we covered PWM, we said the motor current contains switching ripple.
+
+305
+00:27:35,616 --> 00:27:41,376
+In other words, even within the same PWM period, the current keeps rising and falling slightly.
+
+306
+00:27:41,678 --> 00:27:47,524
+But if we measure the current at an arbitrary moment, the reading can be strongly affected by switching ripple or noise.
+
+307
+00:27:47,854 --> 00:27:53,776
+So we usually synchronize the PWM timer and the ADC and measure the current at a specific point in time.
+
+308
+00:27:54,126 --> 00:28:00,292
+In symmetric PWM in particular, we can use the moments when the counter reaches its maximum or minimum value.
+
+309
+00:28:00,590 --> 00:28:08,900
+That's because, with a suitable PWM pattern and measurement conditions, the current at those instants comes close to the average current over that period.
+
+310
+00:28:09,262 --> 00:28:14,416
+In practice, of course, you also have to account for the sensor's response time and switching noise.
+
+311
+00:28:14,670 --> 00:28:21,284
+If you measure with a low side shunt resistor, you have to sample within the interval when current is flowing through that low side switch.
+
+312
+00:28:21,550 --> 00:28:26,336
+Now let's look at FOC, one of the most widely used methods in real motor control.
+
+313
+00:28:26,702 --> 00:28:31,216
+FOC stands for field-oriented control, and it's usually called vector control.
+
+314
+00:28:31,630 --> 00:28:39,376
+The core idea of this method is to convert the constantly changing three-phase AC currents into two current components that are easy to control.
+
+315
+00:28:39,758 --> 00:28:46,564
+First, we transform the measured phase A, B, and C currents onto two stationary coordinate axes.
+
+316
+00:28:46,894 --> 00:28:48,816
+This is called the Clark transform.
+
+317
+00:28:49,102 --> 00:28:54,820
+But even these transformed currents still have alternating current components that keep changing while the motor rotates.
+
+318
+00:28:55,406 --> 00:28:57,540
+So we transform the coordinate frame one more time.
+
+319
+00:28:57,902 --> 00:29:04,004
+This time, we take the direction of the rotor magnet as the reference and rotate the coordinate axes themselves along with it.
+
+320
+00:29:04,334 --> 00:29:06,308
+We call this the Park transform.
+
+321
+00:29:06,670 --> 00:29:08,176
+This is where we need the rotor angle.
+
+322
+00:29:08,654 --> 00:29:16,164
+This angle can be measured directly with a sensor, such as an encoder or a resolver, or it can be estimated without a sensor using the voltage and current.
+
+323
+00:29:16,494 --> 00:29:19,632
+What happens when we switch to a frame that rotates with the rotor like this?
+
+324
+00:29:19,950 --> 00:29:26,948
+The three phase currents, which used to keep changing like sine waves, show up as two nearly constant values under normal operating conditions.
+
+325
+00:29:27,374 --> 00:29:30,372
+These are the d-axis current and the q-axis current.
+
+326
+00:29:30,702 --> 00:29:41,152
+First, the d axis is the axis aligned with the flux direction of the rotor's permanent magnet, and the q axis is the axis 90 electrical degrees ahead of the d axis.
+
+327
+00:29:41,518 --> 00:29:50,788
+In a surface-mounted permanent magnet motor, you get the most torque for the same current when the magnetic field the current produces is 90 electrical degrees ahead of the rotor magnet.
+
+328
+00:29:51,182 --> 00:29:54,692
+The current in exactly that direction is the q axis current.
+
+329
+00:29:55,022 --> 00:29:59,204
+So by adjusting the q-axis current, we can control the torque the motor produces.
+
+330
+00:29:59,598 --> 00:30:04,996
+The d axis current, on the other hand, is the current acting along the flux direction of the rotor magnet.
+
+331
+00:30:05,390 --> 00:30:17,284
+In a typical PMSM with the magnets mounted on the rotor surface, a common approach in the basic torque control region is to hold the d-axis current at zero and control torque with the q-axis current.
+
+332
+00:30:17,614 --> 00:30:21,380
+We got the d axis and q axis currents from the Clark and Park transforms.
+
+333
+00:30:21,712 --> 00:30:27,632
+Now we compare each of the two currents with its own command value, and we use PI controllers to reduce the error.
+
+334
+00:30:27,950 --> 00:30:36,752
+What the controllers calculate are the d-axis and q-axis voltage commands, but a real inverter doesn't have output terminals called d axis or q axis.
+
+335
+00:30:36,912 --> 00:30:40,324
+The inverter only has phases A, B, and C.
+
+336
+00:30:40,686 --> 00:30:46,340
+So we use the inverse park transform to bring the calculated voltage commands back to the stationary frame.
+
+337
+00:30:46,672 --> 00:30:52,708
+Then we feed this voltage vector into svpwm to calculate the PWM duty cycles for the three phases.
+
+338
+00:30:53,134 --> 00:30:58,212
+Finally, we apply those duty cycles to the timer and the six switches operate through the gate driver.
+
+339
+00:30:58,542 --> 00:31:01,392
+Then the motor current changes and we measure that current again.
+
+340
+00:31:01,646 --> 00:31:06,112
+As this process repeats, we get closed loop control that holds the current we want.
+
+341
+00:31:06,414 --> 00:31:11,952
+In many implementations, this current control calculation is repeated every PWM period.
+
+342
+00:31:12,174 --> 00:31:21,380
+In the end, the current measurement, coordinate transforms, PI control, SVPWM, and gate driver we've covered so far all connect into one control loop.
+
+343
+00:31:22,286 --> 00:31:26,116
+But holding the d-axis current at zero applies to surface mounted motors.
+
+344
+00:31:26,530 --> 00:31:30,992
+and IPMSM, with its magnets buried inside the rotor, is a little different.
+
+345
+00:31:31,310 --> 00:31:38,020
+In this kind of motor, the D-axis and Q axis inductances are different, so reluctance torque can also be produced.
+
+346
+00:31:38,254 --> 00:31:43,716
+So sometimes we apply an appropriate negative d axis current to get more torque from the same current.
+
+347
+00:31:44,046 --> 00:31:46,112
+This is called MTPA control.
+
+348
+00:31:46,542 --> 00:31:51,472
+The rear motor of the Tesla Model 3 is this type too, with its magnets buried inside the rotor.
+
+349
+00:31:51,758 --> 00:31:57,316
+And do you remember how we said earlier that the motor speed can be raised further even after the inverter reaches its voltage limit?
+
+350
+00:31:57,632 --> 00:32:01,188
+Here, too, the d axis current plays an important role.
+
+351
+00:32:01,550 --> 00:32:06,032
+As speed goes up, the rotor's permanent magnets produce a larger back EMF.
+
+352
+00:32:06,190 --> 00:32:10,832
+And since the battery voltage is fixed, the voltage the inverter can produce is limited to.
+
+353
+00:32:11,214 --> 00:32:17,952
+If we apply a negative d axis current here, it acts in the direction that partly cancels the flux of the rotor's permanent magnet.
+
+354
+00:32:18,254 --> 00:32:22,512
+Then the effective flux gets weaker, so we can reduce the voltage needed for high speed operation.
+
+355
+00:32:22,734 --> 00:32:24,292
+This is what we call field weakening.
+
+356
+00:32:24,686 --> 00:32:30,852
+Of course, there's a current limit and the motor's allowable mechanical speed, so we can't raise the speed indefinitely.
+
+357
+00:32:31,630 --> 00:32:34,084
+Lastly, let's look at regenerative braking.
+
+358
+00:32:34,478 --> 00:32:39,748
+When an electric vehicle accelerates, power flows from the battery through the inverter to the motor.
+
+359
+00:32:40,110 --> 00:32:46,756
+But what happens if, while the vehicle is moving forward, the motor produces torque opposite to its direction of rotation?
+
+360
+00:32:47,182 --> 00:32:52,452
+The motor operates as a generator, converting the vehicle's kinetic energy into electrical energy.
+
+361
+00:32:52,878 --> 00:32:58,432
+In this case, FOC can adjust the Q-axis current to produce torque opposite to the direction of rotation.
+
+362
+00:32:58,702 --> 00:33:04,164
+Then the power generated in the motor flows toward the battery through the switches of the same inverter and the DC link.
+
+363
+00:33:04,432 --> 00:33:12,772
+Of course, in a real vehicle, regenerative braking is sometimes limited, taking into account both the charge current the battery can accept and the DC link voltage.
+
+364
+00:33:13,102 --> 00:33:17,444
+The key point is that regenerative braking doesn't need a separate three phase inverter.
+
+365
+00:33:17,646 --> 00:33:22,116
+The very same six switches we've looked at so far control the power flow in both directions.
+
+366
+00:33:24,078 --> 00:33:29,508
+Now let's open the real schematic of a replacement board for the Tesla inverter and sum up what we covered today.
+
+367
+00:33:29,934 --> 00:33:36,592
+These six switch positions make up three half bridges, and that's where the eight states and the six active voltage vectors came from.
+
+368
+00:33:36,974 --> 00:33:40,752
+PWM and SVPWM decide how long to apply those vectors.
+
+369
+00:33:40,878 --> 00:33:49,988
+And we saw that, with the same DC voltage, SVPWM can produce a fundamental voltage about 15.5% higher than sine PWM.
+
+370
+00:33:50,222 --> 00:33:52,708
+These chips are the isolated gate drivers.
+
+371
+00:33:52,942 --> 00:34:00,752
+We need them because the source voltage of the upper MOSFET moves with the output node, and the high voltage circuit has to be isolated from the control circuit.
+
+372
+00:34:00,992 --> 00:34:03,012
+Dead time can be set in this driver too.
+
+373
+00:34:03,310 --> 00:34:07,552
+We need it because the two switches of a half bridge must not be on at the same time.
+
+374
+00:34:07,886 --> 00:34:12,484
+This transformer makes the isolated gate supply, and this path is the DSAT protection.
+
+375
+00:34:12,782 --> 00:34:19,552
+It's there because the short circuit with stand time is brief, on the order of microseconds, and these two parts are the current sensors.
+
+376
+00:34:19,822 --> 00:34:26,148
+Since the three-phase currents add up to zero, two are enough, and FOC uses these measurements to close the control loop.
+
+377
+00:34:26,574 --> 00:34:31,620
+In the end, a three-phase inverter is not simply a device that converts DC to AC.
+
+378
+00:34:31,854 --> 00:34:38,992
+It's a system that combines power semiconductors, gate drive circuits, current sensing circuits, and control algorithms into one.
+
+379
+00:34:39,310 --> 00:34:43,232
+And let's take one more look at the Tesla Model 3 inverter I showed you at the start of the video.
+
+380
+00:34:43,502 --> 00:34:51,588
+In textbooks, this circuit is drawn with six switches, but the real product has as many as 48 silicon carbide semiconductor chips inside.
+
+381
+00:34:51,950 --> 00:34:56,272
+So why were several chips connected in parallel where the circuit has just a single switch?
+
+382
+00:34:56,654 --> 00:35:00,592
+How should the gate driver be designed to turn this many chips on and off at the same time?
+
+383
+00:35:01,006 --> 00:35:08,932
+And how are the DC link capacitor, the isolated power supply, the current sensors, and the protection circuits we looked at today actually arranged inside a real inverter?
+
+384
+00:35:09,262 --> 00:35:11,472
+We cover this in the Tesla teardown video.
+
+385
+00:35:11,694 --> 00:35:16,740
+Based on actual teardown material, we analyze the circuit and the component layout piece by piece.
+
+386
+00:35:17,070 --> 00:35:20,260
+In that video, we read the settings written into the gate driver.
+
+387
+00:35:20,558 --> 00:35:27,364
+We also look for a pin that can turn on the gate even without the control side supply, as long as the gate side supply is still present.
+
+388
+00:35:28,078 --> 00:35:34,500
+Of course, a real Tesla inverter is a lot more complicated than the circuit we looked at today, but the core ideas underneath are the same.
+
+389
+00:35:34,830 --> 00:35:40,292
+After a video like this, you might be thinking, I get how it works, but how do you actually design this stuff?
+
+390
+00:35:40,782 --> 00:35:42,032
+So I put together a course.
+
+391
+00:35:42,286 --> 00:35:47,632
+You design a 36 volt, 350 watt, three-phase inverter board yourself.
+
+392
+00:35:48,046 --> 00:35:49,312
+First we get the theory down.
+
+393
+00:35:49,486 --> 00:35:53,188
+Things you saw today, like dead time, PWM, and current measurement.
+
+394
+00:35:53,486 --> 00:36:01,188
+Then you choose the parts and design a 4-layer PCB, and you write the STM32 firmware yourself, then run a real motor with it.
+
+395
+00:36:01,550 --> 00:36:04,484
+There are reviews from people who took the course, so check those out.
+
+396
+00:36:04,832 --> 00:36:08,192
+Right now, the course goes as far as BLDC motor control.
+
+397
+00:36:08,752 --> 00:36:10,192
+FOC isn't in there yet.
+
+398
+00:36:10,512 --> 00:36:11,472
+That's planned for later.
+
+399
+00:36:11,822 --> 00:36:13,792
+The schedule for the project lessons is on the page.
+
+400
+00:36:14,032 --> 00:36:15,396
+The links in the pinned comment.
+
+401
+00:36:16,814 --> 00:36:19,312
+If this video was helpful, please like and subscribe.
+
+402
+00:36:19,694 --> 00:36:20,672
+See you in the next video.
+

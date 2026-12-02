@@ -1,0 +1,2129 @@
+1
+00:00:00,078 --> 00:00:02,948
+这是 Tesla Model 3 中使用的三相逆变器。
+This is the three-phase inverter used in the Tesla Model 3.
+
+2
+00:00:03,310 --> 00:00:11,428
+如果我们打开替代这个逆变器电路板的开源电路图，从门
+极驱动器和电流传感器到保护电路，这里有这么多零件。
+If we open the schematic of the open source board that replaces this inverter's board,
+from gate drivers and current sensors to protection circuits, there are this many parts.
+
+3
+00:00:11,790 --> 00:00:13,956
+但最终，这个电路只做一件事。
+But in the end, this circuit does one thing.
+
+4
+00:00:14,254 --> 00:00:18,788
+它把电池的 DC 电转换成驱动电机的三相电流。
+It turns DC from the battery into the three-phase current that drives the motor.
+
+5
+00:00:19,150 --> 00:00:22,560
+把这个转换过程画成电路，它就是六个开关。
+Draw that conversion as a circuit, and it's six switches.
+
+6
+00:00:22,958 --> 00:00:32,195
+在实际硬件中，每个开关位置并联着四个碳化硅模
+块，如果计算整个逆变器中的芯片，总共有 48 个。
+In the real hardware, each switch position holds four silicon carbide modules in parallel,
+and if you count the chips in the whole inverter, there are 48 in total.
+
+7
+00:00:32,526 --> 00:00:39,680
+今天，我们将利用这六个开关，从工作原理讲到死区时间、门极驱动器和电流控制。
+Today, we'll use those six switches to go from the operating principle to dead time, the gate driver, and current control.
+
+8
+00:00:40,142 --> 00:00:43,280
+到最后，你就会明白电路图中每个模块存在的意义。
+By the end, you'll see why each block in that schematic is there.
+
+9
+00:00:43,598 --> 00:00:49,572
+在特斯拉拆解视频中，我们将根据实际拆解材料，逐个分析这个逆变器的组件。
+In the Tesla teardown video, we go through this inverter component by component based on actual teardown material.
+
+10
+00:00:49,934 --> 00:00:53,924
+如果你需要这样的硬件或嵌入式内容，请务必订阅。
+If you need hardware or embedded content like this, please be sure to subscribe.
+
+11
+00:00:55,918 --> 00:01:00,196
+Tesla Model 3 逆变器的输出是螺栓连接到电机上的三个端子。
+The output of the Tesla Model 3 inverter is three terminals bolted to the motor.
+
+12
+00:01:00,494 --> 00:01:03,492
+那么，为了让电机旋转，我们需要在这些端子上提供什么？
+So to make the motor rotate, what do we need at these terminals?
+
+13
+00:01:03,790 --> 00:01:10,500
+为了让永磁电机的转子保持旋转，磁场也必须保持旋转，这样转子磁体才能跟随它。
+To keep the rotor of a permanent magnet motor turning, the magnetic field has to keep rotating too, so the rotor magnet can follow it.
+
+14
+00:01:10,800 --> 00:01:14,880
+现在，如果我们让 DC 电流流过单个线圈会发生什么？
+Now, what happens if we pass DC current through a single coil?
+
+15
+00:01:15,246 --> 00:01:18,560
+电流产生的磁场指向一个固定的方向。
+The magnetic field the current produces points in a fixed direction.
+
+16
+00:01:18,862 --> 00:01:22,160
+在这种状态下，很难让转子朝着同一个方向持续旋转。
+In that state, it's hard to keep the rotor turning in the same direction.
+
+17
+00:01:22,350 --> 00:01:24,068
+这就是为什么我们使用三相电流。
+That's why we use three phase current.
+
+18
+00:01:24,400 --> 00:01:33,156
+在电机内部，我们把三个线圈放置在相隔 120 度的位
+置，并用相位偏移 120 度的正弦电流驱动每个线圈。
+Inside the motor, we place three phase coils 120 degrees apart and drive each coil with a sine current shifted 120 degrees in phase.
+
+19
+00:01:33,550 --> 00:01:41,508
+然后，随着第一个线圈的磁场变弱，第二个线圈的磁场变强，接着第三个线圈的磁场变强。
+Then, as the field of the first coil weakens, the field of the second coil
+gets stronger, and after that, the field of the third coil gets stronger.
+
+20
+00:01:42,350 --> 00:01:45,520
+如果我们把这三个磁场叠加起来，就会得到一个有趣的结果。
+If we add these three fields together, we get an interesting result.
+
+21
+00:01:45,870 --> 00:01:51,716
+每个线圈的磁场都在变化，但三者的总和保持恒定的幅值并旋转，描绘出一个圆。
+Each coil's field keeps changing, but the sum of the three keeps a constant magnitude and rotates, tracing out a circle.
+
+22
+00:01:52,046 --> 00:01:54,020
+我们称之为旋转磁场。
+We call this a rotating magnetic field.
+
+23
+00:01:54,926 --> 00:02:02,468
+但在一个极对数为 4 的电机中，即使电流完成一个周期，磁场也只旋转了四分之一的机械转角。
+But in a motor with four pole pairs, even when the current completes one cycle, the field rotates only a quarter turn mechanically.
+
+24
+00:02:02,734 --> 00:02:08,292
+所以在电机中，我们使用电角度的概念，这与我们通常使用的机械角度不同。
+So in motors, we use the concept of electrical angle, distinct from the mechanical angle we normally use.
+
+25
+00:02:08,686 --> 00:02:17,316
+把我想到的 120 度线圈间距，以及从现在开始所
+有的角度，比如 60 度或 120 度，都视为电角度。
+Think of the 120 degree coil spacing I mentioned, and all the angles from here on, like 60 or 120 degrees, as electrical angles.
+
+26
+00:02:17,742 --> 00:02:22,180
+那么，我们如何用这个旋转磁场来控制电机的速度和转矩呢？
+Then how do we control the motor's speed and torque with this rotating magnetic field?
+
+27
+00:02:22,478 --> 00:02:30,480
+首先，在永磁同步电机中，旋转磁场的速度由电流频率和极对数决定。
+First, in a permanent magnet synchronous motor, the speed of the rotating
+magnetic field is set by the current frequency and the number of pole pairs.
+
+28
+00:02:30,830 --> 00:02:38,308
+而且电机的转矩不仅取决于电流的幅值，还取决于转子磁体与电流产生的磁场之间的角度。
+And the motor's torque depends not only on the current magnitude, but also
+on the angle between the rotor magnet and the field the current produces.
+
+29
+00:02:38,766 --> 00:02:44,164
+我们必须正确控制电流的幅值、频率，以及相对于转子的方向。
+We have to properly control the current's magnitude, its frequency, and its direction relative to the rotor.
+
+30
+00:02:44,462 --> 00:02:47,012
+到最后，逆变器的任务就变得清晰了。
+In the end, the inverter's job becomes clear.
+
+31
+00:02:47,246 --> 00:02:54,276
+它利用电池的 DC 电压产生我们需要的幅度和频率的三相电压，并控制电机电流。
+It uses the battery's DC voltage to produce 3 phase voltage at the magnitude and frequency we want, and it controls the motor current.
+
+32
+00:02:54,574 --> 00:02:56,740
+现在让我们把它做成一个实际的电路。
+Now let's build this as an actual circuit.
+
+33
+00:02:58,702 --> 00:03:04,068
+电池的正负极是固定的，但电流必须双向流过电机线圈。
+The battery's plus and minus terminals stay fixed, but current has to flow through the motor coil in both directions.
+
+34
+00:03:04,462 --> 00:03:06,788
+为了解决这个问题，我们先从两个开关开始。
+To solve this, we'll start with two switches.
+
+35
+00:03:07,118 --> 00:03:11,268
+我们把一个开关放在上方，另一个放在下方，并将这两个开关串联。
+We put one switch at the top and the other at the bottom and connect the two in series.
+
+36
+00:03:11,566 --> 00:03:14,852
+然后我们将两个开关之间的中点连接到电机线圈上。
+Then we connect the midpoint between the two switches to the motor coil.
+
+37
+00:03:15,150 --> 00:03:18,948
+开启上方的开关，输出节点就连接到电池的正极。
+Turn on the upper switch and the output node connects to the battery's plus.
+
+38
+00:03:19,310 --> 00:03:22,080
+开启下方的开关，它就连接到负极。
+Turn on the lower switch and it connects to minus.
+
+39
+00:03:22,350 --> 00:03:26,880
+这种由两个开关组成一个输出节点的电路被称为半桥。
+A circuit like this, where two switches make one output node, is called a half bridge.
+
+40
+00:03:27,150 --> 00:03:30,596
+上方的开关和下方的开关绝不能同时开启。
+The upper and lower switches must never be on at the same time.
+
+41
+00:03:30,958 --> 00:03:38,880
+因为一旦两个开关同时开启，DC 正极和 DC 负极就会直接相连，产生巨大的短路电流。
+That's because the moment both switches are on, DC plus and DC minus are connected directly and a large short circuit current flows.
+
+42
+00:03:39,246 --> 00:03:45,280
+特斯拉逆变器中的门极驱动器有一个专门的设置来防止这个问题，
+我们稍后会在视频中讲到它的数值。
+The gate driver in the Tesla inverter has a dedicated setting to prevent this problem, and we'll get to its value later in this video.
+
+43
+00:03:45,550 --> 00:03:51,460
+现在我们拿三个半桥，并将它们连接到电机的 A、B 和 C 三相上。
+Now let's take three half bridges and connect them to phases A, B, and C of the motor.
+
+44
+00:03:51,822 --> 00:03:57,360
+这就完成了三相逆变器电路，特斯拉逆变器的基本结构就是这个电路。
+That completes the three-phase inverter circuit, and the basic structure of the Tesla inverter is this same circuit.
+
+45
+00:03:57,614 --> 00:03:59,044
+让我们在这里再增加一个元件。
+Let's add one more component here.
+
+46
+00:03:59,342 --> 00:04:03,680
+它是直流母线电容，连接在 DC 正极和 DC 负极之间。
+It's the DC link capacitor, connected between DC plus and DC minus.
+
+47
+00:04:04,014 --> 00:04:10,532
+在特斯拉逆变器中，这个位置安装了一组薄膜电容，我们讲到 PWM 时会看到它为什么重要。
+In the Tesla inverter, a film capacitor block goes in this position, and we'll see why it matters when we cover PWM.
+
+48
+00:04:10,862 --> 00:04:13,028
+目前，先记住这个电路。
+For now, just remember this circuit.
+
+49
+00:04:13,390 --> 00:04:17,476
+六个开关、直流母线电容，以及电机的三相线圈。
+Six switches, the DC link capacitor, and the motor's three phase coils.
+
+50
+00:04:17,838 --> 00:04:20,868
+现在让我们看看这六个开关能产生什么样的电压。
+Now let's look at what voltages these six switches can produce.
+
+51
+00:04:21,197 --> 00:04:27,044
+每一相的半桥都可以处于两种状态之一：上方开关开启或下方开关开启。
+Each phase's half bridge can be in one of two states, upper switch on or lower switch on.
+
+52
+00:04:27,374 --> 00:04:33,280
+有了这三个半桥，组合的总数是 2 的 3 次方，也就是一共 8 种。
+With three of these half bridges, the total number of combinations is two to the third power, or eight in all.
+
+53
+00:04:33,646 --> 00:04:35,440
+让我们自己推算其中一种状态。
+Let's work out one of these states ourselves.
+
+54
+00:04:35,822 --> 00:04:40,880
+对于 A 相，我们开启上方开关；对于 B 相和 C 相，我们开启下方开关。
+For phase A, we'll turn on the upper switch, and for phases B and C, the lower switches.
+
+55
+00:04:42,158 --> 00:04:48,580
+那么 A 相输出连接到 DC 正极，B 相和 C 相输出连接到 DC 负极。
+Then the phase A output connects to DC plus, and the phase B and C outputs connect to DC minus.
+
+56
+00:04:49,646 --> 00:04:56,836
+这里，我们假设电机是 Y 型连接，带有三个对称的相线圈，且中性点没有连接到外部。
+Here, let's assume the motor is Y connected with three symmetric phase coils, and that the neutral point isn't connected externally.
+
+57
+00:04:57,198 --> 00:05:01,668
+在这种情况下，B 相和 C 相的线圈最终变成了并联。
+In this case, the phase B and C coils end up connected in parallel.
+
+58
+00:05:02,144 --> 00:05:10,350
+所以，相对于电机的中性点，A 相看到的是 DC 电压的 2/3，而 B 相和 C 相各看到 -1/3。
+So, relative to the motor's neutral point, phase A sees 2 thirds of the DC voltage, and phases B and C each see minus 1 third.
+
+59
+00:05:10,798 --> 00:05:17,424
+我们只是把每个输出连接到正极或负极，但实际上每个线圈上的电压却不同，就像这样。
+We only connected each output to plus or minus, yet the voltage actually across each coil comes out different, like this.
+
+60
+00:05:17,806 --> 00:05:20,932
+我们也可以把这三相电压表示为一个单一的箭头。
+We can also represent these three phase voltages as a single arrow.
+
+61
+00:05:21,104 --> 00:05:22,784
+我们称之为电压矢量。
+We call this a voltage vector.
+
+62
+00:05:23,022 --> 00:05:30,544
+如果用同样的方法计算出剩余的开关状态并画出来，
+我们就能得到六个大小相等、间隔为60度的电压矢量。
+If we work out the remaining switching states the same way and draw them,
+we get six voltage vectors of equal magnitude, spaced 60 degrees apart.
+
+63
+00:05:30,830 --> 00:05:33,380
+把这六个连起来，就得到了一个正六边形。
+Connect these six and you get a regular hexagon.
+
+64
+00:05:33,742 --> 00:05:38,308
+但我们一开始说共有八种开关状态，那为什么只有六个电压矢量呢？
+But we said at the start there are eight switching states, so why are there only six voltage vectors?
+
+65
+00:05:38,702 --> 00:05:44,420
+另外两种状态是三相全部上桥臂开关接通，或者三相全部下桥臂开关接通的情况。
+The other two are the states where all three phases have the upper switch on, or all three have the lower switch on.
+
+66
+00:05:44,686 --> 00:05:50,852
+在这些状态下，三个输出都在同一个电位，所以电机线圈两端的电压为零。
+In those states, all three outputs are at the same potential, so the voltage across the motor coils is zero.
+
+67
+00:05:51,086 --> 00:05:53,732
+这就是为什么这两个状态被称为零矢量。
+That's why these two states are called zero vectors.
+
+68
+00:05:54,062 --> 00:06:01,024
+最终，三相逆变器是一个通过组合六个有功电压矢量和两个零矢量来工作的电路。
+In the end, a three-phase inverter is a circuit that works by combining six active voltage vectors and two zero vectors.
+
+69
+00:06:01,390 --> 00:06:04,580
+那么，我们究竟如何仅用这八种状态来驱动电机呢？
+Then how can we actually turn a motor with just these eight states?
+
+70
+00:06:06,542 --> 00:06:10,304
+最简单的方法是按顺序使用这六个有功电压矢量。
+The simplest way is to use the six active voltage vectors in order.
+
+71
+00:06:10,542 --> 00:06:16,384
+我们施加第一个矢量，然后依次切换到第二个和第三个，每次改变60度的方向。
+We apply the first vector, then move on to the second and the third, changing the direction by 60 degrees each time.
+
+72
+00:06:16,654 --> 00:06:20,864
+当我们完成第六个矢量时，就完成了电角度的一个完整周期。
+Once we get through the sixth vector, that completes one full turn in electrical angle.
+
+73
+00:06:21,102 --> 00:06:28,324
+随着电压矢量像这样旋转，线圈电流产生的磁场也会旋转，转子就可以跟随这个磁场。
+As the direction of the voltage vector rotates like this, the magnetic field
+produced by the coil currents rotates too, and the rotor can follow that field.
+
+74
+00:06:29,070 --> 00:06:31,184
+这种方法就是我们所说的六步驱动。
+This method is what we call 6 step drive.
+
+75
+00:06:31,470 --> 00:06:37,572
+在我刚才描述的方法中，每一相的输出始终连接到DC正极或DC负极。
+In the method I just described, each phase output is always connected to either DC plus or DC minus.
+
+76
+00:06:37,902 --> 00:06:45,504
+由于每个开关在360个电角度中有180度是接通的，所以它被称为180度导通六步驱动。
+And since each switch is on for 180 of the 360 electrical degrees, it's called 180 degree conduction 6 step drive.
+
+77
+00:06:45,806 --> 00:06:52,064
+带有霍尔传感器的BLDC驱动通常使用120度导通，这会导致一相断开。
+BLDC drives with Hall sensors usually use 120 degree conduction, which leaves one phase open.
+
+78
+00:06:52,270 --> 00:06:57,252
+但在这里我们将研究180度导通，它使用了全部六个电压矢量。
+But here we'll look at 180 degree conduction, which uses all six voltage vectors.
+
+79
+00:06:57,582 --> 00:06:59,584
+但这种方法有一个问题。
+But this method has one problem.
+
+80
+00:07:00,014 --> 00:07:06,532
+如果我们绘制相对于电机中性点的相电压，会得到一个阶梯状的电压，而不是平滑的正弦波。
+If we plot the phase voltage relative to the motor's neutral point, we get a staircase-shaped voltage, not a smooth sine wave.
+
+81
+00:07:06,830 --> 00:07:11,844
+因为电机线圈具有电感，电流不会像电压那样瞬间变化。
+Because the motor coils have inductance, the current doesn't change instantly the way the voltage does.
+
+82
+00:07:12,174 --> 00:07:15,876
+但有电感并不意味着电流就会变成完美的正弦波。
+But having inductance doesn't mean the current turns into a perfect sine wave.
+
+83
+00:07:16,174 --> 00:07:21,252
+电压中的谐波分量，比如5次和7次谐波，也可能残留在电流中。
+Harmonic components in the voltage, such as the 5th and the 7th, can remain in the current too.
+
+84
+00:07:21,614 --> 00:07:23,824
+那么，电机的转矩也会出现波动。
+Then ripple shows up in the motor's torque as well.
+
+85
+00:07:24,046 --> 00:07:28,196
+最典型的一种是每电周期重复六次的转矩波动。
+The most typical one is torque ripple that repeats six times per electrical cycle.
+
+86
+00:07:28,384 --> 00:07:31,424
+像这样的分量会增加电机的噪音和振动。
+Components like these can increase motor noise and vibration.
+
+87
+00:07:31,630 --> 00:07:38,144
+最终，我们想要的不是像阶梯一样跳变电压矢量，而是尽可能平滑地旋转它。
+Ultimately, what we want is not to step the voltage vector like a staircase, but to rotate it as smoothly as possible.
+
+88
+00:07:38,510 --> 00:07:43,492
+但如果一个开关只有两种状态，开和关，我们怎么才能产生平滑的正弦波呢？
+But if a switch only has two states, on and off, how can we produce a smooth sine wave?
+
+89
+00:07:43,886 --> 00:07:45,732
+这就是PWM派上用场的地方。
+This is where PWM comes in.
+
+90
+00:07:47,694 --> 00:07:50,532
+现在，让我们让一个开关极快地开启和关闭。
+Now let's turn one switch on and off very quickly.
+
+91
+00:07:50,862 --> 00:07:55,044
+如果我们改变开关开启时间和关闭时间的比例会发生什么？
+What happens if we change the ratio of the time the switch is on to the time it's off?
+
+92
+00:07:55,534 --> 00:08:01,636
+输出仍然连接到 DC 正极或 DC 负极，但给定时间内的平均电压会发生变化。
+The output is still connected to either DC plus or DC minus, but the average voltage over a given time changes.
+
+93
+00:08:02,030 --> 00:08:07,108
+例如，假设 DC link 电压约为 350 伏，就像特斯拉电池那样。
+For example, suppose the DC link voltage is about 350 volts, as with the Tesla battery.
+
+94
+00:08:07,438 --> 00:08:12,864
+我们将上开关开启一个周期中的 30%，下开关开启剩余的 70%。
+We turn the upper switch on for 30% of one period and the lower switch on for the remaining 70%.
+
+95
+00:08:13,454 --> 00:08:19,744
+那么从 DC 负极测得的半桥输出平均电压就是 105 伏。
+Then the average voltage at the half bridge output measured from DC minus is 105 volts.
+
+96
+00:08:20,046 --> 00:08:26,820
+反之，如果上开关开启 70%，平均电压就变成 245 伏。
+Conversely, if the upper switch is on for 70%, the average voltage comes out to 245 volts.
+
+97
+00:08:27,182 --> 00:08:31,460
+开关开启的时间比例，就像这样，被称为占空比。
+The fraction of time the switch is on, like this, is called the duty cycle.
+
+98
+00:08:32,782 --> 00:08:39,216
+那么，如果我们不保持这个占空比恒定，而是不断改变它来跟随正弦波的形状呢？
+So, what if, instead of holding this duty cycle constant, we keep changing it to follow the shape of a sine wave?
+
+99
+00:08:39,534 --> 00:08:45,636
+当占空比较小时，平均电压降低；当占空比变大时，平均电压升高。
+When the duty cycle is small, the average voltage goes down, and when it gets larger, the average voltage goes up.
+
+100
+00:08:45,998 --> 00:08:51,204
+所以开关始终只是在开启和关闭，但平均电压却像正弦波一样变化。
+So the switch is only ever turning on and off, but the average voltage varies like a sine wave.
+
+101
+00:08:51,534 --> 00:08:54,500
+使用这种原理的方法就是正弦PWM。
+The method that uses this principle is sine PWM.
+
+102
+00:08:54,894 --> 00:08:56,900
+那么我们究竟该如何计算占空比呢？
+So how do we actually calculate the duty cycle?
+
+103
+00:08:57,742 --> 00:09:01,028
+最基本的方法是对比三角波和正弦波。
+The most basic method is to compare a triangle wave with a sine wave.
+
+104
+00:09:01,358 --> 00:09:06,736
+我们取一个快速重复的三角波，并把我们想要产生的正弦波作为参考。
+We take one triangle wave that repeats quickly, and we use the sine wave we want to produce as the reference.
+
+105
+00:09:07,054 --> 00:09:13,856
+每当正弦波高于三角波时，我们就开启上开关；每当它低于三角波时，我们就开启下开关。
+Whenever the sine wave is above the triangle wave, we turn on the upper switch, and whenever it's below, we turn on the lower switch.
+
+106
+00:09:14,190 --> 00:09:20,336
+这样，在正弦波高的地方，上开关的脉冲变宽；在低的地方，脉冲变窄。
+Then where the sine wave is high, the upper switch's pulses get wider, and where it's low, the pulses get narrower.
+
+107
+00:09:20,622 --> 00:09:28,068
+我们将同样的处理过程应用于 B 相和 C 相，除了唯一的区别是这些正弦波彼此偏移了 120 度。
+We apply the same process to phases B and C as well as phase A, and the
+only change is that the sine waves are shifted 120 degrees from each other.
+
+108
+00:09:28,302 --> 00:09:34,756
+通过这种方式，我们可以产生三相电压，它们的相位平均来看相差 120 度。
+That way, we can produce voltages in the three phases that are, on average, 120 degrees apart in phase.
+
+109
+00:09:35,086 --> 00:09:39,936
+实际输出是像这样的脉冲，快速变化数百伏。
+The actual output is pulses like these, changing quickly by hundreds of volts.
+
+110
+00:09:40,334 --> 00:09:43,332
+那么为什么电机中流过的是近乎正弦的电流呢？
+So why does a nearly sinusoidal current flow in the motor?
+
+111
+00:09:43,662 --> 00:09:46,336
+原因是电机线圈的电感。
+The reason is the inductance of the motor coils.
+
+112
+00:09:46,702 --> 00:09:48,996
+电感会阻碍电流的快速变化。
+Inductance opposes rapid changes in current.
+
+113
+00:09:49,358 --> 00:09:55,268
+因此，对于像开关频率那样的快速变化的电压分量，电流的变化相对较小。
+So for voltage components that change quickly, like those at the switching frequency, the change in current is relatively small.
+
+114
+00:09:55,630 --> 00:10:04,996
+另一方面，我们想要的基波电流变化相对缓慢，它由
+我们施加的平均电压与电机反电动势之间的差值决定。
+On the other hand, the fundamental current we want changes relatively slowly, so it's set by the difference between the average
+voltage we apply and the back EMF of the motor.
+
+115
+00:10:05,326 --> 00:10:12,016
+结果，如果你测量电机电流，你会看到一个带有微小开关纹波的近乎正弦的波形。
+As a result, if you measure the motor current, you see a nearly sinusoidal waveform with a small switching ripple on top.
+
+116
+00:10:12,256 --> 00:10:16,804
+这里的重要一点是，逆变器实际上并没有输出完美的正弦电压。
+The important point here is that the inverter doesn't actually output a perfect sine voltage.
+
+117
+00:10:17,134 --> 00:10:23,716
+它控制由开关产生的平均电压，并利用电机的电感和电流控制来产生我们想要的电流。
+It controls the average voltage made by switching and uses the motor's inductance and current control to produce the current we want.
+
+118
+00:10:24,654 --> 00:10:26,336
+现在，让我们看看电池侧。
+Now, let's look at the battery side.
+
+119
+00:10:26,670 --> 00:10:33,216
+由于半桥开关不断地开启和关闭，从 DC link 流入逆变器的电流也会快速变化。
+Since the half-bridge switches keep turning on and off, the current going from the DC link into the inverter also changes rapidly.
+
+120
+00:10:33,486 --> 00:10:41,376
+但电池和逆变器之间的电缆具有电感，所以电池侧很难直接提供所有的这些高频电流。
+But the cable between the battery and the inverter has inductance, so it's hard
+for the battery side to supply all of this high frequency current directly.
+
+121
+00:10:41,710 --> 00:10:44,900
+这就是为什么我们将直流母线电容紧挨着逆变器放置的原因。
+That's why we place the DC link capacitor right next to the inverter.
+
+122
+00:10:45,230 --> 00:10:52,496
+这个电容器负责提供开关过程中所需的高频电流分量，从而让电池端的电流流向相对平滑。
+This capacitor supplies the high frequency current component needed during
+switching so that a relatively smooth current flows on the battery side.
+
+123
+00:10:52,718 --> 00:10:55,268
+这意味着它不仅仅是用来维持电压的部件。
+That means it's not simply a part for holding voltage.
+
+124
+00:10:55,502 --> 00:10:58,976
+它实际上是一个需要处理相当大纹波电流的部件。
+It's a part that actually has to handle a fairly large ripple current.
+
+125
+00:10:59,246 --> 00:11:07,652
+根据运行条件的不同，电容器中的有效值纹波电流可能高达电机相电流有效值的 0.65 倍左右。
+Depending on operating conditions, the RMS ripple current in the
+capacitor can get as high as about 0.65 times the RMS motor phase current.
+
+126
+00:11:08,014 --> 00:11:14,256
+因此，电动汽车逆变器通常使用薄膜电容器，因为它们具有良好的纹波电流额定值和热特性。
+So electric vehicle inverters often use film capacitors, which have good ripple current ratings and thermal characteristics.
+
+127
+00:11:14,734 --> 00:11:22,308
+Tesla Model 3 的逆变器也有这样的薄膜电容器组，在特斯拉拆解视频中，
+我展示了它的具体位置以及连接方式。
+The Tesla Model 3 inverter has a film capacitor block like this too, and in
+the Tesla teardown video I show where it actually sits and how it's connected.
+
+128
+00:11:22,638 --> 00:11:23,972
+让我们回到 PWM。
+Let's go back to PWM.
+
+129
+00:11:24,334 --> 00:11:33,732
+提高开关频率有助于减少单个开关周期内的电流纹波，但开关
+的开启和关闭频率也会相应增加，因此开关损耗通常也会上升。
+Raising the switching frequency helps reduce the current ripple within one switching period,
+but the switches turn on and off that much more often, so the switching loss generally goes up too.
+
+130
+00:11:34,030 --> 00:11:42,416
+所以在实际设计中，我们会综合权衡电流纹波、效率、噪声以及开关器件的特性来选择频率。
+So in a real design, we choose the frequency by weighing current ripple, efficiency, noise,
+and the characteristics of the switching devices together.
+
+131
+00:11:42,766 --> 00:11:48,644
+在典型的电机逆变器中，通常使用从几 kHz 到几十 kHz 的范围。
+In typical motor inverters, a range from a few kHz to a few tens of kHz is commonly used.
+
+132
+00:11:48,942 --> 00:11:51,236
+但正弦PWM也有其局限性。
+But sine PWM has a limit too.
+
+133
+00:11:51,534 --> 00:11:56,804
+每个半桥的平均输出电压会在直流电压的一半左右上下波动。
+The average output voltage of each half bridge moves up and down around half the DC voltage.
+
+134
+00:11:57,134 --> 00:12:02,404
+一旦信号参考值达到三角波的最大值，占空比就无法再增加了。
+Once the sign reference reaches the maximum of the triangle wave, the duty cycle can't be increased any further.
+
+135
+00:12:02,830 --> 00:12:10,948
+所以在线性调制范围内，相电压的最大峰值（基波，相对于中性点的参考值）是直流电压的一半。
+So in the linear modulation range, the maximum peak of the phase voltage,
+fundamental, reference to the neutral point, is half the DC voltage.
+
+136
+00:12:11,246 --> 00:12:14,020
+但有一种方法可以在相同的电池电压下提高这个限制。
+But there's a way to raise this limit with the same battery voltage.
+
+137
+00:12:14,350 --> 00:12:16,336
+那就是 SVPWM。
+That's SVPWM.
+
+138
+00:12:18,414 --> 00:12:24,208
+如果我们能在相同的电池电压下，将施加到电机上的电压提高约 15.5% 会怎么样？
+What if we could raise the voltage applied to the motor by about 15.5% with the same battery voltage?
+
+139
+00:12:24,462 --> 00:12:28,288
+这将有助于显著扩大电机的转速运行范围。
+That would help quite a bit in extending the motor's high speed operating range.
+
+140
+00:12:28,558 --> 00:12:32,964
+为了理解这一点，我们首先需要了解三相电压的一个特性。
+To understand this, we first need to know one property of three phase voltages.
+
+141
+00:12:33,294 --> 00:12:38,208
+如果我们给 A、B、C 三相的电压加上相同的值，会发生什么？
+What happens if we add the same value to the voltages of phases A, B, and C?
+
+142
+00:12:38,542 --> 00:12:44,608
+那么每个相输出的电位都会升高，但 A 相和 B 相之间的电压差保持不变。
+Then the potential at each phase output goes up, but the voltage difference between phase A and phase B stays the same.
+
+143
+00:12:44,942 --> 00:12:47,140
+B 相和 C 相之间也是如此。
+The same is true between phases B and C.
+
+144
+00:12:47,342 --> 00:12:53,316
+换句话说，平均添加到所有三相上的电压分量不会改变线电压。
+In other words, a voltage component added equally to all three phases doesn't change the line-to-line voltages.
+
+145
+00:12:53,806 --> 00:13:00,164
+这里关键的一点是，电机采用三线配置，其中性点未连接到外部。
+What matters here is that the motor uses a 3-wire configuration, with its neutral point not connected externally.
+
+146
+00:13:00,558 --> 00:13:08,420
+在理想的三相绕组中，像这样添加的共同电压分量不会改变绕组两端的压差或相电流。
+In an ideal 3-phase winding, a common voltage component added like this doesn't
+change the differential voltage across the windings or the phase currents.
+
+147
+00:13:08,782 --> 00:13:17,028
+在真实的电机中，微小的共模电流可能会流过寄生
+电容，但这里我们将重点放在电压合成的原理上。
+In a real motor, a small common mode current can flow through parasitic capacitance,
+but here we'll focus on the principle of voltage synthesis.
+
+148
+00:13:17,422 --> 00:13:21,860
+那么，如果我们给三相的参考电压加上合适的共同分量会怎样呢？
+So what if we add a suitable common component to the reference voltages of the three phases?
+
+149
+00:13:22,190 --> 00:13:28,740
+我们可以在保持各相电压差的同时，更有效地将每个相的参考值放置在 PWM 可以表示的范围内。
+We can keep the voltage differences between the phases while placing
+each phase reference more efficiently within the range PWM can represent.
+
+150
+00:13:29,102 --> 00:13:30,692
+这个方法可能比你想象的要简单。
+The method is simpler than you might think.
+
+151
+00:13:31,054 --> 00:13:35,300
+首先，我们找出三相参考电压中的最高值和最低值。
+First, we find the highest and the lowest of the three phase reference voltages.
+
+152
+00:13:35,598 --> 00:13:40,740
+然后我们取这两个值的平均值，并从所有三相参考电压中等量减去这个值。
+Then we take the average of those two values and subtract it equally from all three phase reference voltages.
+
+153
+00:13:41,198 --> 00:13:49,220
+这样做可以让最高相到PWM上限的余量，与最低相到PWM下限的余量相等。
+This makes the headroom from the highest phase up to the PWM upper limit
+equal to the headroom from the lowest phase down to the PWM lower limit.
+
+154
+00:13:49,550 --> 00:13:55,556
+原本是正弦波的三个参考值，变成了这种有点奇怪的鞍形。
+The three references, which started out as sine waves, turn into a somewhat unusual saddle shape, like this.
+
+155
+00:13:55,918 --> 00:14:00,868
+这样一来，线电压保持不变，而参考值的峰值降低了。
+This way, the line-to-line voltage stays unchanged while the peak of the references comes down.
+
+156
+00:14:01,166 --> 00:14:07,408
+所以我们可以按这个量放大整体幅度，并在相同的PWM范围内产生更高的电压。
+So we can scale up the overall magnitude by that amount and, within the same PWM range, produce a higher voltage.
+
+157
+00:14:07,758 --> 00:14:11,648
+如果我们从之前看到的电压矢量的角度来看，这个原理就更清晰了。
+The principle gets clearer if we look at this in terms of the voltage vectors we saw earlier.
+
+158
+00:14:11,982 --> 00:14:16,288
+你还记得之前的六个有功电压矢量和那个正六边形吧？
+You remember the six active voltage vectors and the regular hexagon from before, right?
+
+159
+00:14:16,654 --> 00:14:20,836
+这次，让我们在那个六边形内部构建我们想要的电压矢量。
+This time, let's build the voltage vector we want inside that hexagon.
+
+160
+00:14:21,134 --> 00:14:26,564
+例如，假设目标电压矢量位于第一个矢量和第二个矢量之间。
+For example, let's say the target voltage vector lies between the first vector and the second vector.
+
+161
+00:14:26,894 --> 00:14:31,492
+那么我们先应用第一个矢量一段设定的时间，接着应用第二个矢量另一段设定的时间。
+Then we apply the first vector for a set time, followed by the second vector for another set time.
+
+162
+00:14:31,854 --> 00:14:41,168
+根据我们应用这两个矢量的时长，一个开关周期内的平均电压矢量就会发生变化，
+而在剩下的时间里，我们使用之前看到的零矢量。
+Depending on how long we apply each of the two vectors, the average voltage vector over one switching period changes,
+and for the rest of the time, we use the zero vectors we saw earlier.
+
+163
+00:14:41,486 --> 00:14:50,404
+如果我们适当分配零矢量的比例，并将其放在周期的开头、中间和结尾，
+我们还可以做出左右对称的开关模式。
+If we split the zero vector time appropriately and place it at the beginning, middle, and end of the period,
+we can also make a switching pattern that's symmetric left to right.
+
+164
+00:14:50,670 --> 00:15:00,804
+通过计算两个相邻的有功矢量和零矢量的时长来合成我们想要的平均电压，
+这种方法被称为空间矢量PWM，也就是SVPWM。
+Synthesizing the average voltage we want by computing the times for two adjacent
+active vectors and zero vectors like this is called space vector, PWM, or svpwm.
+
+165
+00:15:01,326 --> 00:15:11,140
+正弦PWM是直接将每一相的参考值与三角波进行比较，
+而SVPWM是根据电压矢量在六边形中的位置来划分时间。
+Whereas sine PWM compares each phase's reference directly with the triangle wave,
+svpwm divides up the time based on where the voltage vector is in the hexagon.
+
+166
+00:15:11,470 --> 00:15:13,636
+那么电压实际上最高能达到多少呢？
+So how much higher can the voltage actually go?
+
+167
+00:15:13,966 --> 00:15:19,888
+在正弦PWM中，相电压基波的最大峰值是DC电压的一半。
+With sine PWM, the maximum peak of the phase voltage fundamental was half the DC voltage.
+
+168
+00:15:20,238 --> 00:15:26,948
+但在SVPWM中，我们可以使用一直到能放入六边形内的最大圆的电压矢量。
+But with svpwm, we can use the voltage vector all the way out to the largest circle that fits inside the hexagon.
+
+169
+00:15:27,278 --> 00:15:33,860
+所以在线性调制范围内，最大相电压峰值可以达到DC电压除以根号3。
+So in the linear modulation range, the maximum phase voltage peak goes up to the DC voltage divided by root 3.
+
+170
+00:15:34,222 --> 00:15:37,808
+如果对比两者，大约是1.155倍。
+If we compare the two, that's about 1.155 times.
+
+171
+00:15:38,158 --> 00:15:46,848
+在350伏时，相电压峰值从175伏增加到约202伏，高出约15.5%。
+At 350 volts, the phase voltage peak goes from 175 volts to about 202 volts, which is about 15.5% higher.
+
+172
+00:15:47,118 --> 00:15:50,500
+当电机高速旋转时，这个差异就变得尤为重要。
+This difference becomes especially important when the motor is spinning fast.
+
+173
+00:15:50,702 --> 00:15:57,888
+这是因为随着电机转速提高，反电动势也会增大，因此需要更高的电压来维持我们想要的电流。
+That's because as the motor speed goes up, the back EMF grows too, so a higher voltage is needed to maintain the current we want.
+
+174
+00:15:58,222 --> 00:16:03,168
+逆变器达到电压极限并不意味着电机转速就不能再提高了。
+Just because the inverter has reached its voltage limit doesn't mean the motor speed can't be raised any further.
+
+175
+00:16:03,342 --> 00:16:07,968
+这是因为有一种方法可以通过调整电流的方向来削弱电机的有效磁通。
+That's because there's a way to weaken the motor's effective flux by adjusting the direction of the current.
+
+176
+00:16:08,206 --> 00:16:11,492
+这就是弱磁控制，稍后我们在讲到FOC时会把这个内容串联起来。
+This is field weakening, and I'll tie it in when we cover FOC later.
+
+177
+00:16:13,454 --> 00:16:20,548
+特斯拉逆变器中的门极驱动器被设置为在关闭一个开关和开启相反开关之间等待800纳秒。
+The gate driver in the Tesla inverter is set to wait 800 nanoseconds
+between turning one switch off and turning the opposite switch on.
+
+178
+00:16:20,878 --> 00:16:21,664
+为什么要等待？
+Why wait?
+
+179
+00:16:22,030 --> 00:16:25,252
+因为真实的MOSFET不能瞬间改变状态。
+Because a real MOSFET doesn't change state instantly.
+
+180
+00:16:25,582 --> 00:16:32,932
+在你给门极施加信号后，器件实际上开启需要一段时间，而关闭它也需要一定的时间。
+After you apply a signal to the gate, it takes time before the device actually turns on,
+and turning it off also takes a certain amount of time.
+
+181
+00:16:33,230 --> 00:16:34,304
+那为什么是个问题呢？
+Why is that a problem?
+
+182
+00:16:34,670 --> 00:16:37,188
+让我们来看看上桥开关处于开启状态的半桥电路。
+Let's think about a half bridge where the upper switch is on.
+
+183
+00:16:37,424 --> 00:16:46,084
+现在我们想关闭上桥开关并开启下桥开关，但如果下桥
+开关在上桥开关完全关闭之前就开启了，会发生什么？
+Now we want to turn the upper switch off and turn the lower switch on, but what
+happens if the lower switch turns on before the upper switch has fully turned off?
+
+184
+00:16:46,574 --> 00:16:50,784
+DC link 正极和 DC link 负极通过这两个开关直接相连。
+DC Link Plus and DC Link minus are connected directly through the two switches.
+
+185
+00:16:51,118 --> 00:16:54,692
+一股巨大的短路电流会在不经过电机绕组的情况下流过。
+A very large short circuit current flows without passing through the motor windings.
+
+186
+00:16:55,024 --> 00:16:56,708
+这被称为直通。
+This is known as shoot through.
+
+187
+00:16:57,870 --> 00:17:05,028
+特别是在高压逆变器中，即使是极短时间的直通也
+可能损坏半导体器件，所以必须防止这种情况发生。
+Especially in high voltage inverters, even a very brief shoot through can damage the semiconductor devices, so it must be prevented.
+
+188
+00:17:05,358 --> 00:17:10,050
+因此，在我们关闭上桥开关后，会在开启下桥开关之前插入一段短暂的等待时间。
+So after we turn the upper switch off, we insert a short wait before turning the lower switch on.
+
+189
+00:17:10,348 --> 00:17:12,624
+在这段时间内，两个开关都处于关闭状态。
+During that time, both switches are kept off.
+
+190
+00:17:12,877 --> 00:17:16,944
+在反方向，即从下桥开关到上桥开关的切换时，我们也这样做。
+We do the same thing going the other way, from the lower switch to the upper switch.
+
+191
+00:17:17,230 --> 00:17:21,424
+这种两个开关都关闭的短间隔被称为死区时间。
+A short interval like this, when both switches are off, is called dead time.
+
+192
+00:17:21,838 --> 00:17:31,236
+事实上，如果你使用逆向工程数据来读取 Tesla Model 3 逆变器中使用的 ST 门极驱动器的设置，
+死区时间就是我之前提到的 800 纳秒。
+In fact, if you use reverse engineered data to read the settings of the ST gate driver used in the Tesla Model 3 inverter,
+the dead time comes out as the 800 nanoseconds I mentioned earlier.
+
+193
+00:17:31,534 --> 00:17:37,104
+这里，我们将用这 800 纳秒作为例子，来看看死区时间如何影响输出电压。
+Here, we'll use this 800 nanoseconds as an example to see how dead time affects the output voltage.
+
+194
+00:17:37,326 --> 00:17:41,184
+但是，虽然增加死区时间可以防止直通，但它又产生了一个新问题。
+But while adding dead time can prevent shoot-through, it creates a new problem.
+
+195
+00:17:41,518 --> 00:17:44,164
+在死区时间内，两个 MOSFET 都是关闭的。
+During the dead time, both MOSFETs are off.
+
+196
+00:17:44,398 --> 00:17:47,984
+但是流过电机绕组的电流不能突然降到零。
+But the current that was flowing in the motor windings can't suddenly drop to zero.
+
+197
+00:17:48,238 --> 00:17:54,724
+这是因为电感会阻碍电流的突然变化，所以电流会继续通过 MOSFET 的体二极管等路径流动。
+That's because the inductance opposes a sudden change in current, so this
+current keeps flowing through paths such as the body diodes of the MOSFET.
+
+198
+00:17:55,024 --> 00:18:00,068
+在死区时间内，半桥的输出电压不再仅仅由我们的开关指令决定。
+During the dead time, the half-bridge output voltage isn't determined by our switching commands alone.
+
+199
+00:18:00,430 --> 00:18:03,684
+输出电压取决于电流流动的方向。
+The output voltage depends on which direction the current is flowing.
+
+200
+00:18:03,950 --> 00:18:09,344
+结果，我们预期的平均电压与实际的平均电压之间存在误差。
+As a result, there's an error between the average voltage we intended to produce and the actual average voltage.
+
+201
+00:18:09,710 --> 00:18:11,012
+让我们用数字算一下。
+Let's work it out with numbers.
+
+202
+00:18:11,470 --> 00:18:16,740
+假设 DC link 电压是 350 伏，开关频率是 10 kHz。
+Suppose the DC length voltage is 350 volts and the switching frequency is 10 kHz.
+
+203
+00:18:17,038 --> 00:18:19,744
+并且我们将死区时间设置为 800 纳秒。
+And let's set the dead time to 800 nanoseconds.
+
+204
+00:18:20,014 --> 00:18:28,100
+在这些数值下，理想状态下，平均半桥输出电压的死区时间误差约为 2.8 伏。
+With these values, under ideal conditions, the dead time error in the average half-bridge output voltage comes out to about 2.8 volts.
+
+205
+00:18:28,430 --> 00:18:34,820
+与 350 伏相比，这看起来可能很小，但在电机控制中，这是一个很难忽略的误差。
+Compared with 350 volts, that might look small, but in motor control, it can be an error that's hard to ignore.
+
+206
+00:18:35,150 --> 00:18:38,852
+特别是，这个误差会随着电流方向改变符号。
+In particular, this error changes sign with the direction of the current.
+
+207
+00:18:39,214 --> 00:18:46,384
+因此，在电流接近零点时，电压误差会改变方向，电流波形可能会发生畸变。
+So near the point where the current crosses zero, the voltage error reverses direction and the current waveform can become distorted.
+
+208
+00:18:46,638 --> 00:18:53,476
+为了减少这种情况，控制器有时会根据电流方向和死区时间来修正 PWM 占空比。
+To reduce this, the controller sometimes corrects the PWM duty cycle, taking the current direction and the dead time into account.
+
+209
+00:18:53,838 --> 00:18:55,716
+这就是死区时间补偿。
+This is dead time compensation.
+
+210
+00:18:56,622 --> 00:18:58,468
+但死区时间还有一个问题。
+But dead time has another problem.
+
+211
+00:18:58,944 --> 00:18:59,504
+损耗。
+Loss.
+
+212
+00:18:59,886 --> 00:19:04,900
+在死区时间内，体二极管可以代替 MOSFET 通道导通电流。
+During the dead time, the body diode can carry the current instead of the MOSFET channel.
+
+213
+00:19:05,230 --> 00:19:09,924
+当这种情况发生时，二极管的正向压降会导致额外的导通损耗。
+When that happens, the diode's forward voltage drop causes additional conduction loss.
+
+214
+00:19:10,318 --> 00:19:12,964
+所以，死区时间越长并不就意味着更好。
+So a longer dead time isn't automatically better.
+
+215
+00:19:13,294 --> 00:19:15,716
+如果太短，直通的风险就会增加。
+Too short, and the risk of shoot through goes up.
+
+216
+00:19:15,984 --> 00:19:19,940
+如果太长，输出电压误差和损耗就可能增加。
+Too long, and the output voltage error and the losses can increase.
+
+217
+00:19:20,270 --> 00:19:30,144
+最终，我们必须通过考虑实际器件的开启和关闭时间、门极驱动器延迟，
+甚至包括温度和器件间的差异，来选择一个合适的值。
+In the end, we have to choose a suitable value by considering the actual device turn-on and turn off times, the gate driver delay,
+and even temperature and device-to-device variation.
+
+218
+00:19:30,478 --> 00:19:34,624
+那么，是什么负责在如此短的时间内精确地开启和关闭 MOSFET 呢？
+Then what takes care of turning the MOSFETs on and off precisely within such a short time?
+
+219
+00:19:34,958 --> 00:19:35,716
+门极驱动器。
+The gate driver.
+
+220
+00:19:37,774 --> 00:19:39,812
+特斯拉的电路板上有六颗这样的芯片。
+The Tesla board has six of these chips.
+
+221
+00:19:40,334 --> 00:19:42,820
+让我们来看看真实的 MOSFET 是如何驱动的。
+Let's look at how a real MOSFET is driven.
+
+222
+00:19:43,246 --> 00:19:50,212
+MOSFET 是一种半导体器件，只有当其栅极和源极之间施加适当电压时才会开启。
+A MOSFET is a semiconductor device that turns on only when an appropriate voltage is applied between its gate and source.
+
+223
+00:19:50,574 --> 00:19:52,704
+首先，我们来看看下桥臂开关。
+First, let's look at the lower switch.
+
+224
+00:19:53,038 --> 00:20:00,036
+下桥臂 MOSFET 的源极连接到 DC-，所以我们可以简单地控制相对于 DC- 的栅极电压。
+The source of the lower MOSFET is connected to DC-, so we can simply control the gate voltage relative to DC minus.
+
+225
+00:20:00,462 --> 00:20:02,304
+但上桥臂开关就有点不同了。
+But the upper switch is a little different.
+
+226
+00:20:02,574 --> 00:20:06,436
+上桥臂 MOSFET 的源极连接到半桥的输出节点。
+The source of the upper MOSFET is connected to the output node of the half bridge.
+
+227
+00:20:06,734 --> 00:20:12,224
+随着半桥的切换，这个输出节点会快速从接近 DC- 变到接近 DC+。
+And as the half bridge switches, this output node swings quickly from near DC minus to near DC plus.
+
+228
+00:20:12,686 --> 00:20:20,676
+换句话说，为了开启上桥臂 MOSFET，我们驱动栅极时不是相对于固定的地，
+而是相对于一个不断变化的源电压。
+In other words, to turn on the upper MOSFET, we have to drive the gate not with respect to a fixed ground,
+but with respect to a source voltage that keeps moving.
+
+229
+00:20:21,550 --> 00:20:22,720
+这里还有另一个问题。
+There's another problem here.
+
+230
+00:20:23,086 --> 00:20:32,356
+当我们使用碳化硅 MOSFET 时，就像特斯拉逆变器那样，我们通常通过给栅极施加约 15 到 20
+伏的电压来开启它们，具体取决于器件规格。
+When we use silicon carbide MOSFETs, as the Tesla inverter does, we typically turn
+them on by applying about 15 to 20 volts to the gate, depending on the device specs.
+
+231
+00:20:32,590 --> 00:20:38,340
+但像 STM32 这样的微控制器的 GPIO 输出通常只有 3.3 伏。
+But the GPIO output of a microcontroller, like an STM32, is usually 3.3 volts.
+
+232
+00:20:38,766 --> 00:20:40,800
+首先，电压就不够。
+To begin with, the voltage isn't enough.
+
+233
+00:20:41,038 --> 00:20:49,188
+除此之外，MOSFET 栅极有电容，为了快速开启和关闭
+它，我们必须在极短时间内对该电容进行充电或放电。
+On top of that, the MOSFET gate has capacitance, so to turn it on and off quickly,
+we have to charge or discharge that capacitance in a very short time.
+
+234
+00:20:49,518 --> 00:20:53,280
+这可能会瞬间需要达到数安培级别的栅极电流。
+This can momentarily require a gate current on the order of several amps.
+
+235
+00:20:53,614 --> 00:20:59,040
+所以如果我们把 MCU 的一个 GPIO 引脚直接连接到 MOSFET 栅极，就无法正常驱动它。
+So if we connect one GPIO pin of the MCU straight to the MOSFET gate, we can't drive it properly.
+
+236
+00:20:59,310 --> 00:21:01,284
+这就是为什么我们需要一个叫做门极驱动器的电路。
+That's why we need a circuit called a gate driver.
+
+237
+00:21:01,614 --> 00:21:04,676
+广义上讲，你可以把门极驱动器看作是承担三个任务。
+Broadly, you can think of a gate driver as having three jobs.
+
+238
+00:21:04,880 --> 00:21:10,788
+第一个是将来自 MCU 的微小控制信号转换为驱动 MOSFET 所需的电压和电流。
+The first is to convert the small control signal from the MCU into the voltage and current needed to drive the MOSFET.
+
+239
+00:21:11,054 --> 00:21:16,708
+第二个是提供高压功率电路和低压控制电路之间所需的隔离。
+The second is to provide the isolation needed between the high voltage power circuit and the low voltage control circuit.
+
+240
+00:21:17,166 --> 00:21:24,612
+第三个是施加相对于源极的栅极电压，即使是像上桥臂 MOSFET 那样参考电压不断变化的开关。
+And the third is to apply the gate voltage relative to the source, even
+on a switch whose reference voltage keeps moving, like the upper MOSFET.
+
+241
+00:21:24,880 --> 00:21:26,180
+首先从隔离开始讲起。
+Let's start with isolation.
+
+242
+00:21:26,574 --> 00:21:36,480
+在电动汽车逆变器中，将高压电池电路与低压控制电路
+进行电气隔离非常重要，因此广泛使用隔离门极驱动器。
+In an electric vehicle inverter, it's important to electrically separate the high voltage battery circuit from the low voltage control
+circuit, so isolated gate drivers are widely used.
+
+243
+00:21:36,782 --> 00:21:42,720
+在这些驱动器内部有一个隔离屏障，它可以在没有
+直接电气连接的情况下将输入信号传递到另一侧。
+Inside these drivers, there's an isolation barrier, which passes the
+input signal to the other side without a direct electrical connection.
+
+244
+00:21:42,894 --> 00:21:47,120
+但是，每当器件切换时，隔离屏障两端的电位差都会非常迅速地变化。
+But the potential difference across the isolation barrier changes very quickly every time the devices switch.
+
+245
+00:21:47,374 --> 00:21:52,320
+特别是 SiC MOSFET 切换速度很快，因此这种电压变化率相当大。
+SIC MOSFETs in particular switch fast, so this rate of voltage change is quite large.
+
+246
+00:21:52,622 --> 00:21:59,760
+这就是为什么隔离门极驱动器的规格书中会专门列出一项，
+用来衡量在这些快速电压变化中正确传递信号的能力。
+That's why isolated gate driver datasheets list a separate item for the
+ability to pass the signal correctly even through these rapid voltage changes.
+
+247
+00:21:59,950 --> 00:22:03,588
+它被称为 CMTI，即共模瞬态抑制能力。
+It's called CMTI, common mode transient immunity.
+
+248
+00:22:03,886 --> 00:22:08,676
+接下来，看看我们如何让源端参考电压满足上桥 MOSFET 的门极需求。
+Next, let's look at how we make the source reference supply the upper MOSFET's gate needs.
+
+249
+00:22:09,070 --> 00:22:11,556
+最简单的方法之一是自举电路。
+One of the simplest ways is the bootstrap method.
+
+250
+00:22:11,854 --> 00:22:17,796
+当下桥开关接通且输出节点电压变低时，自举电容通过二极管充电。
+When the lower switch turns on and the output node voltage goes low, a bootstrap capacitor is charged through a diode.
+
+251
+00:22:18,062 --> 00:22:22,560
+而当我们打开上桥开关时，我们就使用这个电容中储存的电压。
+And when we turn the upper switch on, we use the voltage stored on this capacitor.
+
+252
+00:22:22,958 --> 00:22:30,564
+这让我们无需专门的隔离电源就能驱动上桥开关，
+但为了给电容充电，输出节点必须周期性地变低。
+This lets us drive the upper switch without a dedicated isolated supply,
+but to recharge the capacitor, the output node has to go low periodically.
+
+253
+00:22:30,862 --> 00:22:38,660
+因此，使用典型的自举电路时，你无法让上桥开关无限期保持开启，
+而且也不容易产生稳定的负门极电压。
+So with a typical bootstrap circuit, you can't keep the upper switch on indefinitely,
+and it's also not easy to produce a stable negative gate voltage.
+
+254
+00:22:38,926 --> 00:22:47,120
+这就是为什么高功率牵引逆变器使用带有多个隔离输出绕组的隔离 DC DC 电源，
+来提供每个门极驱动电路所需的功率。
+That's why high power traction inverters use an isolated DC DC supply with multiple
+isolated output windings to provide the power each gate drive circuit needs.
+
+255
+00:22:47,502 --> 00:22:55,520
+Tesla Model 3 的逆变器也从一个隔离变压器中制作独立的门极电源，
+为每个具有不同源端电位的开关提供电源。
+The Tesla Model 3 inverter also makes separate gate supplies from one isolation transformer,
+one for each switch at a different source potential.
+
+256
+00:22:55,854 --> 00:23:01,188
+在特斯拉拆解视频中，我展示了那个变压器以及实际测得的门极电压。
+In the Tesla teardown video, I show that transformer and the gate voltages that were actually measured.
+
+257
+00:23:01,902 --> 00:23:04,640
+现在，我们刚刚提到了负门极电压。
+Now, we just mentioned a negative gate voltage.
+
+258
+00:23:05,038 --> 00:23:08,480
+难道 MOSFET 在门极电压降到 0 伏时不会关断吗？
+Doesn't a MOSFET turn off when you bring the gate voltage down to 0 volts?
+
+259
+00:23:08,814 --> 00:23:10,640
+那我们为什么还需要负电压呢？
+Why would we even need a negative voltage?
+
+260
+00:23:10,990 --> 00:23:16,132
+在 MOSFET 的门极和漏极之间，存在一种被称为米勒电容的寄生电容。
+Between the gate and the drain of a MOSFET, there's a parasitic capacitance called the Miller capacitance.
+
+261
+00:23:16,398 --> 00:23:22,212
+例如，假设上桥 MOSFET 开启，半桥输出电压迅速上升。
+For example, suppose the upper MOSFET turns on and the half-bridge output voltage rises quickly.
+
+262
+00:23:22,542 --> 00:23:27,332
+在那一刻，处于关闭状态的下桥 MOSFET 的漏极电压也会上升。
+At that moment, the drain voltage of the lower MOSFET, which is off, rises too.
+
+263
+00:23:27,694 --> 00:23:31,364
+然后电流就会流过其门极和漏极之间的电容。
+Then current flows through the capacitance between its gate and drain.
+
+264
+00:23:31,758 --> 00:23:38,880
+如果这个电流在门极电路中产生电压，本应处于关闭状态的 MOSFET 的门极电压可能会瞬间升高。
+If this current develops a voltage in the gate circuit, the gate voltage of the MOSFET that's supposed to be off can rise momentarily.
+
+265
+00:23:39,214 --> 00:23:47,172
+如果该电压超过阈值，本应保持关闭的下桥 MOSFET 就会短暂开启，
+这最终可能导致我们之前看到的直通现象。
+If that voltage crosses the threshold, the lower MOSFET, which should stay off, turns on briefly,
+and that can end up leading to the shoot through we saw earlier.
+
+266
+00:23:47,502 --> 00:23:51,652
+所以一种方法是在关闭 MOSFET 时给门极施加负电压。
+So one method is to apply a negative voltage to the gate when turning the MOSFET off.
+
+267
+00:23:51,920 --> 00:24:03,332
+例如，如果我们把门极保持在负几伏而不是零伏，那么即使因为米勒电流导致门极电压略微升高，
+在达到 MOSFET 开启的阈值之前，我们仍有更大的余量。
+For example, if we hold the gate at a few volts negative instead of zero volts, then even if the gate voltage rises a little because
+of the Miller current, we'd have more margin before it reaches the threshold where the MOSFET turns on.
+
+268
+00:24:03,694 --> 00:24:05,600
+另一种方法是米勒钳位。
+Another method is the Miller clamp.
+
+269
+00:24:06,030 --> 00:24:12,612
+它通过低阻抗路径固定门极，这样关闭状态下的 MOSFET 门极电压就不会不必要地升高。
+It holds the gate through a low impedance path, so the gate voltage of a MOSFET that's off doesn't rise unnecessarily.
+
+270
+00:24:12,974 --> 00:24:16,160
+尽管如此，并非所有的 MOSFET 都需要负电压。
+That said, not every MOSFET needs a negative voltage.
+
+271
+00:24:16,462 --> 00:24:19,120
+这取决于器件和电路条件。
+You decide based on the device and the circuit conditions.
+
+272
+00:24:19,374 --> 00:24:28,560
+特别是 SiC MOSFET 的阈值电压通常较低，且会随着温度升高而进一步下降，
+因此通常会配合负电压或米勒钳位使用。
+In particular, SIC MOSFETs often have a low threshold voltage that drops further as temperature rises,
+so a negative voltage or a Miller clamp is often used with them.
+
+273
+00:24:28,814 --> 00:24:31,716
+但门极驱动器不仅仅是负责开启和关闭 MOSFET。
+But a gate driver doesn't just turn the MOSFET on and off.
+
+274
+00:24:32,014 --> 00:24:35,200
+它还包含在发生故障时保护器件的功能。
+It also includes functions that protect the device when a fault occurs.
+
+275
+00:24:35,470 --> 00:24:37,680
+一个典型的例子就是 DSAP 保护。
+A typical example is DSAP protection.
+
+276
+00:24:37,998 --> 00:24:43,520
+当 MOSFET 开启并正常工作时，其漏极和源极之间的电压相对较低。
+When a MOSFET is on and operating normally, the voltage between its drain and source is relatively low.
+
+277
+00:24:43,854 --> 00:24:51,760
+但如果发生短路或严重的过流，即使 MOSFET 处于开启状态，漏源电压也可能变得异常高。
+But if a short circuit or a severe overcurrent occurs, the drain to
+source voltage can become abnormally high even though the MOSFET is on.
+
+278
+00:24:52,174 --> 00:24:55,600
+DSAP 保护会检测到这种情况并关闭器件。
+DSAP protection detects this condition and shuts the device off.
+
+279
+00:24:55,982 --> 00:25:01,028
+当然，在 MOSFET 刚刚开启时，漏源电压仍然处于下降过程中。
+Of course, right after the MOSFET is turned on, the drain to source voltage would still be falling.
+
+280
+00:25:01,326 --> 00:25:09,732
+这就是为什么要设置一段短的屏蔽时间，这样就不会在切换后立即判定故障，从那时起，
+如果电压超过阈值，就会判定故障。
+That's why there's a short blanking time, so a fault isn't declared right after switching, and from then on,
+if the voltage goes above the threshold, a fault is declared.
+
+281
+00:25:10,030 --> 00:25:19,172
+此时，如果 MOSFET 在大电流流过时被突然关闭，寄生电感可能会引起显著的电压瞬变。
+At this point, if the MOSFET is turned off too abruptly while a large current is flowing,
+the parasitic inductance can cause a significant voltage transient.
+
+282
+00:25:19,534 --> 00:25:26,096
+因此在故障条件下，还会使用软关断等功能，以受控的速度关闭门极。
+So under fault conditions, functions such as soft turnoff, which turns the gate off at a controlled rate, are also used.
+
+283
+00:25:26,446 --> 00:25:31,108
+特别是 SiC MOSFET 只能承受非常短暂时间的短路。
+SIC MOSFETs in particular can withstand a short circuit for only a fairly brief time.
+
+284
+00:25:31,438 --> 00:25:41,330
+这取决于器件和运行条件，但有些器件的短路承受时间在 2 到 3 微秒左右，
+因此从短路开始到器件完全关闭的时间必须保持在该器件可承受的范围内。
+It depends on the device and the operating conditions, but some devices have a short circuit withstand time in the range of 2 to 3
+microseconds, so the time from the start of the short until the device
+
+285
+00:25:41,330 --> 00:25:44,656
+这取决于器件和运行条件，但有些器件的短路承受时间在 2 到 3 微秒左右，
+因此从短路开始到器件完全关闭的时间必须保持在该器件可承受的范围内。
+is fully shut off has to stay within what that device can tolerate.
+
+286
+00:25:44,910 --> 00:25:55,216
+根据逆向工程的数据，特斯拉逆变器被设置为当门极驱动器的 DSAT 引脚电压超过 8 伏时判定故
+障，我们也会在特斯拉拆解视频中涵盖这一设置。
+According to reverse engineered data, the Tesla inverter is set to declare a fault when the voltage on the gate driver's DSAT pin
+exceeds 8 volts, and we cover this setting in the Tesla teardown video as well.
+
+287
+00:25:55,598 --> 00:25:59,524
+从这个角度看，门极驱动器不仅仅是一个开启和关闭开关的零件。
+Seen this way, a gate driver isn't just a part that turns switches on and off.
+
+288
+00:25:59,886 --> 00:26:07,332
+它是一个处理高压隔离、门极驱动、防止误开启甚至短路保护的关键电路。
+It's a key circuit that handles high voltage isolation, gate drive, preventing false turn-on, and even short circuit protection.
+
+289
+00:26:07,662 --> 00:26:15,076
+在我的课程中，你会亲自设计逆变器电路，包括这些
+门极驱动器和自举电路，并将其完整实现在 PCB 上。
+In my course, you design an inverter circuit yourself, including gate drivers
+and bootstrap circuits like these, and take it all the way to the PCB.
+
+290
+00:26:15,406 --> 00:26:19,812
+如果你对门极驱动器设计感兴趣，请查看置顶评论中的链接。
+If you've been curious about gate driver design, take a look at the link in the pinned comment.
+
+291
+00:26:21,838 --> 00:26:24,736
+我们现在已经看了硬件是如何产生我们想要的电压的。
+We've now looked at how the hardware produces the voltage we want.
+
+292
+00:26:25,070 --> 00:26:30,180
+如果我们产生了想要的电压，我们能确定电机中流过的是我们想要的电流吗？
+If we've produced the voltage we want, can we be sure that exactly the current we want is flowing in the motor?
+
+293
+00:26:30,496 --> 00:26:31,456
+不一定。
+Not necessarily.
+
+294
+00:26:31,854 --> 00:26:40,292
+这是因为电机电流不仅取决于电阻、电感和反电动势，还取决于转速和负载条件。
+That's because the motor current depends not only on resistance, inductance, and back EMF,
+but also on the rotational speed and the load conditions.
+
+295
+00:26:40,622 --> 00:26:46,404
+因此为了精确控制电机，我们必须测量实际流过的电流并进行反馈。
+So for accurate motor control, we have to measure the current that's actually flowing and feed it back.
+
+296
+00:26:46,736 --> 00:26:50,176
+首先，我们需要测量三相电流中的几个？
+First, how many of the three phase currents do we need to measure?
+
+297
+00:26:50,478 --> 00:26:53,956
+对于三相系统，你可能会认为我们需要三个电流传感器。
+With three phases, you'd think we need three current sensors.
+
+298
+00:26:54,286 --> 00:26:59,876
+但在典型的中性点未外接的三相电机中，只需测量两个就足够了。
+But in a typical 3 phase motor whose neutral point isn't connected externally, measuring just two is enough.
+
+299
+00:27:00,206 --> 00:27:03,108
+这是因为三相电流的总和始终为零。
+That's because the 3 phase currents always add up to zero.
+
+300
+00:27:03,502 --> 00:27:09,156
+所以如果我们测量 A 相和 B 相的电流，就可以计算出 C 相电流为它们之和的相反数。
+So if we measure the phase A and phase B currents, we can calculate the phase C current as the negative of their sum.
+
+301
+00:27:09,518 --> 00:27:14,496
+因此，仅测量两个相电流也是实际逆变器中常见的配置。
+For that reason, measuring only two phase currents is a common arrangement in real inverters too.
+
+302
+00:27:14,830 --> 00:27:18,596
+Tesla Model 3 的逆变器也只有两个相电流传感器。
+The Tesla Model 3 inverter also has only two phase current sensors.
+
+303
+00:27:18,958 --> 00:27:27,490
+当然，如果你测量全部三个相位，你可以检查三个电
+流的总和是否正常，并以此来诊断测量误差或故障。
+Of course, if you measure all three phases, you can check whether the sum of the
+three currents is normal and use that to diagnose measurement errors or faults.
+
+304
+00:27:27,856 --> 00:27:30,308
+现在，让我们思考一下什么时候应该测量电流。
+Now, let's think about when we should measure the current.
+
+305
+00:27:30,606 --> 00:27:35,364
+之前我们讲解 PWM 时提到过，电机电流包含开关纹波。
+Earlier, when we covered PWM, we said the motor current contains switching ripple.
+
+306
+00:27:35,616 --> 00:27:41,376
+换句话说，即使在同一个 PWM 周期内，电流也会不断地轻微上升和下降。
+In other words, even within the same PWM period, the current keeps rising and falling slightly.
+
+307
+00:27:41,678 --> 00:27:47,524
+但如果我们是在任意时刻测量电流，读数可能会受到开关纹波或噪声的强烈影响。
+But if we measure the current at an arbitrary moment, the reading can be strongly affected by switching ripple or noise.
+
+308
+00:27:47,854 --> 00:27:53,776
+所以我们通常会将 PWM 定时器和 ADC 同步，并在特定的时间点测量电流。
+So we usually synchronize the PWM timer and the ADC and measure the current at a specific point in time.
+
+309
+00:27:54,126 --> 00:28:00,292
+特别是在对称 PWM 中，我们可以利用计数器达到最大值或最小值时的时刻。
+In symmetric PWM in particular, we can use the moments when the counter reaches its maximum or minimum value.
+
+310
+00:28:00,590 --> 00:28:08,900
+这是因为，在合适的 PWM 模式和测量条件下，这些瞬时的电流非常接近该周期内的平均电流。
+That's because, with a suitable PWM pattern and measurement conditions, the
+current at those instants comes close to the average current over that period.
+
+311
+00:28:09,262 --> 00:28:14,416
+当然，在实际操作中，你还需要考虑到传感器的响应时间和开关噪声。
+In practice, of course, you also have to account for the sensor's response time and switching noise.
+
+312
+00:28:14,670 --> 00:28:21,284
+如果你使用低端分流电阻进行测量，你必须在电流流过该低端开关的区间内进行采样。
+If you measure with a low side shunt resistor, you have to sample within
+the interval when current is flowing through that low side switch.
+
+313
+00:28:21,550 --> 00:28:26,336
+现在让我们来看看 FOC，这是实际电机控制中最广泛使用的方法之一。
+Now let's look at FOC, one of the most widely used methods in real motor control.
+
+314
+00:28:26,702 --> 00:28:31,216
+FOC 代表磁场定向控制，通常也被称为矢量控制。
+FOC stands for field-oriented control, and it's usually called vector control.
+
+315
+00:28:31,630 --> 00:28:39,376
+这种方法的核心思想是将不断变化的三个三相交流电流转换为两个易于控制的电流分量。
+The core idea of this method is to convert the constantly changing
+three-phase AC currents into two current components that are easy to control.
+
+316
+00:28:39,758 --> 00:28:46,564
+首先，我们将测得的 A、B、C 三相电流转换到两个静止坐标系上。
+First, we transform the measured phase A, B, and C currents onto two stationary coordinate axes.
+
+317
+00:28:46,894 --> 00:28:48,816
+这被称为 Clark transform。
+This is called the Clark transform.
+
+318
+00:28:49,102 --> 00:28:54,820
+但即使是这些转换后的电流，在电机旋转时仍包含不断变化的交流分量。
+But even these transformed currents still have alternating current components that keep changing while the motor rotates.
+
+319
+00:28:55,406 --> 00:28:57,540
+所以我们要再次转换坐标系。
+So we transform the coordinate frame one more time.
+
+320
+00:28:57,902 --> 00:29:04,004
+这一次，我们以转子磁体的方向作为参考，并让坐标轴本身随之旋转。
+This time, we take the direction of the rotor magnet as the reference and rotate the coordinate axes themselves along with it.
+
+321
+00:29:04,334 --> 00:29:06,308
+我们称之为 Park transform。
+We call this the Park transform.
+
+322
+00:29:06,670 --> 00:29:08,176
+这就是我们需要转子角度的地方。
+This is where we need the rotor angle.
+
+323
+00:29:08,654 --> 00:29:16,164
+这个角度可以通过传感器（如编码器或旋转变压器）直接测量，
+也可以通过电压和电流在无传感器的情况下估算出来。
+This angle can be measured directly with a sensor, such as an encoder or a resolver,
+or it can be estimated without a sensor using the voltage and current.
+
+324
+00:29:16,494 --> 00:29:19,632
+当我们切换到这种随转子旋转的坐标系时，会发生什么？
+What happens when we switch to a frame that rotates with the rotor like this?
+
+325
+00:29:19,950 --> 00:29:26,948
+原本像正弦波一样不断变化的三个三相电流，在正常运行条件下会显示为两个几乎恒定的值。
+The three phase currents, which used to keep changing like sine waves,
+show up as two nearly constant values under normal operating conditions.
+
+326
+00:29:27,374 --> 00:29:30,372
+这就是 d-axis 电流和 q-axis 电流。
+These are the d-axis current and the q-axis current.
+
+327
+00:29:30,702 --> 00:29:41,152
+首先，d 轴是与转子永磁体磁通方向对齐的轴，而 q 轴是领先 d 轴 90 电角度的轴。
+First, the d axis is the axis aligned with the flux direction of the rotor's permanent magnet,
+and the q axis is the axis 90 electrical degrees ahead of the d axis.
+
+328
+00:29:41,518 --> 00:29:50,788
+在表面贴装永磁电机中，当电流产生的磁场领先转子磁体 90 电角度时，
+在相同电流下能获得最大的转矩。
+In a surface-mounted permanent magnet motor, you get the most torque for the same current when the magnetic field the current produces
+is 90 electrical degrees ahead of the rotor magnet.
+
+329
+00:29:51,182 --> 00:29:54,692
+恰好在这个方向上的电流就是 q 轴电流。
+The current in exactly that direction is the q axis current.
+
+330
+00:29:55,022 --> 00:29:59,204
+因此，通过调节 q 轴电流，我们可以控制电机产生的转矩。
+So by adjusting the q-axis current, we can control the torque the motor produces.
+
+331
+00:29:59,598 --> 00:30:04,996
+另一方面，d 轴电流是沿着转子磁体磁通方向起作用的电流。
+The d axis current, on the other hand, is the current acting along the flux direction of the rotor magnet.
+
+332
+00:30:05,390 --> 00:30:17,284
+在磁体安装在转子表面的典型 PMSM 中，基础转矩控制区域的常用方法是将 d-axis 电流保持在
+零，并用 q-axis 电流来控制转矩。
+In a typical PMSM with the magnets mounted on the rotor surface, a common approach in the basic torque control region is to hold the
+d-axis current at zero and control torque with the q-axis current.
+
+333
+00:30:17,614 --> 00:30:21,380
+我们通过 Clark 和 Park 变换得到了 d-axis 和 q-axis 电流。
+We got the d axis and q axis currents from the Clark and Park transforms.
+
+334
+00:30:21,712 --> 00:30:27,632
+现在我们将这两个电流分别与各自的指令值进行比较，并使用 PI 控制器来减小误差。
+Now we compare each of the two currents with its own command value, and we use PI controllers to reduce the error.
+
+335
+00:30:27,950 --> 00:30:36,752
+控制器计算出的是 d-axis 和 q-axis 电压指令，但真实
+的逆变器并没有被称为 d-axis 或 q-axis 的输出端子。
+What the controllers calculate are the d-axis and q-axis voltage commands,
+but a real inverter doesn't have output terminals called d axis or q axis.
+
+336
+00:30:36,912 --> 00:30:40,324
+逆变器只有 A、B 和 C 三相。
+The inverter only has phases A, B, and C.
+
+337
+00:30:40,686 --> 00:30:46,340
+所以我们使用逆Park变换将计算出的电压指令转换回静止坐标系。
+So we use the inverse park transform to bring the calculated voltage commands back to the stationary frame.
+
+338
+00:30:46,672 --> 00:30:52,708
+然后我们将这个电压矢量输入到 SVPWM 中，来计算三相的 PWM 占空比。
+Then we feed this voltage vector into svpwm to calculate the PWM duty cycles for the three phases.
+
+339
+00:30:53,134 --> 00:30:58,212
+最后，我们将这些占空比应用到定时器上，六个开关通过门极驱动器进行动作。
+Finally, we apply those duty cycles to the timer and the six switches operate through the gate driver.
+
+340
+00:30:58,542 --> 00:31:01,392
+接着电机电流会发生变化，我们再次测量该电流。
+Then the motor current changes and we measure that current again.
+
+341
+00:31:01,646 --> 00:31:06,112
+随着这个过程不断重复，我们就实现了能够保持目标电流的闭环控制。
+As this process repeats, we get closed loop control that holds the current we want.
+
+342
+00:31:06,414 --> 00:31:11,952
+在许多实现中，这种电流控制计算每 PWM 周期都会重复一次。
+In many implementations, this current control calculation is repeated every PWM period.
+
+343
+00:31:12,174 --> 00:31:21,380
+到最后，我们目前涵盖的电流测量、坐标变换、PI 控
+制、SVPWM 和门极驱动器全部连接成一个控制环路。
+In the end, the current measurement, coordinate transforms, PI control,
+SVPWM, and gate driver we've covered so far all connect into one control loop.
+
+344
+00:31:22,286 --> 00:31:26,116
+但是将 d-axis 电流保持在零仅适用于表面安装磁体的电机。
+But holding the d-axis current at zero applies to surface mounted motors.
+
+345
+00:31:26,530 --> 00:31:30,992
+而 IPMSM 的磁体埋在转子内部，情况就有点不同。
+and IPMSM, with its magnets buried inside the rotor, is a little different.
+
+346
+00:31:31,310 --> 00:31:38,020
+在这种电机中，D-axis 和 Q 轴的电感不同，因此也可以产生磁阻转矩。
+In this kind of motor, the D-axis and Q axis inductances are different, so reluctance torque can also be produced.
+
+347
+00:31:38,254 --> 00:31:43,716
+所以有时我们会施加适当的负 d-axis 电流，以便在相同电流下获得更大的转矩。
+So sometimes we apply an appropriate negative d axis current to get more torque from the same current.
+
+348
+00:31:44,046 --> 00:31:46,112
+这被称为 MTPA 控制。
+This is called MTPA control.
+
+349
+00:31:46,542 --> 00:31:51,472
+Tesla Model 3 的后电机也是这种类型，其磁体埋在转子内部。
+The rear motor of the Tesla Model 3 is this type too, with its magnets buried inside the rotor.
+
+350
+00:31:51,758 --> 00:31:57,316
+还记得我们之前说过，即使逆变器达到电压极限，电机转速仍能进一步提高吗？
+And do you remember how we said earlier that the motor speed can be raised further even after the inverter reaches its voltage limit?
+
+351
+00:31:57,632 --> 00:32:01,188
+在这里，d-axis 电流也起着重要作用。
+Here, too, the d axis current plays an important role.
+
+352
+00:32:01,550 --> 00:32:06,032
+随着转速提高，转子的永磁体产生的反电动势会变大。
+As speed goes up, the rotor's permanent magnets produce a larger back EMF.
+
+353
+00:32:06,190 --> 00:32:10,832
+由于电池电压是固定的，逆变器能产生的电压被限制在……
+And since the battery voltage is fixed, the voltage the inverter can produce is limited to.
+
+354
+00:32:11,214 --> 00:32:17,952
+如果我们在这里施加负 d-axis 电流，它会作用在部分抵消转子永磁体磁通的方向上。
+If we apply a negative d axis current here, it acts in the direction that partly cancels the flux of the rotor's permanent magnet.
+
+355
+00:32:18,254 --> 00:32:22,512
+这样有效磁通就会变弱，因此我们可以降低高速运行所需的电压。
+Then the effective flux gets weaker, so we can reduce the voltage needed for high speed operation.
+
+356
+00:32:22,734 --> 00:32:24,292
+这就是我们所说的弱磁控制。
+This is what we call field weakening.
+
+357
+00:32:24,686 --> 00:32:30,852
+当然，还有电流限制和电机允许的机械转速，所以我们不能无限提高转速。
+Of course, there's a current limit and the motor's allowable mechanical speed, so we can't raise the speed indefinitely.
+
+358
+00:32:31,630 --> 00:32:34,084
+最后，让我们来看看动能回收。
+Lastly, let's look at regenerative braking.
+
+359
+00:32:34,478 --> 00:32:39,748
+当电动汽车加速时，功率从电池流经逆变器到电机。
+When an electric vehicle accelerates, power flows from the battery through the inverter to the motor.
+
+360
+00:32:40,110 --> 00:32:46,756
+但如果车辆在向前移动时，电机产生与旋转方向相反的转矩会发生什么？
+But what happens if, while the vehicle is moving forward, the motor produces torque opposite to its direction of rotation?
+
+361
+00:32:47,182 --> 00:32:52,452
+电机将作为发电机运行，将车辆的动能转换为电能。
+The motor operates as a generator, converting the vehicle's kinetic energy into electrical energy.
+
+362
+00:32:52,878 --> 00:32:58,432
+在这种情况下，FOC 可以调节 q-axis 电流，产生与旋转方向相反的转矩。
+In this case, FOC can adjust the Q-axis current to produce torque opposite to the direction of rotation.
+
+363
+00:32:58,702 --> 00:33:04,164
+然后，电机产生的功率通过同一逆变器的开关和 DC link 流向电池。
+Then the power generated in the motor flows toward the battery through the switches of the same inverter and the DC link.
+
+364
+00:33:04,432 --> 00:33:12,772
+当然，在真实的车辆中，动能回收有时会受到限制，
+这取决于电池能接受的充电电流以及 DC link 电压。
+Of course, in a real vehicle, regenerative braking is sometimes limited, taking
+into account both the charge current the battery can accept and the DC link voltage.
+
+365
+00:33:13,102 --> 00:33:17,444
+关键点在于，动能回收不需要额外的三相逆变器。
+The key point is that regenerative braking doesn't need a separate three phase inverter.
+
+366
+00:33:17,646 --> 00:33:22,116
+我们到目前为止看到的这六个开关，同时控制着双向的功率流动。
+The very same six switches we've looked at so far control the power flow in both directions.
+
+367
+00:33:24,078 --> 00:33:29,508
+现在让我们打开特斯拉逆变器替换板的真实原理图，总结一下我们今天讲的内容。
+Now let's open the real schematic of a replacement board for the Tesla inverter and sum up what we covered today.
+
+368
+00:33:29,934 --> 00:33:36,592
+这六个开关位置构成了三个半桥，这就是八种状态和六个有功电压矢量的来源。
+These six switch positions make up three half bridges, and that's where the eight states and the six active voltage vectors came from.
+
+369
+00:33:36,974 --> 00:33:40,752
+PWM 和 SVPWM 决定了施加这些矢量的持续时间。
+PWM and SVPWM decide how long to apply those vectors.
+
+370
+00:33:40,878 --> 00:33:49,988
+我们看到，在相同的 DC 电压下，SVPWM 产生的基波电压比正弦PWM高出约 15.5%。
+And we saw that, with the same DC voltage, SVPWM can produce a fundamental voltage about 15.5% higher than sine PWM.
+
+371
+00:33:50,222 --> 00:33:52,708
+这些芯片就是隔离门极驱动器。
+These chips are the isolated gate drivers.
+
+372
+00:33:52,942 --> 00:34:00,752
+我们需要它们是因为上层 MOSFET 的源电压随输出节点变化，而且高压电路必须与控制电路隔离。
+We need them because the source voltage of the upper MOSFET moves with the output node,
+and the high voltage circuit has to be isolated from the control circuit.
+
+373
+00:34:00,992 --> 00:34:03,012
+死区时间也可以在这些驱动器中设置。
+Dead time can be set in this driver too.
+
+374
+00:34:03,310 --> 00:34:07,552
+我们需要它是因为半桥的两个开关不能同时开启。
+We need it because the two switches of a half bridge must not be on at the same time.
+
+375
+00:34:07,886 --> 00:34:12,484
+这个变压器负责提供隔离门极电源，而这条路径就是 DSAT保护。
+This transformer makes the isolated gate supply, and this path is the DSAT protection.
+
+376
+00:34:12,782 --> 00:34:19,552
+它的存在是因为短路承受时间非常短，在微秒级别，而这两个部件就是电流传感器。
+It's there because the short circuit with stand time is brief, on the
+order of microseconds, and these two parts are the current sensors.
+
+377
+00:34:19,822 --> 00:34:26,148
+由于三相电流之和为零，两个传感器就足够了，FOC 利用这些测量值来闭合控制环路。
+Since the three-phase currents add up to zero, two are enough, and FOC uses these measurements to close the control loop.
+
+378
+00:34:26,574 --> 00:34:31,620
+最后，三相逆变器不仅仅是一个将 DC 转换为 AC 的装置。
+In the end, a three-phase inverter is not simply a device that converts DC to AC.
+
+379
+00:34:31,853 --> 00:34:38,992
+它是一个将功率半导体、门极驱动电路、电流传感电路和控制算法整合在一起的系统。
+It's a system that combines power semiconductors, gate drive circuits, current sensing circuits, and control algorithms into one.
+
+380
+00:34:39,310 --> 00:34:43,232
+让我们再来看看我在视频开头展示的 Tesla Model 3 逆变器。
+And let's take one more look at the Tesla Model 3 inverter I showed you at the start of the video.
+
+381
+00:34:43,502 --> 00:34:51,588
+在教科书中，这个电路是用六个开关画出来的，但
+实际产品内部拥有多达 48 个碳化硅半导体芯片。
+In textbooks, this circuit is drawn with six switches, but the real
+product has as many as 48 silicon carbide semiconductor chips inside.
+
+382
+00:34:51,949 --> 00:34:56,272
+那为什么在电路只有一个开关的地方，却并联了多个芯片？
+So why were several chips connected in parallel where the circuit has just a single switch?
+
+383
+00:34:56,654 --> 00:35:00,592
+门极驱动器应该如何设计，才能同时开启和关闭这么多芯片？
+How should the gate driver be designed to turn this many chips on and off at the same time?
+
+384
+00:35:01,006 --> 00:35:08,932
+而我们今天看到的 DC link 电容、隔离电源、电流传感器和保护电路，
+在真实的逆变器内部是如何排列的？
+And how are the DC link capacitor, the isolated power supply, the current sensors,
+and the protection circuits we looked at today actually arranged inside a real inverter?
+
+385
+00:35:09,262 --> 00:35:11,472
+我们将在特斯拉拆解视频中涵盖这些内容。
+We cover this in the Tesla teardown video.
+
+386
+00:35:11,694 --> 00:35:16,740
+我们将根据实际的拆解材料，逐一分析电路和元件布局。
+Based on actual teardown material, we analyze the circuit and the component layout piece by piece.
+
+387
+00:35:17,070 --> 00:35:20,260
+在那个视频中，我们将读取写入门极驱动器的设置。
+In that video, we read the settings written into the gate driver.
+
+388
+00:35:20,558 --> 00:35:27,364
+我们还会寻找一个即使在控制侧没有电源、只要门极侧仍有电源就能开启门极的引脚。
+We also look for a pin that can turn on the gate even without the control side supply,
+as long as the gate side supply is still present.
+
+389
+00:35:28,078 --> 00:35:34,500
+当然，真实的特斯拉逆变器比我们今天看到的电路要复杂得多，但底层的核心思想是相同的。
+Of course, a real Tesla inverter is a lot more complicated than the
+circuit we looked at today, but the core ideas underneath are the same.
+
+390
+00:35:34,830 --> 00:35:40,292
+看完这个视频后，你可能会想，我明白了它的工作原理，但这些东西到底怎么设计？
+After a video like this, you might be thinking, I get how it works, but how do you actually design this stuff?
+
+391
+00:35:40,782 --> 00:35:42,032
+所以我准备了一个课程。
+So I put together a course.
+
+392
+00:35:42,286 --> 00:35:47,632
+你自己设计一块 36 伏、350 瓦的三相逆变器电路板。
+You design a 36 volt, 350 watt, three-phase inverter board yourself.
+
+393
+00:35:48,046 --> 00:35:49,312
+首先我们要掌握理论。
+First we get the theory down.
+
+394
+00:35:49,486 --> 00:35:53,188
+比如你今天看到的死区时间、PWM 和电流测量。
+Things you saw today, like dead time, PWM, and current measurement.
+
+395
+00:35:53,486 --> 00:36:01,188
+然后你选择零件并设计 4 层 PCB，自己编写 STM32 固件，最后用它来驱动真实的电机。
+Then you choose the parts and design a 4-layer PCB, and you write the STM32 firmware yourself, then run a real motor with it.
+
+396
+00:36:01,550 --> 00:36:04,484
+这里有参加课程的人给出的评价，你可以去看看。
+There are reviews from people who took the course, so check those out.
+
+397
+00:36:04,832 --> 00:36:08,192
+目前，课程的内容涵盖到 BLDC 电机控制为止。
+Right now, the course goes as far as BLDC motor control.
+
+398
+00:36:08,752 --> 00:36:10,192
+FOC 目前还没包含在里面。
+FOC isn't in there yet.
+
+399
+00:36:10,512 --> 00:36:11,472
+那是计划在后期加入的。
+That's planned for later.
+
+400
+00:36:11,822 --> 00:36:13,792
+项目课程的进度表就在页面上。
+The schedule for the project lessons is on the page.
+
+401
+00:36:14,032 --> 00:36:15,396
+链接就在置顶评论里。
+The links in the pinned comment.
+
+402
+00:36:16,814 --> 00:36:19,312
+如果这个视频对你有帮助，请点赞并订阅。
+If this video was helpful, please like and subscribe.
+
+403
+00:36:19,694 --> 00:36:20,672
+我们下个视频见。
+See you in the next video.
+

@@ -7,6 +7,7 @@
 | [How "Independent" AI Safety Groups Are Pumping Anthropic's IPO](medias/ZZSR3/) | Internet of Bugs | 2026-12-02 |
 | [GPT-7 Bel New Results: Breakthrough Methodology Revealed + Big AI Warning](medias/XN9W6/) | AI That Works | 2026-12-02 |
 | [NVIDIA NCP-AAI Practice Exam 10: 65 Agentic AI Professional Questions Explained](medias/SN5F2/) | Core Concept Learning | 2026-12-02 |
+| [How Does a 3-Phase Inverter Work? (Part 1) \| FOC, SiC MOSFET, PWM, Gate Driver, Motor Control](medias/QEQ6K/) | Inside Embedded \| Polezero | 2026-12-02 |
 | [What is Agile in UX Design? \| Agile Process & Common UX Terminologies Explained](medias/PTJQ5/) | Institute of Emerging Careers | 2026-12-02 |
 | [Every CPU Nanometer Size Explained in 23 Minutes](medias/MEQMT/) | Bit by Bit Explained | 2026-12-02 |
 | [Basics of Analog-to-Digital Converters - Maurits Ortmanns \| Circuit Insights - ISSCC 2023 (5)](medias/MD5ZB/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-02 |
