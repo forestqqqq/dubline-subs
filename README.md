@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [ARTEX AI Explained: Why the FBI Is Warning Everyone](medias/JHA47/) | Professor Zero | 2026-12-01 |
 | [The Consequences Of Debian's AI Resolution](medias/HF83K/) | Brodie Robertson | 2026-12-01 |
 | [OpenAI Declares War On Self-Improving AI](medias/FJGY3/) | Tech Unfiltered | 2026-12-01 |
 | [Canadian Engineers Replaced Copper Transistors With Laser Light — Silicon Valley Is Shocked](medias/FBBQN/) | Knightley Talk | 2026-12-01 |
