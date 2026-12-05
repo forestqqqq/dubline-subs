@@ -7,6 +7,7 @@
 | [Web Accessibility Explained: Build Apps Everyone Can Use \| Frontend System Design EP 15](medias/TG5DR/) | Frontend School | 2026-12-04 |
 | [The ENTIRE History of AI: The 8 Researchers Who Built Modern AI (And Why They Left)](medias/N874Z/) | Atlas Uncovered | 2026-12-04 |
 | [Serial Interfaces Every Embedded Engineer Should Know \| RS-232, RS-422 & RS-485 Explained](medias/MERND/) | Inside Embedded \| Polezero | 2026-12-04 |
+| [How Google engineers build AI agents in production (complete roadmap)](medias/1B3V3/) | Google Cloud Tech | 2026-12-04 |
 | [Horrors Found in Apps Built by AI](medias/11CBS/) | ForeverVirtual | 2026-12-04 |
 | [HBM Under Threat? Are Microsoft, Intel & Marvell Changing the AI Memory Game](medias/067MZ/) | Market Signal | 2026-12-04 |
 | [How "Independent" AI Safety Groups Are Pumping Anthropic's IPO](medias/ZZSR3/) | Internet of Bugs | 2026-12-02 |

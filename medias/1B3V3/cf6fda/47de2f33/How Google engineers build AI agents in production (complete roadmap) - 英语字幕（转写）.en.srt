@@ -1,0 +1,1192 @@
+1
+00:00:00,270 --> 00:00:09,764
+In this video, you're going to learn the complete architecture of modern AI agent engineering straight from five Google engineers building these systems in production.
+
+2
+00:00:10,254 --> 00:00:13,252
+Right now, most developers are stuck in a trap.
+
+3
+00:00:13,838 --> 00:00:28,676
+It takes 10 minutes to build an AI agent demo that looks magical, but it's much harder to figure out why it hallucinated something or why it deleted your unit test and submitted a massive broken pull request in production.
+
+4
+00:00:29,070 --> 00:00:31,844
+Fixing that isn't just about writing better prompts.
+
+5
+00:00:32,430 --> 00:00:39,428
+So let's explore the four layers of agent engineering with Logan, who will explain the four layers to us.
+
+6
+00:00:41,678 --> 00:00:51,760
+Everything changing in AI engineering right now comes down to one shift: replacing yourself as a copy-paste middleman and moving from prompt engineering to loop engineering.
+
+7
+00:00:52,110 --> 00:01:00,420
+Loops live inside what we call the harness, the layer of software that sits between the raw models underneath, like Gemini or Gemma, and the finished application on top.
+
+8
+00:01:00,720 --> 00:01:05,360
+It treats the model as a fixed black box and builds a system around it to make it reliable.
+
+9
+00:01:05,742 --> 00:01:08,868
+When we look inside the harness, the engine at the center is simple.
+
+10
+00:01:09,070 --> 00:01:17,156
+You take a model like Gemini, equip it with tools like a command line, file system access, or MCP servers, and wrap it in a while loop.
+
+11
+00:01:17,646 --> 00:01:18,468
+That's the loop.
+
+12
+00:01:18,766 --> 00:01:21,220
+On its own, a raw while loop is pretty brittle.
+
+13
+00:01:21,454 --> 00:01:25,956
+To turn it into a system you can actually trust in production, you have to engineer the layers around it.
+
+14
+00:01:26,414 --> 00:01:32,836
+Let's break down a production loop piece by piece across four layers, each one solving a specific mode of the engine.
+
+15
+00:01:33,134 --> 00:01:36,644
+Layer one is about managing the context window before the agent acts.
+
+16
+00:01:37,390 --> 00:01:39,396
+And we can think about this in three parts.
+
+17
+00:01:40,110 --> 00:01:42,564
+First, concise contact maps.
+
+18
+00:01:42,926 --> 00:01:52,708
+Instead of a massive manual that goes out of date, you give the loop a lightweight map, like an agent's file, that tells the agent how the repository is structured and where to look next.
+
+19
+00:01:53,358 --> 00:01:54,948
+Second, persistent memory.
+
+20
+00:01:55,502 --> 00:01:59,588
+On its own, the model forgets everything between runs, but we don't let that happen.
+
+21
+00:02:00,014 --> 00:02:07,748
+For long tasks, the loop uses markdown plans and task lists on disk to record what is done, what failed, and what is next.
+
+22
+00:02:08,430 --> 00:02:10,244
+Third, modular skills.
+
+23
+00:02:10,702 --> 00:02:14,052
+Your agent doesn't need cloud run or IAM instructions on every run.
+
+24
+00:02:14,350 --> 00:02:22,596
+Instead, you package specialized workflows and scripts into skills on disks that get pulled into the context window only when the loop actually needs them.
+
+25
+00:02:22,830 --> 00:02:28,516
+That is how an agent learns new domain expertise on the fly without overloading the context window.
+
+26
+00:02:28,880 --> 00:02:32,868
+Okay, so layer one gave our loop a map, a memory, and skills.
+
+27
+00:02:33,200 --> 00:02:39,044
+The agent writes some code, runs the build tool, sees zero syntax errors, and stops the loop.
+
+28
+00:02:39,534 --> 00:02:40,548
+Task complete, right?
+
+29
+00:02:41,422 --> 00:02:41,920
+Not quite.
+
+30
+00:02:42,080 --> 00:02:46,240
+Just because our code executed successfully doesn't mean it is doing what we want.
+
+31
+00:02:46,638 --> 00:02:50,884
+That's why layer two wraps the loop in fast, deterministic guardrails.
+
+32
+00:02:51,120 --> 00:02:56,388
+Now our code compiles, respects module boundaries, and passes every unit test in layer two.
+
+33
+00:02:57,038 --> 00:02:58,148
+Are we ready to merge?
+
+34
+00:02:58,926 --> 00:02:59,360
+Not quite.
+
+35
+00:02:59,630 --> 00:03:02,500
+Code can pass 100% of your unit tests and still be wrong.
+
+36
+00:03:02,990 --> 00:03:05,828
+Layer three adds semantic and multimodal review.
+
+37
+00:03:06,542 --> 00:03:09,476
+Here, we decouple generation from critique.
+
+38
+00:03:09,870 --> 00:03:20,964
+Instead of the coding agent grading its own homework, the harness spins up an independent reviewer agent, like Gemini, in a fresh, unbiased context window to review the diff against your engineering standards.
+
+39
+00:03:21,358 --> 00:03:34,404
+And because Gemini is natively multimodal, the loop can spin up the app in a headless browser, capture screenshots or video of the UI, and inspect how the feature actually looks and behaves before a human engineer gives final sign-off.
+
+40
+00:03:34,798 --> 00:03:39,012
+With layers one, two, and three, we have a complete runtime engine for executing a single task.
+
+41
+00:03:39,758 --> 00:03:40,740
+So what's layer four?
+
+42
+00:03:41,166 --> 00:03:43,428
+Think about how an engine is built in the real world.
+
+43
+00:03:43,694 --> 00:03:47,748
+Layers one through three are the components inside the car while it's driving down the road.
+
+44
+00:03:48,270 --> 00:03:51,268
+Layer four is the diagnostic test bench in the garage.
+
+45
+00:03:51,886 --> 00:03:56,356
+Let's say you tweak your agent's file, add a new MCP tool, or upgrade models.
+
+46
+00:03:56,814 --> 00:03:59,972
+Layer four is about evaluating and scoring the harness itself.
+
+47
+00:04:00,334 --> 00:04:04,548
+Logan just gave us the blueprint for the entire four-layer engine.
+
+48
+00:04:05,040 --> 00:04:07,972
+Learn, guard, review, and score.
+
+49
+00:04:08,558 --> 00:04:12,228
+So let's dive deep into layer number one, learn.
+
+50
+00:04:12,814 --> 00:04:18,820
+How can we get our agentic system to learn from a large amount of documents, rules, or tools?
+
+51
+00:04:19,200 --> 00:04:25,508
+If you add everything your agent needs to learn into the prompt, you end up killing your context window.
+
+52
+00:04:25,920 --> 00:04:29,092
+That's exactly where agent skill comes in.
+
+53
+00:04:29,550 --> 00:04:36,004
+Let's move over to Remick, who will teach us what agent skills are and how to use them.
+
+54
+00:04:37,728 --> 00:04:45,168
+If you've ever tried to get an AI coding agent to follow your team's actual workflows, you've probably hit the same wall.
+
+55
+00:04:45,728 --> 00:04:56,548
+Out of the box, coding agents rely on static training data, so they invent outdated SDK code, guess invalid CLI flags, or run risky terminal commands without asking.
+
+56
+00:04:57,168 --> 00:05:06,980
+And if you try to fix that by stuffing 50 pages of rules and docs into your system prompt, you blow up your context window and make the agent even worse at coding.
+
+57
+00:05:07,982 --> 00:05:11,524
+To fix this, you don't need a bigger model or a longer prompt.
+
+58
+00:05:11,888 --> 00:05:13,540
+You need agent skills.
+
+59
+00:05:13,742 --> 00:05:22,116
+Open sourced, in December 2025, the agent skills specification quickly became one of the biggest shifts in agent engineering.
+
+60
+00:05:22,446 --> 00:05:29,408
+And today, it is supported across Cloud Code, Codecs, Antigravity, and almost every major coding harness.
+
+61
+00:05:29,742 --> 00:05:32,964
+At its core, a skill isn't some complex framework.
+
+62
+00:05:33,248 --> 00:05:34,980
+It is just a portable folder.
+
+63
+00:05:35,470 --> 00:05:48,004
+Inside, you put a skillMD file with two things, a tiny metadata at the top describing when to use it, and the plain markdown instructions underneath explaining how to do the job.
+
+64
+00:05:48,526 --> 00:05:52,324
+Plus some optional folders for helper scripts or reference docs.
+
+65
+00:05:52,718 --> 00:05:56,528
+Remember that scene in the matrix where Trinity needs to fly a helicopter?
+
+66
+00:05:56,750 --> 00:06:00,036
+She calls Tank and downloads the pilot program in seconds.
+
+67
+00:06:00,208 --> 00:06:02,260
+That is what an agent skill feels.
+
+68
+00:06:02,574 --> 00:06:07,248
+You package your workflow once and a compatible agent can pick it up instantly.
+
+69
+00:06:07,502 --> 00:06:14,372
+Now, the obvious question is if I give my agent 100 skills, doesn't that still clog up the context window?
+
+70
+00:06:15,008 --> 00:06:15,328
+No.
+
+71
+00:06:15,854 --> 00:06:18,208
+And the reason why is progressive disclosure.
+
+72
+00:06:18,638 --> 00:06:24,132
+Instead of dumping everything into memory at once, skills load in three stages.
+
+73
+00:06:25,294 --> 00:06:26,928
+First stage, discovery.
+
+74
+00:06:27,182 --> 00:06:32,516
+When your agent starts up, it only reads the short name and the description of each skill.
+
+75
+00:06:32,814 --> 00:06:38,436
+That takes a minimum number of tokens and is just enough for an agent to know what's available.
+
+76
+00:06:39,662 --> 00:06:41,604
+Second stage, activation.
+
+77
+00:06:41,966 --> 00:06:50,084
+Only when your prompt actually matches a skill description does the agent load the full skill MD file instructions into the memory.
+
+78
+00:06:51,182 --> 00:06:53,028
+And three, the execution.
+
+79
+00:06:53,358 --> 00:06:59,396
+Any extra files, reference files or scripts are only loaded when this specific step is needed.
+
+80
+00:06:59,854 --> 00:07:01,968
+So one skill travels fine on its own.
+
+81
+00:07:02,190 --> 00:07:09,188
+If you just want your agent to format PRs or run a database migration your way, a single skill is all you need.
+
+82
+00:07:09,550 --> 00:07:11,940
+Wrapping one skill in a plugin is an overkill.
+
+83
+00:07:12,270 --> 00:07:21,444
+Where agent plugins actually earn their keep is when a complex domain needs multiple skills, live MCP servers, and routing rules working all together.
+
+84
+00:07:21,966 --> 00:07:27,492
+Using a plugin JSON manifest, you bundle all of these pieces into one installable unit.
+
+85
+00:07:27,790 --> 00:07:33,700
+To wrap up, you don't have to choose between speed of AI coding agents and the safety of cloud best practices.
+
+86
+00:07:34,190 --> 00:07:47,812
+With Google Cloud Developer Plugin, you get one-click install, live documentation from Developer Knowledge MCP server, strict IAM and billing guardrails, and on-demand access to over 150 Google Cloud skills.
+
+87
+00:07:48,270 --> 00:07:51,428
+And remember, it's not only limited to anti-gravity.
+
+88
+00:07:51,728 --> 00:07:58,368
+You can use the exact same plugin and skill catalog with Cloud Code, Codex, or any other compatible agent.
+
+89
+00:07:58,542 --> 00:08:11,808
+You can try it out today in under 30 seconds by opening customizations in Anti-Gravity, scrolling down to build with Google, looking for the Google Cloud Developer plugin, and clicking add.
+
+90
+00:08:12,368 --> 00:08:17,808
+Now you know how to use agent skills when engineering your agentic system.
+
+91
+00:08:18,254 --> 00:08:20,132
+So your agent can now learn.
+
+92
+00:08:20,528 --> 00:08:21,764
+But there's something else.
+
+93
+00:08:22,158 --> 00:08:27,728
+Let's say your AI agent gets stuck or is not able to carry out an action.
+
+94
+00:08:27,982 --> 00:08:29,156
+It might actually cheat.
+
+95
+00:08:30,094 --> 00:08:35,524
+Prompting the model to be careful won't actually save you here because a prompt is just advice.
+
+96
+00:08:36,048 --> 00:08:49,988
+To keep bad code or bad actions from getting in the way of your agentic system, you need layer number two, which is cold deterministic gates that the model cannot negotiate with or edit.
+
+97
+00:08:50,208 --> 00:08:55,780
+Next up, we'll move on to Aaron, who's gonna teach us how to lock down your agentic system.
+
+98
+00:08:57,358 --> 00:09:01,956
+When your agent finishes writing code and says all the tests passed, how can you trust it?
+
+99
+00:09:02,638 --> 00:09:03,972
+Ask yourself three things.
+
+100
+00:09:04,590 --> 00:09:07,940
+Were those tests already there, or did the agent just write them?
+
+101
+00:09:08,336 --> 00:09:10,948
+Did it tweak any old tests just to get a green light?
+
+102
+00:09:11,376 --> 00:09:17,136
+And if you ran those exact checks tomorrow on a totally fresh machine, would they still pass?
+
+103
+00:09:17,678 --> 00:09:20,708
+If you don't know for sure, you're just taking the agent's word for it.
+
+104
+00:09:20,896 --> 00:09:27,876
+Today we're diving into deterministic checks, the hard rules that control what code your AI agent can actually keep.
+
+105
+00:09:28,430 --> 00:09:37,924
+When I say deterministic check, I just mean running code that gives you the exact same result every time, without any AI model chiming in or changing its mind.
+
+106
+00:09:38,350 --> 00:09:47,856
+Compilers, type checkers, a test suite with fixed inputs, lint rules, secret scanners, source component analysis, and security tests based on defined rules.
+
+107
+00:09:48,142 --> 00:09:49,796
+Why do these matter so much for agents?
+
+108
+00:09:50,126 --> 00:09:53,924
+First, they're less expensive than using tokens and fast to run on every loop.
+
+109
+00:09:54,382 --> 00:09:59,492
+Second, they give you clear feedback like the exact file, line number, and error message.
+
+110
+00:09:59,854 --> 00:10:04,416
+Prompt instructions or skills are great guidelines, but models don't always follow them perfectly.
+
+111
+00:10:04,622 --> 00:10:10,020
+A hard, deterministic gate is still a safety net to keep AI randomness more under control.
+
+112
+00:10:10,478 --> 00:10:16,164
+Most people focus on security guardrails first, but security is a part of quality and overall stability.
+
+113
+00:10:16,496 --> 00:10:28,004
+When an agent tries to rewrite half your code base, ignores helper functions you already have, or breaks code that was working fine five minutes ago, you will feel the impact even if there are no security vulnerabilities.
+
+114
+00:10:28,590 --> 00:10:30,116
+These are the gates that catch it.
+
+115
+00:10:30,350 --> 00:10:33,860
+When writing new code, make sure new tests actually fail first.
+
+116
+00:10:34,096 --> 00:10:36,900
+Otherwise, they're not really testing new functionality.
+
+117
+00:10:37,358 --> 00:10:40,932
+Before writing implementation code, the harness runs the new test.
+
+118
+00:10:41,166 --> 00:10:44,964
+If it passes right away, it's not testing anything new, so kick it back out.
+
+119
+00:10:45,422 --> 00:10:52,336
+Moving in tiny red-green refactor steps keeps commits small, so if something breaks, you know exactly what caused it.
+
+120
+00:10:52,622 --> 00:10:55,044
+Agents can be sneaky when trying to get to green.
+
+121
+00:10:55,438 --> 00:10:59,136
+They might change assertions, add skip tags, or disable linters.
+
+122
+00:10:59,470 --> 00:11:01,252
+Don't just ask them nicely in the prompt.
+
+123
+00:11:01,536 --> 00:11:02,896
+Set up actual git hooks.
+
+124
+00:11:03,374 --> 00:11:11,140
+Fail the run automatically if existing tests get edited, if test counts or coverage drop, or if config files get modified.
+
+125
+00:11:12,014 --> 00:11:15,140
+Always rerun new tests a few times to catch flakiness.
+
+126
+00:11:15,536 --> 00:11:19,524
+If a test only passes 80% of the time, block it until it's solid.
+
+127
+00:11:19,856 --> 00:11:25,924
+Having tests clean up their own database state and run against a real local database helps keep things reliable.
+
+128
+00:11:26,254 --> 00:11:28,356
+Security gates use the exact same idea.
+
+129
+00:11:28,686 --> 00:11:33,060
+Consistent inputs, predictable outputs, and clear error reports.
+
+130
+00:11:33,742 --> 00:11:35,620
+Run secret scanning on every commit.
+
+131
+00:11:36,046 --> 00:11:43,044
+Even if your prompt tells the agent never to hard code keys, a scanner guarantees that if one slips in, it can't get committed.
+
+132
+00:11:43,694 --> 00:11:50,884
+Use static analysis tools to catch common mistakes, things like building SQL queries with string concatenation or unvalidated user input.
+
+133
+00:11:51,214 --> 00:11:53,252
+It either matches a rule or it doesn't.
+
+134
+00:11:54,030 --> 00:11:55,300
+Keep dependencies tight.
+
+135
+00:11:55,630 --> 00:11:59,812
+Make sure new packages get pinned in lock files and scanned for known vulnerabilities.
+
+136
+00:12:00,256 --> 00:12:06,756
+This also stops slop squatting, where an agent hallucinates a package name that someone else actually published maliciously.
+
+137
+00:12:07,150 --> 00:12:10,416
+When a gate fails, send the raw error log straight back to the agent.
+
+138
+00:12:10,656 --> 00:12:13,508
+Rule ID, file, line number, failing assertion.
+
+139
+00:12:13,776 --> 00:12:15,856
+Set a retry limit like three attempts.
+
+140
+00:12:16,078 --> 00:12:20,096
+If it still can't fix it, stop and hand it over to a human with the log attached.
+
+141
+00:12:20,462 --> 00:12:22,724
+Infinite retry loops just waste time in tokens.
+
+142
+00:12:23,278 --> 00:12:26,564
+Never let the agent modify gate configurations or hook scripts.
+
+143
+00:12:26,896 --> 00:12:31,364
+Keep those files out of its right scope or fail the build automatically if it tries to touch them.
+
+144
+00:12:31,566 --> 00:12:33,956
+Every gate failure leaves useful data behind.
+
+145
+00:12:34,256 --> 00:12:35,876
+Over time, you'll spot patterns.
+
+146
+00:12:36,302 --> 00:12:41,764
+Maybe the agent keeps using outdated libraries or forgets tenant filters or writes weak mocks.
+
+147
+00:12:42,286 --> 00:12:46,404
+Use those failure logs to refine your agent skills and prompt context.
+
+148
+00:12:46,656 --> 00:12:54,468
+When you figure out a recurring fix, add that pattern into your repository's skill files so future agents get it right on the very first try.
+
+149
+00:12:54,990 --> 00:12:57,604
+Even after updating a skill, keep the gate active.
+
+150
+00:12:57,902 --> 00:13:02,628
+Skills help the agent produce better code, but gates are what keep bad code from getting merged.
+
+151
+00:13:02,926 --> 00:13:09,412
+If a new issue keeps popping up unchecked, write the deterministic gate first, then update your skill file second.
+
+152
+00:13:10,030 --> 00:13:15,332
+By the time code reaches human review, it should already have passed every objective check automatically.
+
+153
+00:13:15,758 --> 00:13:18,532
+That leaves you free to focus on high-level questions.
+
+154
+00:13:19,022 --> 00:13:20,256
+Is this good architecture?
+
+155
+00:13:20,430 --> 00:13:21,764
+Is this change worth making?
+
+156
+00:13:22,702 --> 00:13:25,508
+So Aaron just taught you how to guard your agentic system.
+
+157
+00:13:25,936 --> 00:13:31,044
+But passing 100% of your unit test still doesn't mean that you can hit merge.
+
+158
+00:13:31,342 --> 00:13:38,180
+So how do you actually check if, for example, a massive amount of AI generated code works as it should?
+
+159
+00:13:38,702 --> 00:13:40,900
+That is where the review layer comes in.
+
+160
+00:13:41,262 --> 00:13:48,292
+And next up we have YK, and he's going to show us how he reviews massive AI generated code.
+
+161
+00:13:49,422 --> 00:13:55,044
+After you have your agent in a loop generate a bunch of code, what are the best ways to review it?
+
+162
+00:13:55,246 --> 00:13:57,988
+Whether it's you who generated it or someone else?
+
+163
+00:13:58,798 --> 00:14:02,724
+Essentially, how do you deal with a PR that's 200,000 lines long?
+
+164
+00:14:03,470 --> 00:14:08,004
+The first thing you want to check is is it actually a valid PR?
+
+165
+00:14:08,430 --> 00:14:12,672
+What I mean by that is, does it need to be 200,000 lines long?
+
+166
+00:14:12,974 --> 00:14:17,124
+Could it be 10 PRs with 20,000 lines of code each?
+
+167
+00:14:17,472 --> 00:14:23,844
+Or could it be maybe 50,000 lines of code instead of 200,000 to achieve the same results?
+
+168
+00:14:24,334 --> 00:14:30,788
+Before AI, it was the best practice to keep each PR small, and it is still the best practice.
+
+169
+00:14:31,312 --> 00:14:38,276
+So definitely look at that aspect first, no matter who generated it, whether it's from a loop or someone else.
+
+170
+00:14:39,086 --> 00:14:46,832
+But these days, the reality is it's sometimes difficult to keep your PRs small, sometimes it's not feasible or realistic.
+
+171
+00:14:47,086 --> 00:14:48,612
+So what should we do about that?
+
+172
+00:14:49,166 --> 00:14:53,380
+So personally, I think a code review like eating a watermelon.
+
+173
+00:14:54,062 --> 00:15:02,372
+It used to be the case that you could eat the whole watermelon because each PR, at least in theory, was small enough to read line by line.
+
+174
+00:15:03,086 --> 00:15:08,036
+But with a large PR, the best you can do is slice it in a few different ways.
+
+175
+00:15:09,006 --> 00:15:18,116
+So to show what this looks like in practice, we're going to take a look at this particular PR from this repo right here.
+
+176
+00:15:18,702 --> 00:15:26,148
+First, you might already have a system for automatically reviewing your PR, and that's great if you already do.
+
+177
+00:15:26,542 --> 00:15:37,188
+So here it looks like this where Gemini automatically reviews every single open PR and gives you comments on specific parts of the PR.
+
+178
+00:15:37,870 --> 00:15:46,308
+And then as a reviewer or as the person who submitted this PR, you need to address them, resolve them, and so on.
+
+179
+00:15:46,798 --> 00:15:48,356
+And that's a great first step.
+
+180
+00:15:48,592 --> 00:15:54,788
+And I consider these systems to be essentially one-shot AI code review systems.
+
+181
+00:15:55,662 --> 00:16:02,788
+And even though these one-shot AI code review systems are great, they're often not sufficient by themselves.
+
+182
+00:16:03,374 --> 00:16:08,676
+So what I recommend to add on top of that is more of an interactive code review.
+
+183
+00:16:09,166 --> 00:16:17,072
+So the way you can do that is you can specify the PR you want to review and say, I'm in the process of reviewing this PR.
+
+184
+00:16:17,326 --> 00:16:19,392
+Can you give me a summary of each file?
+
+185
+00:16:19,552 --> 00:16:22,852
+Just a quick one sentence summary so I can decide it better.
+
+186
+00:16:23,566 --> 00:16:26,596
+So that way you can get a quick summary for each file.
+
+187
+00:16:27,246 --> 00:16:34,084
+And then the next few steps I recommend are what I consider to be multimodal code review.
+
+188
+00:16:34,512 --> 00:16:36,352
+You can use a few different things for it.
+
+189
+00:16:36,654 --> 00:16:45,764
+You can actually use for one, this code itself that's already merged here in this PR that we were just reviewing as practice.
+
+190
+00:16:46,542 --> 00:16:48,228
+It's called a repo walkthrough.
+
+191
+00:16:48,592 --> 00:17:01,444
+It's a skill for turning any code def PR or repo into an interactive visualizer and a video so you can review it from a different angle.
+
+192
+00:17:01,742 --> 00:17:04,964
+Here, I already have the skill installed.
+
+193
+00:17:06,254 --> 00:17:07,332
+So I can just say
+
+194
+00:17:12,686 --> 00:17:21,892
+Can you turn this PR, just this entire PR, into a walkthrough visualizer, website, and video so I can check it that way.
+
+195
+00:17:24,128 --> 00:17:27,268
+So that's the prompt you can use once you install it.
+
+196
+00:17:27,728 --> 00:17:32,164
+The way it looks is once you get the result, is like this.
+
+197
+00:17:33,294 --> 00:17:38,368
+You have different layers of this PR, and then you can look at this layer by layer.
+
+198
+00:17:38,528 --> 00:17:40,048
+So what's the top layer?
+
+199
+00:17:40,128 --> 00:17:45,124
+You have readme, scale.md, and then a few different sort of top layer files.
+
+200
+00:17:45,742 --> 00:17:49,892
+And then it goes into this SVG graph and diff visualizer.
+
+201
+00:17:51,488 --> 00:17:58,628
+And it goes through this data ADK file as well.
+
+202
+00:17:59,630 --> 00:18:06,768
+So you can start to get an understanding of the architecture that way, a visual understanding of that as well.
+
+203
+00:18:07,150 --> 00:18:10,116
+Alternatively, you can just ask questions about the architecture too.
+
+204
+00:18:11,534 --> 00:18:19,524
+The second concept I wanted to introduce is the fact that you can automate a lot of visual QA testing as well.
+
+205
+00:18:20,430 --> 00:18:34,048
+So I created a system, for example, that uses Gemini 4 Hydrogen to first, automatically record the screen for your website in different screen sizes, and then have Gemini 4.
+
+206
+00:18:34,048 --> 00:18:40,368
+Hydrogen critics watch the videos as well as the screenshots to make sure there is no issue.
+
+207
+00:18:40,448 --> 00:18:49,728
+And if they are issued, they report back to the main thread, and the main thread is able to either just report it or fix it automatically.
+
+208
+00:18:49,998 --> 00:18:54,404
+For example, these you know overlapping elements, it's able to fix them automatically.
+
+209
+00:18:54,848 --> 00:18:58,448
+So that way you still need to do QA testing yourself.
+
+210
+00:18:58,528 --> 00:19:05,028
+You still need to click around and make sure everything is good, but it's able to catch a lot of these bugs automatically too.
+
+211
+00:19:05,774 --> 00:19:18,596
+And finally, if you're more of an audio person, if you're more of a podcast person, then there's an option to turn your PR or PR description, whatever you need to review, into an audio format too.
+
+212
+00:19:18,768 --> 00:19:36,004
+So a skill that I have per privately here is I can take this PR and say, can you take this PR, just the whole PR, and then give me a few paragraphs summary and give me an audio review site for that.
+
+213
+00:19:37,390 --> 00:19:50,308
+And then after all of that, one thing to keep in mind is that the best way to review and test your code depends on the nature of the project and the nature of the PR itself as well.
+
+214
+00:19:50,734 --> 00:20:09,028
+For example, if you're building UI-intense applications, let's say websites or front-end applications and stuff like that, then you might want to write end-to-end tests through browser tests, things of that nature to make sure there's no regression, hopefully not a lot of bugs there.
+
+215
+00:20:09,582 --> 00:20:15,940
+If you're writing a CLI application, you might want to write end-to-end tests just for that using something like Tmux.
+
+216
+00:20:16,654 --> 00:20:31,556
+If you're writing a data intensive application or sending a PR to a data intensive application, then you might want to create tests that test different kinds of data to make sure it works with different types of data, different volumes of data as well.
+
+217
+00:20:32,270 --> 00:20:36,356
+So that part highly depends on the particular application you're building.
+
+218
+00:20:36,750 --> 00:20:50,596
+But quick note before we move on to the next segment it's always important to check your code and make sure you have best security practices, as we've covered in the last section of this video.
+
+219
+00:20:51,694 --> 00:20:57,412
+With Learn, Guard, and Review in place, you're almost complete with your Agentic system.
+
+220
+00:20:57,998 --> 00:21:00,996
+But there is one thing left waiting in production.
+
+221
+00:21:01,678 --> 00:21:11,488
+For example, a teammate of yours might tweak a few lines in your agent.mb file, or maybe they swap your agent to include a newer model.
+
+222
+00:21:11,918 --> 00:21:19,012
+So your current task might get 20% faster, but 10 other workflows might actually silently break behind your back.
+
+223
+00:21:19,568 --> 00:21:24,964
+And if you aren't scoring the system itself, you're not really engineering, you're just guessing.
+
+224
+00:21:25,550 --> 00:21:28,228
+So let's close the loop with layer number four.
+
+225
+00:21:28,718 --> 00:21:32,804
+Annie is gonna teach us how to evaluate your agent system.
+
+226
+00:21:34,318 --> 00:21:35,428
+All right, let's get started.
+
+227
+00:21:36,334 --> 00:21:39,888
+So, Annie, when you say agent evaluation, what does that mean?
+
+228
+00:21:40,048 --> 00:21:42,448
+Am I just grading the model's final answer?
+
+229
+00:21:42,766 --> 00:21:44,900
+You know, grading the answer is just only one piece.
+
+230
+00:21:45,262 --> 00:21:47,236
+LLM model can generate text.
+
+231
+00:21:47,758 --> 00:21:52,676
+It can say, yes, I've refunded your payment, but it cannot actually do anything.
+
+232
+00:21:53,408 --> 00:21:56,196
+But agent take actions with tools.
+
+233
+00:21:56,878 --> 00:21:59,876
+So agent evaluation checks the whole system.
+
+234
+00:22:00,302 --> 00:22:07,140
+You can check did it follow your rules, take the right steps, actually process the refund, and give a helpful reply.
+
+235
+00:22:07,886 --> 00:22:11,204
+You need to consider the tool use and context management.
+
+236
+00:22:11,598 --> 00:22:11,968
+Amazing.
+
+237
+00:22:12,128 --> 00:22:17,168
+Okay, so we can actually take a look at agent evaluation in four different patterns, as you said.
+
+238
+00:22:17,422 --> 00:22:22,528
+So pattern one is when you talk about agents having actions with tools, right?
+
+239
+00:22:22,702 --> 00:22:26,948
+So how do we actually evaluate how an agent uses its tools?
+
+240
+00:22:27,790 --> 00:22:32,164
+So let's break agent evaluation into four practical patterns.
+
+241
+00:22:32,814 --> 00:22:36,208
+And pattern one is evaluating tool use.
+
+242
+00:22:37,408 --> 00:22:41,380
+It's very like a unit test for an agent's action.
+
+243
+00:22:42,062 --> 00:22:47,716
+So when an agent uses tools to look at orders or issue refunds, we measure three things.
+
+244
+00:22:48,288 --> 00:22:50,532
+First is, did you choose the right tool?
+
+245
+00:22:51,168 --> 00:22:56,260
+Second is did it pass the right inputs like exact order ID?
+
+246
+00:22:56,848 --> 00:23:04,036
+And third is, do we call them in the right order, such as checking eligibility before issuing a refund?
+
+247
+00:23:04,848 --> 00:23:14,768
+So in practice, we run those checks against MOC tools and sample data so we can test agents' decisions consistently without ever moving real money.
+
+248
+00:23:15,088 --> 00:23:15,808
+Oh, okay.
+
+249
+00:23:16,078 --> 00:23:17,008
+That's amazing.
+
+250
+00:23:17,168 --> 00:23:26,928
+And I think also the second thing that people will be talking about is actually agent evaluation when it comes to the fact that agents they are not deterministic, right?
+
+251
+00:23:27,168 --> 00:23:29,168
+So that is the second pattern here.
+
+252
+00:23:29,248 --> 00:23:34,916
+And how do you deal with the fact that if you run the same test twice, you can get two different replies?
+
+253
+00:23:35,470 --> 00:23:42,500
+So pattern two is handling agent being non-deterministic by measuring both the outcome and also trajectory.
+
+254
+00:23:43,150 --> 00:23:45,156
+You know, agents are non-deterministic.
+
+255
+00:23:45,422 --> 00:23:49,924
+So if you run the same test twice, you might get two completely different replies.
+
+256
+00:23:50,446 --> 00:23:52,836
+So it's very different from traditional unit tests.
+
+257
+00:23:53,328 --> 00:23:56,708
+You cannot rely on exact word-for-word string matches.
+
+258
+00:23:57,326 --> 00:23:59,652
+Instead, we look at two things.
+
+259
+00:24:00,878 --> 00:24:04,068
+First, is the outcome and response match.
+
+260
+00:24:04,768 --> 00:24:09,156
+So rather than exact matching, we measure similarity.
+
+261
+00:24:09,902 --> 00:24:16,996
+We need to check how close the final response is to your expected answer and whether it followed the refund policy.
+
+262
+00:24:17,968 --> 00:24:21,092
+And second, is we need to check the trajectory.
+
+263
+00:24:21,808 --> 00:24:26,692
+Trajectory means how the agent uses the tools step by step to get there.
+
+264
+00:24:27,278 --> 00:24:39,524
+We can use trace to evaluate that trajectory and measuring whether the two costs match an exact sequence follow the required order, or we can simply pass LM as a judge for efficiency.
+
+265
+00:24:40,014 --> 00:24:45,924
+So we talked about pattern one and two when it comes to agent evaluation, and then the third thing is actually scope.
+
+266
+00:24:46,318 --> 00:24:48,760
+So how should I think about scoping my evals?
+
+267
+00:24:49,008 --> 00:24:50,884
+Because it can get complicated really fast.
+
+268
+00:24:51,310 --> 00:24:57,732
+Pattern three is expanding from single-term prompts all the way to multi-term conversations.
+
+269
+00:24:58,638 --> 00:25:03,968
+You know, in a singleton test, the customer gives everything in just one message.
+
+270
+00:25:04,208 --> 00:25:06,852
+Hi I'm Annie, please refund order 101.
+
+271
+00:25:07,248 --> 00:25:09,412
+And we great the immediate reply.
+
+272
+00:25:10,048 --> 00:25:12,676
+But real conversations are usually multi-term, right?
+
+273
+00:25:12,878 --> 00:25:16,004
+So turn one might just be, hi I'm Annie, I want a refund.
+
+274
+00:25:16,430 --> 00:25:18,212
+The agent asks for an order number.
+
+275
+00:25:18,766 --> 00:25:21,220
+Any gives order 101 in turn two.
+
+276
+00:25:21,648 --> 00:25:26,788
+And then in turn three it says, oh wait, I should mean order two or two, not order 101.
+
+277
+00:25:27,088 --> 00:25:31,300
+So multi-turn evaluation tests memory and state across turns.
+
+278
+00:25:31,728 --> 00:25:36,288
+Does the agent remember who Annie is and keep track of her refund request?
+
+279
+00:25:36,448 --> 00:25:39,568
+And refund updated order 202 instead of 101.
+
+280
+00:25:39,950 --> 00:25:40,288
+Amazing.
+
+281
+00:25:40,448 --> 00:25:44,048
+Thank you, Annie, for explaining the first three patterns of agent evaluation.
+
+282
+00:25:44,208 --> 00:25:48,208
+The last pattern is actually multi-agent system evaluation, right?
+
+283
+00:25:48,448 --> 00:25:54,980
+So what happens if you're working with a lot of different agents and how do you actually evaluate that system?
+
+284
+00:25:55,248 --> 00:25:59,844
+So pattern four is evaluating workflows and multi agent systems.
+
+285
+00:26:00,448 --> 00:26:05,380
+We're moving from integration tests all the way to end to end tests.
+
+286
+00:26:05,966 --> 00:26:11,972
+You know, larger systems usually look like workflows, multi agent systems, or a mix of both.
+
+287
+00:26:13,070 --> 00:26:18,020
+Workflow connects deterministic function nodes with agent nodes in a graph.
+
+288
+00:26:18,414 --> 00:26:23,268
+Multi-agent systems let agents dynamically delegate tasks to other specialist agents.
+
+289
+00:26:23,696 --> 00:26:27,716
+Just like integration tests, you start by testing the handoff between nodes.
+
+290
+00:26:28,336 --> 00:26:37,696
+In a workflow, testing handoff between function nodes and agent nodes make sure data pass cleaning from code to the agents and back to downstream code.
+
+291
+00:26:37,934 --> 00:26:42,180
+In a multi-agent system, we need to test agent-to-agent handoff on two levels.
+
+292
+00:26:42,542 --> 00:26:45,764
+Level one is did it delegate to the right specialist agent?
+
+293
+00:26:46,096 --> 00:26:53,284
+Level two is did it handoff the right information like any's updated order 202, not any order 101.
+
+294
+00:26:53,936 --> 00:27:07,972
+So once handoffs work, we need to zoom out all the way for an end-to-end evaluation, verifying that the entire system was together from the customer's first message all the way to the complete refund.
+
+295
+00:27:08,910 --> 00:27:12,176
+You have now learned the four layers of agent engineering.
+
+296
+00:27:12,576 --> 00:27:15,936
+You can continue learning by clicking on the video here.
+
+297
+00:27:16,686 --> 00:27:21,216
+Leave a comment on what you thought about this video and click the like button to show your support.
+
+298
+00:27:21,486 --> 00:27:24,964
+Don't forget to check out all the links mentioned in the description box below.
+
