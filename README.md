@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Stop Paying for Claude Code(Use it for FREE!)](medias/9BGHY/) | Ishan Sharma | 2026-12-05 |
 | [Claude Code for Free With 7 Billion Tokens a Month](medias/6C3MZ/) | Nishant Chahar | 2026-12-05 |
 | [Unlocking AI & Dentistry: Dr. Janet Brinz on Innovation \| TBCY](medias/65M9G/) | The Brand Called You | 2026-12-05 |
 | [Reverse Engineering Explained \| How AI Is Breaking Software & Gaming \| Adda247 Skills Academy](medias/3TWC6/) | Adda247 Skills Academy | 2026-12-05 |
