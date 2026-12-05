@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Unlocking AI & Dentistry: Dr. Janet Brinz on Innovation \| TBCY](medias/65M9G/) | The Brand Called You | 2026-12-05 |
 | [Reverse Engineering Explained \| How AI Is Breaking Software & Gaming \| Adda247 Skills Academy](medias/3TWC6/) | Adda247 Skills Academy | 2026-12-05 |
 | [Is Gemini our path to AGI?](medias/3R7WV/) | Google DeepMind | 2026-12-05 |
 | [Web Accessibility Explained: Build Apps Everyone Can Use \| Frontend System Design EP 15](medias/TG5DR/) | Frontend School | 2026-12-04 |
