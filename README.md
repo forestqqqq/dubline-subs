@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [Web Accessibility Explained: Build Apps Everyone Can Use \| Frontend System Design EP 15](medias/TG5DR/) | Frontend School | 2026-12-04 |
+| [The ENTIRE History of AI: The 8 Researchers Who Built Modern AI (And Why They Left)](medias/N874Z/) | Atlas Uncovered | 2026-12-04 |
 | [Serial Interfaces Every Embedded Engineer Should Know \| RS-232, RS-422 & RS-485 Explained](medias/MERND/) | Inside Embedded \| Polezero | 2026-12-04 |
 | [How "Independent" AI Safety Groups Are Pumping Anthropic's IPO](medias/ZZSR3/) | Internet of Bugs | 2026-12-02 |
 | [GPT-7 Bel New Results: Breakthrough Methodology Revealed + Big AI Warning](medias/XN9W6/) | AI That Works | 2026-12-02 |
