@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Is Gemini our path to AGI?](medias/3R7WV/) | Google DeepMind | 2026-12-05 |
 | [Web Accessibility Explained: Build Apps Everyone Can Use \| Frontend System Design EP 15](medias/TG5DR/) | Frontend School | 2026-12-04 |
 | [The ENTIRE History of AI: The 8 Researchers Who Built Modern AI (And Why They Left)](medias/N874Z/) | Atlas Uncovered | 2026-12-04 |
 | [Serial Interfaces Every Embedded Engineer Should Know \| RS-232, RS-422 & RS-485 Explained](medias/MERND/) | Inside Embedded \| Polezero | 2026-12-04 |
