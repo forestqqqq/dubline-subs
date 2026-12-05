@@ -1,0 +1,2386 @@
+1
+00:00:00,078 --> 00:00:04,836
+在桌面上通过 UART 连接两个 MCU，这 8 个字节会准确地传过去。
+Connect two MCUs over UART on your desk, and these eight bytes arrive exactly as sent.
+
+2
+00:00:05,102 --> 00:00:11,076
+现在把其中一个移到 100 米外，放在一些重型机械旁边，传过去的字节就不是你发送的那几个了。
+Now move one of them 100 meters away, out next to some heavy machinery, and the bytes that arrive are no longer the ones you sent.
+
+3
+00:00:11,438 --> 00:00:15,440
+代码一样，波特率也一样，但现在的边缘变得缓慢且充满噪声。
+Same code, same bond rate, but now the edges are slow and noisy.
+
+4
+00:00:15,694 --> 00:00:21,600
+这个视频就是为了解决这个问题，让你的下一个长距离串行链路在第一次上电时就能正常工作。
+This video is about fixing exactly that, so the next long serial link you build works the first time you power it up.
+
+5
+00:00:21,838 --> 00:00:30,480
+在两端各加一个 RS-485 收发器，正确接线，在相同的 UART 设置下，
+同样的 8 个字节就能在 100 米外清晰传达。
+Add an RS-485 transceiver at each end, wire the bus correctly, and with
+the same UART settings, the same eight bytes arrive clean, 100 meters away.
+
+6
+00:00:30,830 --> 00:00:32,479
+UART 帧本身从未改变。
+The UART frame never changed.
+
+7
+00:00:32,718 --> 00:00:36,260
+改变的是电气层面，也就是比特是如何驱动到线上的。
+What changed is the electrical side, how the bits are driven onto the wire.
+
+8
+00:00:36,814 --> 00:00:44,228
+这个电气层就是 RS232、RS422 和 RS485 定义的内容，每一种标准都解决了前一种标准的局限性。
+That electrical layer is what RS232, RS422, and RS485 define, and each one fixes a limit of the one before it.
+
+9
+00:00:44,494 --> 00:00:47,760
+你会看到为什么 2 线制的 RS-485 总线仍然需要第三根线。
+You'll see why a 2-wire RS-485 bus still needs a third wire.
+
+10
+00:00:48,078 --> 00:00:51,600
+接着是导致接收端在没有任何传输时也能接收到字节的偏置错误。
+Then the biasing mistake that makes your receiver pick up bytes when nothing is transmitting at all.
+
+11
+00:00:51,822 --> 00:00:55,840
+还有导致你发送的每个消息的最后一个字节损坏的固件时序错误。
+And the firmware timing mistake that corrupts the last byte of every message you send.
+
+12
+00:00:56,142 --> 00:00:58,320
+我还制作了一本免费电子书来总结这个视频的内容。
+I also made a free ebook that sums up this video.
+
+13
+00:00:58,542 --> 00:01:01,040
+链接在置顶评论里，你可以随时获取。
+The link is in the pinned comment, so you can grab it anytime.
+
+14
+00:01:01,294 --> 00:01:06,468
+我们将全程传输同样的 8 个字节，最后你会看到它们仍然无法告诉接收端什么。
+We'll carry these same eight bytes the whole way through, and at the end, you'll see what they still can't tell the receiver.
+
+15
+00:01:08,046 --> 00:01:11,844
+首先，让我们简要回顾我们的起点：UART 信号。
+First, let's briefly go over our starting point, the UART signal.
+
+16
+00:01:12,238 --> 00:01:15,428
+我不会在这里讲所有的 UART 内容，只讲我们今天需要的部分。
+I won't cover all of UART here, only the parts we need today.
+
+17
+00:01:15,758 --> 00:01:19,120
+当没有数据要发送时，UART 将线路保持在高电平。
+When there's no data to send, the UART holds the line high.
+
+18
+00:01:19,502 --> 00:01:20,900
+我们称之为空闲状态。
+We call this the idle state.
+
+19
+00:01:21,294 --> 00:01:24,960
+为了发送数据，它首先将线路驱动到低电平，持续一个比特时间。
+To send data, it first drives the line low for one bit time.
+
+20
+00:01:25,198 --> 00:01:26,080
+这就是起始位。
+That's the start bit.
+
+21
+00:01:26,350 --> 00:01:31,748
+接下来是 8 个数据位，低位先行，最后是一个高电平的停止位。
+Next come the 8 databit, least significant bit first, and finally a stop bit, which is high.
+
+22
+00:01:31,950 --> 00:01:36,196
+如果需要，你还可以在数据位和停止位之间添加一个校验位。
+If you need it, you can also add a parity bit between the data and the stop bit.
+
+23
+00:01:36,782 --> 00:01:38,720
+让我们以我们的 8 个字节中的第一个为例。
+Let's take the first of our 8 bytes.
+
+24
+00:01:38,958 --> 00:01:40,772
+在链路上，它看起来是这样的。
+On the line, it looks like this.
+
+25
+00:01:41,102 --> 00:01:47,652
+起始位是低电平，只有第一个数据位是高电平，其他七个数据位是低电平，停止位是高电平。
+The start bit is low, only the first data bit is high, the other seven data bits are low, and the stop bit is high.
+
+26
+00:01:48,014 --> 00:01:55,204
+在像 STM32 这样的 MCU 上，这个信号以两个电压输出：0 伏和 3.3 伏。
+On an MCU like an STM32, this signal comes out at two voltages, 0 volts and 3.3 volts.
+
+27
+00:01:55,502 --> 00:01:59,396
+注意这个 3.3 伏是相对于地测得的。
+Notice that this 3.3 volts is measured relative to ground.
+
+28
+00:01:59,758 --> 00:02:05,348
+接收端通过比较信号线上的电压与其自身的地电位来判断它是高电平还是低电平。
+The receiving side compares the voltage on the signal line with its own ground to decide whether it's high or low.
+
+29
+00:02:05,774 --> 00:02:11,332
+通过一根信号线和一个公共地发送信号，这种方式被称为单端信号。
+Sending a signal this way over one signal line and a common ground is called single-ended signaling.
+
+30
+00:02:11,662 --> 00:02:15,364
+我们今天研究的这三种标准本身不会改变这个 UART 帧。
+The three standards we're looking at today don't change this UART frame itself.
+
+31
+00:02:15,982 --> 00:02:20,932
+换句话说，它们保留了起始位、数据和停止位，完全不做改。
+In other words, they keep the start bit, the data, and the stop bit exactly as they are.
+
+32
+00:02:21,262 --> 00:02:25,360
+它们定义的是哪些线缆传输每个比特，以及对应的电压是多少。
+What they define is which wires carry each bit and at what voltage.
+
+33
+00:02:25,870 --> 00:02:31,684
+所以 RS232、RS422 和 RS485 不是通信协议。
+So RS232, RS422, and RS485 are not communication protocols.
+
+34
+00:02:32,046 --> 00:02:34,148
+它们是物理层接口标准。
+They're physical layer interface standards.
+
+35
+00:02:34,542 --> 00:02:38,916
+这些标准并不涵盖字节的含义、设备地址或错误校验。
+These standards don't cover what the bytes mean, device addresses, or error checking.
+
+36
+00:02:40,590 --> 00:02:45,188
+那么，为什么在长线缆上发送 3.3 伏的 UART 信号时会出现问题呢？
+So why do problems show up when you send a 3.3 volt UART signal over a long wire?
+
+37
+00:02:45,518 --> 00:02:47,364
+主要有三个原因。
+There are three main causes.
+
+38
+00:02:47,694 --> 00:02:49,040
+第一个是噪声。
+The first is noise.
+
+39
+00:02:49,326 --> 00:02:54,720
+工厂里有很多设备会快速切换大电流，比如电机驱动器、逆变器和继电器。
+A factory has a lot of equipment that switches large currents quickly, like motor drives, inverters, and relays.
+
+40
+00:02:55,150 --> 00:03:00,644
+当线路经过这类设备时，会通过电磁耦合在电线上感应出噪声电压。
+When a line runs past this kind of equipment, a noise voltage is induced on it through electromagnetic coupling.
+
+41
+00:03:00,910 --> 00:03:07,012
+在单端信号中，这种噪声会直接叠加到信号上，接收端无法分辨两者。
+With single-ended signaling, this noise adds directly to the signal and the receiver can't tell the two apart.
+
+42
+00:03:07,310 --> 00:03:20,080
+在标准的 3.3 伏 LVTTL 电平下，保证的噪声容限只有 0.4 伏，
+即使是典型 3.3 伏 MCU 的 CMOS 输入电平，也只有大约 1 伏。
+With standard 3.3 volt LVTTL levels, the guaranteed noise margin is only 0.4 volts,
+and even with the CMOS input levels of a typical 3.3 volt MCU, it's only about 1 volt.
+
+43
+00:03:20,558 --> 00:03:26,436
+因此，不到 1 伏的噪声就足以让低电平被误读为高电平，或者高电平被误读为低电平。
+So noise of less than 1 volt can be enough to make a low read as a high or a high read as a low.
+
+44
+00:03:27,054 --> 00:03:29,060
+第二个原因是地电位差。
+The second is ground potential difference.
+
+45
+00:03:29,390 --> 00:03:36,080
+在原理图上，每个地都被画成相同的 0 伏，但实际的地线连接也是有电阻的导体。
+On a schematic, every ground is drawn as the same 0 volts, but the actual ground wiring is also a conductor with resistance.
+
+46
+00:03:36,462 --> 00:03:43,268
+两个相隔 100 米的设备各自从不同地方供电，而且地线还在传输来自其他设备的电流。
+Two devices 100 meters apart each get their power from a different place,
+and the ground wire is also carrying current from other equipment.
+
+47
+00:03:43,502 --> 00:03:47,844
+当电流流过地线的电阻时，就会产生压降。
+As that current flows through the resistance of the ground wire, it causes a voltage drop.
+
+48
+00:03:48,080 --> 00:03:53,444
+因此，两个设备的接地端之间可能会产生几百毫伏到几伏的电位差。
+So there can be a potential difference of a few hundred millivolts to a few volts between the grounds of the two devices.
+
+49
+00:03:53,870 --> 00:03:59,780
+接收端是相对于自己的地来测量电压的，所以这种电位差会直接变成信号错误。
+The receiving side measures voltage against its own ground, so this potential difference turns directly into signal error.
+
+50
+00:04:00,110 --> 00:04:02,372
+地并不是到处都是相同的零伏。
+Ground is not the same zero volts everywhere.
+
+51
+00:04:02,606 --> 00:04:05,572
+这一点在今天的视频中会反复出现。
+This will come up again and again in today's video.
+
+52
+00:04:06,222 --> 00:04:08,868
+第三个原因来自线缆本身的特性。
+The third comes from the characteristics of the cable itself.
+
+53
+00:04:09,198 --> 00:04:13,828
+线缆具有与长度成正比的电阻，以及导体之间的电容。
+A cable has resistance that's proportional to its length and capacitance between its conductors.
+
+54
+00:04:14,158 --> 00:04:17,860
+每当比特发生变化时，驱动器就必须对这个电容进行充放电。
+Every time a bit changes, the driver has to charge and discharge this capacitance.
+
+55
+00:04:18,350 --> 00:04:25,988
+MCU 引脚的驱动能力有限，因此随着波特率的提高，为
+线缆电容充电将占用每个比特时间中更大比例的份额。
+An MCU pin has limited drive strength, so as the baud rate goes up,
+charging the cable capacitance uses up a larger share of each bit time.
+
+56
+00:04:26,318 --> 00:04:32,964
+所以线缆越长，边沿就越慢；在更高的波特率下，
+电压可能无法在一个比特时间内完全升到目标值。
+So the longer the wire, the slower the edges, and at higher baud rates, the voltage can't rise all the way within one bit time.
+
+57
+00:04:33,358 --> 00:04:41,220
+总结一下，UART 在长线缆上失败的原因是电压摆幅小、单端信号参考地以及驱动能力有限。
+To sum up, UART fails on long wires because of a small voltage swing,
+single ended signaling reference to ground, and limited drive strength.
+
+58
+00:04:41,600 --> 00:04:50,244
+RS232、RS422 和 RS485 是按这个顺序推出的，每一个标准都解决了前一个标准的局限性。
+RS232, RS422, and RS485 came out in that order, each one addressing a limit of the one before.
+
+59
+00:04:51,854 --> 00:04:54,864
+第一种方法是让电压本身变得大得多。
+The first approach was to make the voltage itself much larger.
+
+60
+00:04:55,246 --> 00:05:01,540
+RS-232 最初于 1960 年发布，最初是用于将计算机终端连接到调制解调器的。
+RS-232 was first published in 1960 and it was originally made to connect computer terminals to modems.
+
+61
+00:05:01,902 --> 00:05:08,384
+它现在的官方名称是 TIA232，但在实际应用中人们仍称其为 RS232。
+Its official name today is TIA232, but in the field people still call it RS232.
+
+62
+00:05:08,654 --> 00:05:16,772
+在连接负载时，RS-232 驱动器输出 +5 到 +15 伏，或者 -5 到 -15 伏。
+With a load connected, an RS-232 driver outputs plus 5 to plus 15 volts, or minus 5 to minus 15 volts.
+
+63
+00:05:17,070 --> 00:05:24,548
+接收端将高于 +3 伏的任何电压读作一种逻辑电平，
+将低于 -3 伏的任何电压读作相反的逻辑电平。
+The receiver reads anything above plus 3 volts as one logic level and anything below minus 3 volts as the opposite logic level.
+
+64
+00:05:24,910 --> 00:05:29,156
+在 -3 到 +3 伏之间，电平是未定义的。
+In between, from minus 3 to plus 3 volts, the level is undefined.
+
+65
+00:05:29,422 --> 00:05:36,516
+驱动器输出至少 5 伏，而接收端只需要超过 3 伏，所以你至少能获得 2 伏的噪声容限。
+The driver puts out at least 5 volts, and the receiver only needs more than 3 volts, so you get at least 2 volts of noise margin.
+
+66
+00:05:37,198 --> 00:05:43,076
+在实际操作中，收发器的输出大约是正负 5 到 9 伏，具体取决于芯片。
+In practice, transceiver outputs are about plus or minus 5 to 9 volts, depending on the chip.
+
+67
+00:05:43,406 --> 00:05:45,664
+接下来的部分会让很多人感到困惑。
+This next part confuses a lot of people.
+
+68
+00:05:45,998 --> 00:05:49,412
+在 RS232 中，逻辑是反向的。
+In RS232, the logic is inverted.
+
+69
+00:05:49,742 --> 00:05:54,944
+逻辑 1，即 UART 的空闲状态和停止位，输出为负电压。
+Logic 1, meaning the UART idle state and the stop bit, goes out as a negative voltage.
+
+70
+00:05:55,310 --> 00:05:58,980
+逻辑 0，即起始位，输出为正电压。
+Logic 0, the start bit, goes out as a positive voltage.
+
+71
+00:05:59,310 --> 00:06:05,188
+所以，如果你测量一个没有发送任何内容的 RS232 传输引脚，你会读到几伏的负电压。
+So if you measure an RS232 transmit pin that isn't sending anything, you'll read a few volts negative.
+
+72
+00:06:05,518 --> 00:06:12,804
+如果我们把之前看到的第一个字节转换为 RS232，波形是反向的，且电压摆幅变得大得多。
+If we convert the first byte we saw earlier to RS232, the waveform is inverted and the voltage swing becomes much larger.
+
+73
+00:06:13,166 --> 00:06:18,468
+那么，你如何从运行在 3.3 伏的 MCU 上获得正负电压呢？
+So how do you get positive and negative voltages from an MCU that runs on 3.3 volts?
+
+74
+00:06:19,150 --> 00:06:21,796
+这就是 RS232 收发器的工作。
+That's the job of an RS232 transceiver.
+
+75
+00:06:22,062 --> 00:06:24,452
+一个典型的例子是 MAX3232。
+A typical one is the MAX3232.
+
+76
+00:06:24,846 --> 00:06:31,716
+这个芯片使用带四个外部电容的电荷泵，从 3.3 伏中产生正电压和负电压。
+This chip uses a charge pump with four external capacitors to generate a positive and a negative voltage from 3.3 volts.
+
+77
+00:06:32,078 --> 00:06:40,784
+它还将来自 MCU 的 0 伏和 3.3 伏信号转换为 RS232 电压，同时反转逻辑。
+It also converts the 0 volt and 3.3 volt signals from the MCU to RS232 voltages, inverting the logic at the same time.
+
+78
+00:06:41,070 --> 00:06:43,104
+在接收端，它的工作原理正好相反。
+On the receive side, it works the other way.
+
+79
+00:06:43,264 --> 00:06:49,700
+它接收 RS232 电压，并将它们转换为 MCU 可以读取的 0 伏和 3.3 伏信号。
+It takes RS232 voltages and converts them to 0 volt and 3.3 volt signals the MCU can read.
+
+80
+00:06:50,062 --> 00:06:54,864
+在 5 伏系统中，你经常会看到 MAX 232，它也做同样的工作。
+In 5 volt systems, you'll often see the MAX 232, which does the same job.
+
+81
+00:06:55,182 --> 00:07:00,804
+除了电压，RS232 还定义了连接器甚至引脚名称。
+Besides voltages, RS232 also defines the connector and even the pin names.
+
+82
+00:07:01,518 --> 00:07:06,944
+你现在最常看到的连接器是 9 针 D 型，通常被称为 DB9。
+The connector you'll see most often today is the 9 pin D sub, commonly called a DB9.
+
+83
+00:07:07,470 --> 00:07:15,972
+RS232 标准本身规定使用 25 针连接器，而 9 针布局在 PC 上广泛普及后成为了独立的标准。
+The RS232 standard itself specifies a 25-pin connector, and the 9-pin
+layout became a separate standard after it came into wide use on PCs.
+
+84
+00:07:16,238 --> 00:07:23,664
+在 PC 风格的端口上，引脚 2 是接收，引脚 3 是传输，引脚 5 是信号地。
+On a PC style port, pin 2 is receive, pin 3 is transmit, and pin 5 is signal ground.
+
+85
+00:07:23,950 --> 00:07:32,064
+传输端必须连接到另一侧的接收端，所以当你连接两个相同类型的设备时，
+你需要使用引脚 2 和 3 交叉的电缆。
+Transmit has to go to the other side's receive, so when you connect two
+devices of the same type, you use a cable with pins 2 and 3 crossed.
+
+86
+00:07:32,270 --> 00:07:34,500
+这被称为零调制电缆。
+This is called a null modem cable.
+
+87
+00:07:34,864 --> 00:07:41,024
+RS232 还把设备分为两种类型：DTE 和 DCE。
+RS232 also splits devices into two types, DTE and DCE.
+
+88
+00:07:41,424 --> 00:07:45,540
+DTE 是数据终端设备，比如电脑或终端。
+DTE is data terminal equipment, like a computer or a terminal.
+
+89
+00:07:45,904 --> 00:07:51,748
+DCE 是数据线路终端设备，通常简称为数据通信设备，比如调制解调器。
+DCE is data circuit terminating equipment, usually just called data communication equipment, like a modem.
+
+90
+00:07:52,398 --> 00:08:01,924
+要连接 DTE 到 DCE，你使用普通的直通电缆；要连接两个 DTE，你则使用零调制电缆。
+To connect a DTE to a DCE, you use a regular straight-through cable, and to connect two DTEs, you use a null modem cable.
+
+91
+00:08:02,318 --> 00:08:05,412
+剩下的引脚负责流控和状态检查信号。
+The remaining pins carry signals for flow control and status checking.
+
+92
+00:08:05,774 --> 00:08:12,304
+RTS 和 CTS 是两端在硬件上交换的信号，用来表示现在是否可以发送数据。
+RTS and CTS are signals the two sides exchange in hardware to say whether it's okay to send data right now.
+
+93
+00:08:12,558 --> 00:08:18,304
+DTR 和 DSR 是指示另一台设备是否已通电并连接的信号。
+DTR and DSR are signals that indicate whether the other device is powered on and connected.
+
+94
+00:08:18,574 --> 00:08:24,304
+在当今大多数嵌入式设备中，只使用三根线：TX、RX 和地线。
+In most embedded equipment today, only three wires are used TX, RX, and ground.
+
+95
+00:08:24,782 --> 00:08:27,184
+那么 RS232 的传输距离有多远？
+So how far can RS232 go?
+
+96
+00:08:27,534 --> 00:08:29,824
+目前的标准并没有规定具体的距离。
+The current standard doesn't specify a distance.
+
+97
+00:08:30,064 --> 00:08:35,744
+相反，它将驱动器输出端的负载电容限制在 2500 皮法拉或更低。
+Instead, it limits the load capacitance at the driver output to 2500 picofarads or less.
+
+98
+00:08:36,014 --> 00:08:41,504
+使用普通电缆时，通常的指导标准是在 19.2 kbps 速率下约 15 米。
+With typical cable, the usual guideline is about 15 meters at 19.2 kbps.
+
+99
+00:08:42,446 --> 00:08:45,072
+RS232 在今天仍然很常见。
+RS232 is still common today.
+
+100
+00:08:45,326 --> 00:08:51,812
+你可以在网络设备的控制台端口、测试仪器、GPS 模块和旧式工业设备上找到它。
+You'll find it on console ports of network gear, test instruments, GPS modules, and older industrial equipment.
+
+101
+00:08:52,110 --> 00:09:00,752
+不过要注意，市面上许多 USB 转串口线输出的是 3.3V 或 5V 的 TTL 电平，而不是 RS232 电平。
+Watch out though, many USB to serial cables on the market put out 3.3 volt or 5V TTL levels, not RS232 levels.
+
+102
+00:09:00,974 --> 00:09:11,552
+如果你只看名字，把 TTL 电缆插到 RS232 设备的 DB9 端口上，你将无法获得有效数据，
+因为电压电平和极性都是错误的。
+If you go by the name alone and plug a TTL, cable into the DB9 port of RS232 equipment, you won't get valid data,
+because both the voltage levels and the polarity are wrong.
+
+103
+00:09:11,790 --> 00:09:22,436
+反之亦然，如果你把 RS232 端口直接连到 MCU 引脚上，它
+的正负电压会超过引脚的绝对最大额定值，可能会损坏 MCU。
+And the other way around, if you wire an RS232 port straight to an MCU pin, its plus
+and minus voltages exceed the pin's absolute maximum rating and can damage the MCU.
+
+104
+00:09:23,118 --> 00:09:30,404
+所以在连接不熟悉的串口之前，最好先测量空闲状态下传输引脚相对于地线的电压。
+So before you connect an unfamiliar serial port, it's a good idea to first
+measure the voltage on the transmit pin in the idle state, relative to ground.
+
+105
+00:09:30,734 --> 00:09:37,508
+在 DB9 上，如果你测量引脚 2 和 3 相对于引脚 5 的电压，你可以立刻看出哪一个是传输引脚。
+On a DB9, if you measure pins 2 and 3 against pin 5, you can see right away which one is the transmit pin.
+
+106
+00:09:37,870 --> 00:09:40,996
+如果你测得负电压，那就是 RS232。
+If you get a negative voltage, it's RS232.
+
+107
+00:09:41,294 --> 00:09:45,312
+如果你测得 3.3 或 5 伏，那就是 TTL 电平。
+If you get 3.3 or 5 volts, it's TTL level.
+
+108
+00:09:45,552 --> 00:09:51,152
+RS232 通过增大电压提高了噪声容限，但它也有明显的局限性。
+RS232 increased the noise margin by making the voltage larger, but it also has clear limits.
+
+109
+00:09:51,392 --> 00:09:55,300
+首先，它仍然是单端信号，是相对于地线测量电压。
+First, it's still single-ended signaling, measuring voltage against ground.
+
+110
+00:09:55,598 --> 00:09:59,652
+因此，地电位差和信号线上的噪声仍然会导致错误。
+So ground potential differences and noise on the signal line still cause errors.
+
+111
+00:10:00,046 --> 00:10:03,620
+其次，它是点对点连接，即一个驱动器连接到一个接收器。
+Second, it's point-to-point, connecting one driver to one receiver.
+
+112
+00:10:04,270 --> 00:10:09,188
+第三，很难快速切换大电压，因此速度和距离都受到限制。
+Third, it's hard to switch large voltages quickly, so speed and distance are limited.
+
+113
+00:10:09,550 --> 00:10:13,472
+为了解决第一个限制，我们必须改变电压的参考基准。
+To fix the first of these limits, we have to change what we measure the voltage against.
+
+114
+00:10:15,150 --> 00:10:19,620
+如果不同设备之间的地线存在差异，那么我们就不用地线作为参考。
+If ground differs from one device to the next, then we just don't use ground as the reference.
+
+115
+00:10:19,982 --> 00:10:22,084
+这种方法被称为差分信号。
+That approach is called differential signaling.
+
+116
+00:10:22,446 --> 00:10:26,192
+在差分方案中，你通过两根线传输一个数据信号。
+In a differential scheme, you send one data signal over two wires.
+
+117
+00:10:26,510 --> 00:10:30,192
+一根线传输原始信号，另一根线传输反转信号。
+One wire carries the original signal and the other carries the inverted signal.
+
+118
+00:10:30,446 --> 00:10:33,188
+接收端不会将每根线的电压与地线进行比较。
+The receiver doesn't compare each wire's voltage to ground.
+
+119
+00:10:33,422 --> 00:10:36,100
+它只测量两根线之间的电压差。
+It only measures the voltage difference between the two wires.
+
+120
+00:10:36,398 --> 00:10:41,860
+其原理是，如果一根线比另一根高，那就是 1，如果低，那就是 0。
+The idea is that if one wire is higher than the other, that's a one, and if it's lower, that's a zero.
+
+121
+00:10:42,222 --> 00:10:43,952
+那么如果这里进入噪声会发生什么？
+So what happens if noise comes in here?
+
+122
+00:10:44,174 --> 00:10:51,460
+如果两根线沿同一路径并排运行，来自外部的噪声会以几乎相同的幅度感应到两根线上。
+If the two wires run side by side along the same path, noise coming
+from outside is induced on both wires at almost the same amplitude.
+
+123
+00:10:52,078 --> 00:10:56,352
+当一根线增加一伏电压时，另一根线也会增加一伏。
+When one volt is added to one wire, the other wire gets one volt as well.
+
+124
+00:10:56,750 --> 00:11:02,980
+接收端只看差值，所以当你用一根线减去另一根线时，两根线共有的那一伏电压就抵消掉了。
+The receiver only looks at the difference, so when you subtract one wire from the other, the one volt common to both drops out.
+
+125
+00:11:03,310 --> 00:11:12,832
+像这样同时出现在两根线上的电压被称为共模电压，
+而接收端忽略共模电压的能力被称为共模抑制。
+A voltage that appears equally on both wires like this is called the common mode voltage,
+and the receiver's ability to ignore the common mode voltage is called common mode rejection.
+
+126
+00:11:13,134 --> 00:11:15,712
+地电位差的处理方式也是一样的。
+A ground potential difference is handled the same way.
+
+127
+00:11:16,014 --> 00:11:18,432
+假设两个地电位相差两伏。
+Say the two grounds differ by two volts.
+
+128
+00:11:18,766 --> 00:11:23,140
+从接收端来看，两根线的电压都会偏移同样的两伏。
+Seen from the receiving end, both wire voltages shift by that same two volts.
+
+129
+00:11:23,502 --> 00:11:25,552
+所以它们之间的差值不会改变。
+So the difference between them doesn't change.
+
+130
+00:11:25,934 --> 00:11:29,188
+让我们在两种链路中加入同样的噪声并进行对比。
+Let's put the same noise on both kinds of link and compare.
+
+131
+00:11:29,806 --> 00:11:34,372
+对于单端信号，只要噪声超过阈值，位就会发生翻转。
+With a single-ended signal, the bit flips the moment the noise crosses the threshold.
+
+132
+00:11:34,702 --> 00:11:41,472
+另一方面，对于差分信号，即使两根线同时上下摆动，差分波形依然保持清晰。
+On the other hand, with a differential signal, the difference waveform stays clean even when both wires swing up and down together.
+
+133
+00:11:41,710 --> 00:11:46,352
+这就是为什么差分链路通常使用双绞线，也就是两根线互相缠绕在一起。
+That's why differential links usually use twisted pair cable, where the two wires are twisted around each other.
+
+134
+00:11:46,574 --> 00:11:52,912
+绞合让两根线相对于噪声源的位置几乎相同，因此感应到每根线上的噪声大小也基本一致。
+Twisting keeps both wires at almost the same position relative to the noise source,
+so the noise coupled onto each is about the same size.
+
+135
+00:11:53,166 --> 00:11:59,872
+而且随着每一次绞合，两根线之间回路中感应出的
+电压方向会交替变化，因此差分部分就会抵消掉。
+And with each twist, the voltage induced in the loop between the two
+wires alternates in direction, so the differential part cancels out.
+
+136
+00:12:00,046 --> 00:12:06,564
+除此之外，两根线之间的间距保持恒定，因此电缆的特征阻抗也是恒定的。
+On top of that, the spacing between the two wires stays constant, so the cable's characteristic impedance is constant too.
+
+137
+00:12:07,182 --> 00:12:13,392
+为 RS485 设计的双绞线特征阻抗通常约为 120 欧姆。
+Twisted pair made for RS485 usually has a characteristic impedance of about 120 ohms.
+
+138
+00:12:13,806 --> 00:12:16,964
+这个数值在后面讨论终端电阻时还会再次出现。
+This value comes up again later when we talk about termination resistors.
+
+139
+00:12:17,230 --> 00:12:21,124
+差分信号的另一个优点是只需要很小的电压。
+Another advantage of differential signaling is that a small voltage is enough.
+
+140
+00:12:21,422 --> 00:12:34,212
+当两根线的差值大于正 200 毫伏时，RS422 或 RS485 接收端读取一个逻辑电平；
+当差值小于负 200 毫伏时，读取相反的逻辑电平。
+An RS422 or RS485 receiver reads one logic level when the difference between the two wires is greater than plus 200 millivolts and the
+opposite logic level when it's less than minus 200 millivolts.
+
+141
+00:12:34,574 --> 00:12:38,500
+这比 RS-232 接收端 3 伏的阈值要小得多。
+That's much smaller than the 3 volts threshold of the RS-232 receiver.
+
+142
+00:12:38,862 --> 00:12:43,236
+阈值更小，但差分信号对噪声的容忍度更高。
+The threshold is smaller, and yet differential signaling is more tolerant of noise.
+
+143
+00:12:43,726 --> 00:12:49,284
+这是因为大部分噪声是以共模噪声的形式出现的，在计算差值时就会被抵消掉。
+That's because most of the noise arrives as common mode noise and it drops out when the difference is computed.
+
+144
+00:12:49,902 --> 00:12:54,340
+而且较小的电压摆幅让快速的边沿更容易实现，因此数据传输速率也可以更高。
+And a small voltage swing makes fast edges easier, so the data rate can go higher too.
+
+145
+00:12:54,606 --> 00:12:57,392
+不过，差分信号也有一个前提条件。
+Differential signaling does come with a condition, though.
+
+146
+00:12:57,710 --> 00:13:04,228
+为了让接收端准确测量两根线的差值，每根线上的电压必须在接收端可处理的范围内。
+For the receiver to measure the difference between the two wires accurately,
+the voltage on each wire has to be within the range the receiver can handle.
+
+147
+00:13:04,462 --> 00:13:06,992
+这个范围被称为共模电压范围。
+That range is called the common mode voltage range.
+
+148
+00:13:07,214 --> 00:13:15,044
+如果地电位差变得非常大，导致线上的电压超出这
+个范围，即使是差分信号，接收端也无法正常工作。
+If the ground potential difference gets so large that the wire voltages go outside
+this range, the receiver doesn't work properly, even with differential signaling.
+
+149
+00:13:15,342 --> 00:13:19,152
+所以差分信号并不能完全消除对地参考的需求。
+So differential signaling doesn't completely remove the need for a ground reference.
+
+150
+00:13:19,374 --> 00:13:23,652
+当我们讲到 RS485 时，我们还会更详细地讨论这一点。
+We'll look at this, again, in more detail, when we get to RS485.
+
+151
+00:13:25,262 --> 00:13:29,472
+规范化差分信号的标准是 RS422。
+The standard that formalized differential signaling is RS422.
+
+152
+00:13:29,838 --> 00:13:36,740
+RS422 最初于 1975 年问世，旨在比 RS-232 发送更远、更快速的数据。
+RS-422 first came out in 1975, and it was designed to send data farther and faster than RS-232.
+
+153
+00:13:37,070 --> 00:13:42,564
+在 100 欧姆负载下，驱动器在两根线之间产生的差分电压至少为 2 伏。
+With a 100 ohm load, the driver puts out a differential voltage of at least 2 volts between the two wires.
+
+154
+00:13:42,830 --> 00:13:51,140
+接收器使用正负 200 毫伏的阈值来判定逻辑电平，并且它能处理高达正负 7 伏的共模电压。
+The receiver uses a threshold of plus or minus 200 millivolts to decide the logic level,
+and it handles common mode voltage up to plus or minus 7 volts.
+
+155
+00:13:51,502 --> 00:13:56,272
+最大速度是 10 Mbps，最大距离约为 1200 米。
+The maximum speed is 10 megabits per second, and the maximum distance is about 1200 meters.
+
+156
+00:13:56,622 --> 00:13:58,592
+但你无法同时获得这两个数值。
+But you can't get both of these numbers at the same time.
+
+157
+00:13:58,926 --> 00:14:02,180
+只有在短距离线路（约 10 米）上，你才能达到 10 Mbps。
+You only get 10 megabits per second on a short line, about 10 meters.
+
+158
+00:14:02,830 --> 00:14:07,908
+如果要达到 1200 米的距离，你必须将速度降低到约 100 kbps。
+To go all the way to 1200 meters, you have to lower the speed to about 100 kilobits per second.
+
+159
+00:14:08,142 --> 00:14:13,792
+这是因为线路越长，电缆的电阻和电容对信号的衰减就越严重，且会减慢信号的边沿变化。
+That's because the longer the line, the more the cable's resistance and capacitance attenuate the signal and slow down its edges.
+
+160
+00:14:14,032 --> 00:14:16,292
+让我们来看看 RS422 是如何布线的。
+Let's look at how RS422 is wired up.
+
+161
+00:14:16,622 --> 00:14:20,708
+一个驱动器连接到一对线，你可以在这一对线上增加多达 10 个接收器。
+One driver is connected to one pair, and you can add up to 10 receivers on that pair.
+
+162
+00:14:20,974 --> 00:14:23,952
+为了实现双向通信，你需要使用两对线。
+To communicate in both directions, you use two pairs.
+
+163
+00:14:24,238 --> 00:14:28,432
+一对线负责单向传输数据，另一对线负责反向传输。
+One pair carries data in one direction and the other pair carries it back.
+
+164
+00:14:28,686 --> 00:14:39,716
+因此，RS422 通常是 4 线全双工链路，在距离驱动器最远的线路末端，
+你需要连接一个与电缆特征阻抗相同的终端电阻。
+So RS-422 is usually a 4-wire full duplex link, and at the end of the line, farthest from the driver,
+you connect one termination resistor with the same value as the cable's characteristic impedance.
+
+165
+00:14:40,526 --> 00:14:44,192
+在第 7 章中，我将详细解释为什么需要这个电阻。
+In chapter 7, I'll explain in detail why this resistor is needed.
+
+166
+00:14:44,526 --> 00:14:47,844
+RS422 在电机控制中也经常出现。
+RS-422 also shows up a lot in motor control.
+
+167
+00:14:48,174 --> 00:14:56,196
+工业编码器通常将通道 A 和通道 B 与它们的反相信号一起发送，
+而那个输出级通常是一个 RS422 线驱动器。
+Industrial encoders often send channel A and channel B together with inverted copies,
+and that output stage is often an RS422 line driver.
+
+168
+00:14:56,558 --> 00:15:00,432
+那么，多个设备可以通过 RS422 互相通信吗？
+So can several devices communicate with each other over RS422?
+
+169
+00:15:00,672 --> 00:15:03,300
+一个控制器可以向 10 个传感器发送命令。
+One controller can send commands to 10 sensors.
+
+170
+00:15:03,598 --> 00:15:06,272
+毕竟，那是 1 个驱动器和 10 个接收器。
+After all, that's one driver and ten receivers.
+
+171
+00:15:06,574 --> 00:15:08,484
+问题出现在传感器做出响应时。
+The problem comes when the sensors reply.
+
+172
+00:15:08,782 --> 00:15:12,484
+RS422 标准规定每条线路只能有一个驱动器。
+The RS422 standard defines only one driver per line.
+
+173
+00:15:13,134 --> 00:15:16,644
+多个驱动器共享一条线路的条件并不在标准中。
+The conditions for several drivers sharing one line aren't in the standard.
+
+174
+00:15:16,878 --> 00:15:26,724
+例如，它没有规定当驱动器输出关闭时对线路造成的负载，或者
+当另一个驱动器同时驱动线路时，驱动器必须承受什么样的电压。
+For example, it doesn't define how much load a driver with its output turned off puts on the line,
+or what a driver has to withstand when another driver is driving the line at the same time.
+
+175
+00:15:27,086 --> 00:15:33,508
+此外，如果驱动器的输出无法关闭，即使它没有要发送的内容，
+它也会一直驱动线路处于空闲状态。
+Also, a driver whose output can't be turned off keeps driving the line to the idle state, even while it has nothing to send.
+
+176
+00:15:33,806 --> 00:15:42,212
+所以如果你把 10 个驱动器连接到一条线上，每当其中一个发送 0 时，
+它会驱动出与其他驱动器相反的电压，导致输出冲突。
+So if you connect 10 drivers to one line, every time one of them sends a zero, it
+drives the opposite voltage from the rest of the drivers and the outputs collide.
+
+177
+00:15:42,574 --> 00:15:48,708
+虽然有带输出使能引脚的 RS422 驱动器芯片，但标准并未涵盖在共享线路上使用它们的情况。
+There are RS422 driver chips with an output enable pin, but the standard doesn't cover using them on a shared line.
+
+178
+00:15:49,006 --> 00:15:54,436
+你可以为每个传感器的响应运行独立的线路，但设备越多，需要的布线就越多。
+You could run a separate line for each sensor's replies, but the more devices you add, the more wiring you need.
+
+179
+00:15:55,054 --> 00:16:01,632
+总结一下，在 RS422 中你可以有多个接收器，但给定线路上只能有一个设备进行传输。
+To sum up, in RS422 you can have several receivers, but only one device transmits on a given line.
+
+180
+00:16:02,030 --> 00:16:07,588
+为了让多个设备轮流在同一条线上传输，你必须能够将驱动器从线路上断开。
+For several devices to take turns transmitting on the same line, you have to be able to disconnect the driver from the line.
+
+181
+00:16:09,262 --> 00:16:13,152
+增加这种能力的标准就是 RS-485。
+The standard that adds that capability is RS485.
+
+182
+00:16:13,518 --> 00:16:16,420
+RS-485 是在 1983 年推出的。
+RS-485 came out in 1983.
+
+183
+00:16:16,718 --> 00:16:26,084
+它保留了 RS422 的差分信号以及正负 200mV 的接收阈值，并允许多个驱动器共享同一条线路。
+It keeps the differential signaling and the plus or minus 200mV receiver
+threshold of RS422 and lets several drivers share the same line.
+
+184
+00:16:26,382 --> 00:16:28,804
+关键点在于驱动器可以被关闭。
+The key point is that the driver can be turned off.
+
+185
+00:16:29,070 --> 00:16:35,392
+RS-485 收发器中的驱动器有一个名为驱动器使能，简称 DE 的输入端。
+The driver in an RS-485 transceiver has an input called driver enable, or DE for short.
+
+186
+00:16:35,726 --> 00:16:40,804
+当 DE 处于激活状态时，驱动器驱动两根线并产生差分电压。
+When DE is active, the driver drives the two wires and produces a differential voltage.
+
+187
+00:16:41,134 --> 00:16:45,092
+当 DE 不处于激活状态时，驱动器输出进入高阻抗状态。
+When DE is inactive, the driver output goes to a high impedance state.
+
+188
+00:16:45,390 --> 00:16:52,388
+处于高阻抗状态的驱动器表现得就像从线路上断开一样，因此不会影响其他正在驱动线路的设备。
+A driver in the high impedance state behaves as if it were disconnected from the line,
+so it doesn't affect another device driving the line.
+
+189
+00:16:53,070 --> 00:16:58,276
+所以在 RS-485 总线上，每个设备通常保持驱动器关闭，仅处于接收状态。
+So on an RS485 bus, every device normally keeps its driver off and only receives.
+
+190
+00:16:58,638 --> 00:17:02,592
+每个设备仅在自己的回合时开启驱动器并发送数据。
+Each device turns its driver on and sends data only on its own turn.
+
+191
+00:17:02,894 --> 00:17:05,790
+这样，你就可以通过一对双绞线实现双向通信。
+That way, you get two-way communication over a single pair.
+
+192
+00:17:06,094 --> 00:17:10,596
+但由于数据在同一时刻只能朝一个方向传输，这被称为半双工。
+But since data can go in only one direction at a time, this is called half duplex.
+
+193
+00:17:11,086 --> 00:17:15,140
+RS-485 还有一种四线版本，它使用两对双绞线。
+There's also a four wire version of RS485 that uses two pairs.
+
+194
+00:17:15,342 --> 00:17:22,531
+在四线版本中，一个设备在一对线上发送命令，其余设备共享另一对线来发送回复。
+In the four wire version, one device sends commands on one pair and
+the rest of the devices share the other pair to send their replies.
+
+195
+00:17:22,958 --> 00:17:27,652
+在这里，回复设备的驱动器仍然必须通过 DE 进行开启和关闭。
+Here, the drivers of the replying devices still have to be turned on and off with DE.
+
+196
+00:17:27,886 --> 00:17:31,940
+让我们看看 RS-485 收发器芯片上的引脚。
+Let's look at the pins on an RS485 transceiver chip.
+
+197
+00:17:32,558 --> 00:17:35,536
+在 MCU 端，有四个引脚。
+On the MCU side, there are four pins.
+
+198
+00:17:35,856 --> 00:17:40,708
+DI 是驱动器输入，MCU 上的 UART TX 连接到它。
+DI is the driver input and the UART TX on the MCU connects to it.
+
+199
+00:17:40,976 --> 00:17:45,668
+RO 是接收器输出，它连接到 MCU 上的 UART RX。
+RO is the receiver output and it connects to the UART RX on the MCU.
+
+200
+00:17:46,030 --> 00:17:51,616
+DE 是用于开启和关闭驱动器的引脚，当 DE 为高电平时，驱动器处于激活状态。
+DE is the pin that turns the driver on and off, and the driver is active when DE is high.
+
+201
+00:17:51,982 --> 00:17:55,428
+RE bar 是用于开启和关闭接收器的引脚。
+RE bar is the pin that turns the receiver on and off.
+
+202
+00:17:55,616 --> 00:18:00,868
+正如名字上的条杠所示，当 RE bar 为低电平时，接收器处于激活状态。
+And as the bar over the name tells you, the receiver is active when RE bar is low.
+
+203
+00:18:01,262 --> 00:18:08,996
+由于 DE 是高电平有效，而 RE bar 是低电平有效，
+这两个引脚通常被连在一起，并由单个 MCU 引脚控制。
+Since DE is active high and re bar is active low, the two pins are often tied together and controlled with a single MCU pin.
+
+204
+00:18:09,390 --> 00:18:14,724
+当该引脚为高电平时，芯片处于发送模式；当它为低电平时，处于接收模式。
+When that pin is high, the chip is in transmit mode, and when it's low, it's in receive mode.
+
+205
+00:18:14,958 --> 00:18:20,580
+在总线端，有两个引脚 A 和 B，这就是双绞线连接的地方。
+On the bus side, there are two pins, A and B, and this is where the twisted pair connects.
+
+206
+00:18:21,326 --> 00:18:24,656
+那么，你可以把多少个设备连接到 RS-485 总线上呢？
+So how many devices can you connect to an RS485 bus?
+
+207
+00:18:25,070 --> 00:18:28,068
+标准通过一个叫做单位负载的概念来规定这一点。
+The standard sets this using a concept called the unit load.
+
+208
+00:18:28,366 --> 00:18:35,616
+单位负载是指一个标准的接收器输入对总线产生的负载，它对应约 12 千欧姆的输入电阻。
+A unit load is what one standard receiver input puts on the bus, and it corresponds to an input resistance of about 12 kilohms.
+
+209
+00:18:35,918 --> 00:18:39,492
+标准规定驱动器必须能够驱动 32 个单位负载。
+The standard says the driver has to be able to drive 32 unit loads.
+
+210
+00:18:39,822 --> 00:18:46,084
+具体来说，驱动器必须在 54 欧姆的测试负载上输出至少 1.5 伏的差分电压。
+Specifically, the driver has to put out at least 1.5 volts differential into a 54 ohm test load.
+
+211
+00:18:46,286 --> 00:18:50,176
+这大约相当于两个终端电阻与32个单位负载并联。
+That's roughly two termination resistors in parallel with 32 unit loads.
+
+212
+00:18:50,478 --> 00:18:55,044
+这就是为什么人们常说，你可以把多达32个设备连接到RS485上。
+That's why people often say you can connect up to 32 devices to RS485.
+
+213
+00:18:55,246 --> 00:19:01,924
+但如今许多收发器的输入电阻更高，它们的额定值是四分之一单位负载或八分之一单位负载。
+But many of today's transceivers have a higher input resistance, so they're rated at a quarter unit load or an eighth of a unit load.
+
+214
+00:19:02,510 --> 00:19:07,524
+如果收发器的负载是八分之一单位负载，理论上你可以连接多达256个设备。
+With transceivers at an eighth of a unit load, you can connect up to 256 devices in theory.
+
+215
+00:19:07,918 --> 00:19:13,476
+实际上，我们稍后会看到的偏置电阻也会占用总线，所以实际能连接的设备数量会比这少。
+In practice, the bias resistors we'll see later also load the bus, so the number you can connect is lower than that.
+
+216
+00:19:13,806 --> 00:19:15,972
+接下来是共模电压范围。
+Next is the common mode voltage range.
+
+217
+00:19:16,238 --> 00:19:23,776
+RS485接收器只要每根线的电压在零到负7伏到正12伏之间，就能正常工作。
+An RS485 receiver has to work properly as long as the voltage on each wire is between minus 7 and plus 12 volts.
+
+218
+00:19:24,046 --> 00:19:28,068
+这比RS422的正负7伏范围要宽。
+That's wider than the plus or minus 7 volts of RS422.
+
+219
+00:19:28,462 --> 00:19:31,776
+那么如果线缆电压超出这个范围会发生什么？
+So what happens if the wire voltages go outside this range?
+
+220
+00:19:32,046 --> 00:19:36,336
+例如，假设两个设备的地电位相差15伏。
+For example, let's say the grounds of two devices differ by 15 volts.
+
+221
+00:19:36,654 --> 00:19:40,096
+从接收端来看，两根线的电压都会接近15伏。
+Seen from the receiving end, both wires are up near 15 volts.
+
+222
+00:19:40,270 --> 00:19:44,772
+所以即使两根线之间的压差是正常的，它们也超出了共模电压范围。
+So even though the difference between the two wires is normal, they're outside the common mode range.
+
+223
+00:19:45,390 --> 00:19:50,468
+这时接收器就无法准确测量压差，在某些情况下，收发器甚至可能会损坏。
+Then the receiver can't measure the difference accurately, and in some cases the transceiver can even be damaged.
+
+224
+00:19:50,766 --> 00:19:56,516
+所以即使是RS485，你也需要一根公共线来把设备的接地参考连接在一起。
+So even with RS485, you need a common wire that ties the device's ground references together.
+
+225
+00:19:56,878 --> 00:20:04,976
+RS485常被称为两线制，但实际上你应该走三根线：A线、B线和公共线。
+RS485 is often called two wire, but in practice you should run three wires, line A, line B, and the common wire.
+
+226
+00:20:05,198 --> 00:20:11,812
+串口Modbus规范也要求两线制RS485必须包含公共线。
+The modbus over serial line specification also requires two wire RS485 to include the common wire.
+
+227
+00:20:12,174 --> 00:20:16,816
+最后，A和B这些引脚名称常让现场人员感到困惑。
+Finally, the PIN names, A and B, trip up a lot of people in the field.
+
+228
+00:20:17,102 --> 00:20:24,096
+RS-485标准本身将A端定义为反相端，B端定义为同相端。
+The RS-485 standard itself defines terminal A as the inverting terminal and terminal B as the non-inverting terminal.
+
+229
+00:20:24,270 --> 00:20:28,260
+所以对于逻辑1，B端电压高于A端。
+So for a logic one, terminal B is higher than terminal A.
+
+230
+00:20:28,942 --> 00:20:35,748
+但许多收发器制造商的做法相反，他们把A端标注为非反向，B端标注为反向。
+But many transceiver manufacturers do the opposite and label terminal A as non-inverting and terminal B as inverting.
+
+231
+00:20:36,078 --> 00:20:41,092
+结果就是，取决于设备，标注为A的端子可能具有不同的极性。
+As a result, depending on the equipment, a terminal labeled A can have either polarity.
+
+232
+00:20:41,454 --> 00:20:44,452
+一家厂商的A端可能是另一家厂商的B端。
+One vendor's terminal A is another vendor's terminal B.
+
+233
+00:20:44,782 --> 00:20:49,892
+这就是为什么你常在现场听到，如果RS485完全没反应，就试着交换A和B线。
+That's why you often hear in the field, if RS485 doesn't work at all, try swapping lines A and B.
+
+234
+00:20:50,190 --> 00:20:56,868
+如果你把A和B线接反了，每个比特位都会反转，导致接收端出现帧错误或数值错误。
+If you connect lines A and B backwards, every bit is inverted, so the receiving end gets framing errors or wrong values.
+
+235
+00:20:57,166 --> 00:21:02,016
+接反了不会损坏收发器，所以交换它们来检查是安全的。
+Connecting them backwards won't damage the transceiver, so swapping them to check is a safe thing to do.
+
+236
+00:21:02,318 --> 00:21:08,868
+连接设备时，最好先查阅数据手册确认哪个是非反向端，而不是只看名称。
+When you connect equipment, it's a good idea to check the datasheet
+first for which terminal is non inverting rather than going by the names.
+
+237
+00:21:09,486 --> 00:21:18,564
+为了避免这种混淆，Modbus规范使用了不同的名称D0和D1，
+其中D1是空闲状态下电压较高的那根线。
+To avoid this kind of confusion, the mod bus specification uses separate names, D0 and D1,
+where D1 is the line that is higher in the idle state.
+
+238
+00:21:20,206 --> 00:21:23,908
+好了，我们现在已经了解了RS485如何连接多个设备。
+Alright, we've now seen how RS485 connects multiple devices.
+
+239
+00:21:24,238 --> 00:21:32,772
+但即使你按照数据手册完全正确地接线，实际安装中往往仍无法通信，或者数据偶尔会损坏。
+But even when you wire the transceiver exactly as the datasheet shows, a real installation often doesn't communicate at all,
+or the data gets corrupted every now and then.
+
+240
+00:21:33,102 --> 00:21:41,540
+在大多数情况下，原因是四件事之一：反射、不稳定的空闲状态、地电位和浪涌，以及布线拓扑。
+In most cases, the cause is one of four things reflection, an unstable idle state, ground and surges, and the wiring topology.
+
+241
+00:21:41,838 --> 00:21:43,300
+让我们逐一来看。
+Let's take them one at a time.
+
+242
+00:21:43,630 --> 00:21:44,932
+首先是反射。
+First, reflection.
+
+243
+00:21:45,262 --> 00:21:52,624
+信号边缘沿电缆传输的速度比光速慢，所以在普通电缆中，一个边缘走过一米大约需要 5 纳秒。
+Signal edges travel along a cable more slowly than light, so in an ordinary cable,
+an edge takes about five nanoseconds to cover one meter.
+
+244
+00:21:52,942 --> 00:21:58,040
+对于 100 米长的电缆，单程大约是 0.5 微秒，往返大约是 1 微秒。
+For a 100 meter cable, that's about half a microsecond one way and about one microsecond for the round trip.
+
+245
+00:21:58,734 --> 00:22:04,516
+如果信号的上升时间并不比这个延迟长多少，那么电缆就会表现为传输线，而不是简单的导线。
+If the signal's rise time isn't much longer than this delay, the cable behaves as a transmission line rather than a simple wire.
+
+246
+00:22:04,846 --> 00:22:09,732
+在传输线上，传输中的信号会将电缆的特征阻抗视为负载。
+On a transmission line, a traveling signal sees the cable's characteristic impedance as its load.
+
+247
+00:22:10,062 --> 00:22:15,264
+如果阻抗在电缆末端突然变化，部分信号就会向相反方向传回。
+If the impedance changes abruptly at the end of the cable, part of the signal travels back in the opposite direction.
+
+248
+00:22:15,470 --> 00:22:16,644
+这就是我们所说的反射。
+That's what we call reflection.
+
+249
+00:22:16,942 --> 00:22:24,624
+如果电缆末端没有连接任何东西，接收端的输入阻
+抗就远高于电缆阻抗，因此大部分信号都会被反射。
+If nothing else is connected at the end of the cable, the receiver's input
+impedance is much higher than the cable's, so most of the signal is reflected.
+
+250
+00:22:24,878 --> 00:22:28,624
+反射信号会叠加到原始信号上，并在边缘之后产生振铃。
+The reflected signal adds to the original one and produces ringing after the edge.
+
+251
+00:22:28,846 --> 00:22:32,944
+在严重的情况下，它会再次跨越阈值，导致位读取错误。
+In bad cases, it crosses the threshold again and bits are misread.
+
+252
+00:22:33,166 --> 00:22:35,396
+终端电阻可以防止这种反射。
+A termination resistor prevents this reflection.
+
+253
+00:22:36,046 --> 00:22:42,692
+在电缆末端，在两根线之间连接一个等于特征阻抗的 120 欧姆电阻。
+At the cable end, connect a resistor of 120 ohms equal to the characteristic impedance across the two wires.
+
+254
+00:22:43,054 --> 00:22:48,064
+信号能量随后会在该电阻中耗散，因此几乎不会产生反射。
+The signal energy is then dissipated in that resistor so almost no reflection occurs.
+
+255
+00:22:48,462 --> 00:22:53,104
+终端电阻只安装在总线的两个末端，所以总共只有两个。
+Termination resistors go only at the two ends of the bus, so there are exactly two of them.
+
+256
+00:22:53,390 --> 00:22:55,044
+你不需要在每个设备上都装一个。
+You don't put one on every device.
+
+257
+00:22:55,470 --> 00:23:01,024
+当两个 120 欧姆电阻并联时，驱动器看到的负载是 60 欧姆。
+With two resistors of 120 ohms in parallel, the driver sees a 60 ohm load.
+
+258
+00:23:01,262 --> 00:23:03,904
+再加一个，负载就会降到 40 欧姆。
+Add a third, and the load drops to 40 ohms.
+
+259
+00:23:04,334 --> 00:23:07,584
+驱动器电流会上升，而差分电压会下降。
+The driver current goes up and the differential voltage goes down.
+
+260
+00:23:07,854 --> 00:23:12,304
+添加的终端电阻越多，差分电压就越接近接收器的阈值。
+The more terminations you add, the closer the differential voltage gets to the receiver threshold.
+
+261
+00:23:12,686 --> 00:23:16,516
+实践中经常出现的一个错误与内置终端电阻有关。
+A mistake that comes up a lot in practice has to do with built-in termination.
+
+262
+00:23:17,198 --> 00:23:23,524
+许多 RS485 设备都有内置开关或跳线，用来开启或关闭终端电阻。
+Many RS485 devices have a built-in switch or jumper that turns the termination resistor on and off.
+
+263
+00:23:23,822 --> 00:23:29,956
+如果你在开关开启的情况下将设备连接到总线中间，实际上就是在那里增加了一个终端电阻。
+If you connect a device to the middle of the bus while this switch
+is on, you've effectively added one more termination resistor there.
+
+264
+00:23:30,350 --> 00:23:37,092
+所以当你连接设备时，只有总线两端的设备开启终端电阻，中间的设备必须关闭。
+So when you connect equipment, only the devices at the two ends of the
+bus get termination switched on, and the ones in between must have it off.
+
+265
+00:23:37,358 --> 00:23:39,332
+那么，你总是需要终端电阻吗？
+Do you always need a termination resistor then?
+
+266
+00:23:39,662 --> 00:23:45,316
+要判断反射是否是个问题，你需要对比信号通过电缆的延迟与其上升时间。
+To decide whether reflection is a problem, you compare the signal's delay through the cable with its rise time.
+
+267
+00:23:45,646 --> 00:23:52,612
+如果电缆很短，且边缘足够慢，使得反射在上升沿内就结束了，那么它们几乎不会影响位的形状。
+If the cable is short and the edges are slow enough that the reflections
+are over within the rising edge, they hardly affect the shape of the bits.
+
+268
+00:23:53,422 --> 00:23:59,716
+相反，一旦电缆的单程延迟达到上升时间的哪怕一小部分，反射就会开始出现在波形中。
+Conversely, once the cable's one-way delay is even a fraction of the rise time, reflections start to show up in the waveform.
+
+269
+00:24:00,078 --> 00:24:03,940
+这就是为什么几米的短距离在低速下通常不需要终端电阻也能工作。
+That's why a short run of a few meters at low speed often works without termination.
+
+270
+00:24:04,302 --> 00:24:11,904
+但如果距离达到几十米或更长，或者你使用的是具有快速边缘的收发器，
+最好将两端都加终端电阻作为默认做法。
+But if the run is tens of meters or longer, or you're using a transceiver with fast edges,
+it's better to treat termination at both ends as the default.
+
+271
+00:24:12,238 --> 00:24:13,508
+让我们对比三种情况。
+Let's compare three cases.
+
+272
+00:24:13,902 --> 00:24:16,224
+如果没有终端电阻，振铃现象就很明显。
+With no termination, the ringing is large.
+
+273
+00:24:16,558 --> 00:24:20,516
+如果只在驱动器端加终端电阻，振铃现象几乎没变。
+With termination only at the driver end, the ringing stays almost the same.
+
+274
+00:24:20,878 --> 00:24:24,324
+如果在远端加终端电阻，就能得到干净的方波。
+With termination at the far end, you get a clean square wave.
+
+275
+00:24:24,654 --> 00:24:28,224
+这是因为反射发生在信号到达的远端。
+That's because reflection happens at the far end, where the signal arrives.
+
+276
+00:24:28,526 --> 00:24:35,620
+但在半双工总线上，哪一端是远端取决于谁在发送，所以两端都要加终端电阻。
+But on a half duplex bus, which end is the far end depends on who's transmitting, so termination goes at both ends.
+
+277
+00:24:36,302 --> 00:24:45,892
+顺便提一下，Modbus 串行线路规范规定终端电阻为
+150 欧姆或 120 欧姆，并串联一个 1 纳法电容。
+By the way, the Modbus serial line specification lists the termination
+as either 150 ohms or 120 ohms in series with a 1 nanofarad capacitor.
+
+278
+00:24:46,286 --> 00:24:55,396
+无论哪种，原理都是让终端电阻匹配电缆的特征阻抗，所
+以在典型的 120 欧姆电缆上，这意味着大约 120 欧姆。
+Either way, the principle is to match the termination to the cable's characteristic
+impedance, so on typical cable rated at 120 ohms, that means about 120 ohms.
+
+279
+00:24:55,822 --> 00:24:58,624
+第二个原因出现在没有任何设备发送数据时。
+The second cause shows up when no device is transmitting.
+
+280
+00:24:58,798 --> 00:25:03,428
+在 RS485 总线上，设备大部分时间处于接收模式。
+On an RS485 bus, the devices spend most of their time in receive mode.
+
+281
+00:25:03,758 --> 00:25:06,692
+在那段时间里，没有任何驱动器在驱动总线。
+During that time, not a single driver is driving the bus.
+
+282
+00:25:07,024 --> 00:25:12,544
+这时，两条线路仅通过终端电阻连接，所以它们的电压变得几乎相等。
+Then, the two lines are connected only through the termination resistors, so their voltages become almost equal.
+
+283
+00:25:12,846 --> 00:25:15,652
+差分电压最终接近 0 伏。
+The differential voltage ends up near 0 volts.
+
+284
+00:25:16,302 --> 00:25:20,484
+但别忘了，接收器的阈值是正负 200 毫伏。
+But remember, the receiver threshold was plus or minus 200 millivolts.
+
+285
+00:25:20,814 --> 00:25:26,020
+0 伏正好处于这两个值之间，也就是标准未定义接收器输出的区域。
+0 volts sits right between those values, in the region where the standard doesn't define the receiver output.
+
+286
+00:25:26,350 --> 00:25:32,836
+在这种状态下，接收器输出可能是 1 也可能是 0，
+甚至哪怕只有一点点噪声，它也可能一直在切换。
+In this state, the receiver output may be 1 or it may be 0, and it can keep switching with even a small amount of noise.
+
+287
+00:25:33,008 --> 00:25:38,564
+现在，MCU 里的 UART 会把 RX 引脚上的任何下降沿都视为可能的起始位。
+Now, the UART in the MCU takes any falling edge on its RX pin as a possible start bit.
+
+288
+00:25:38,894 --> 00:25:45,508
+所以如果噪声让接收器输出变低超过半个位的时间，UART 就会把它当成起始位并接收整个字节。
+So if noise makes the receiver output go low for more than half a bit
+time, the UART accepts it as a start bit and receives a whole byte.
+
+289
+00:25:45,838 --> 00:25:48,768
+这就是为什么即使没有任何设备发送数据，也会收到垃圾字节。
+This is why garbage bytes come in even though no device sent anything.
+
+290
+00:25:49,134 --> 00:25:53,316
+这种方式接收到的字节是毫无意义的数值，而且经常伴随帧错误。
+Bytes received this way are meaningless values, and they often come with a framing error.
+
+291
+00:25:53,934 --> 00:26:00,036
+如果这样的垃圾字节出现在真实数据之前，接收固件就会把错误的字节当成消息的开头。
+If a garbage byte like that ends up in front of the real data, the
+receiving firmware takes the wrong byte as the start of the message.
+
+292
+00:26:00,366 --> 00:26:03,044
+防止这个问题的功能叫做故障安全。
+The feature that prevents this problem is called failsafe.
+
+293
+00:26:03,374 --> 00:26:10,084
+它的意思是，即使没有任何设备驱动总线，接收器输出始终为 1，也就是 UART 的空闲状态。
+It means that even when no device is driving the bus, the receiver output always comes out as one, the UART idle state.
+
+294
+00:26:10,350 --> 00:26:12,688
+第一种方法是使用偏置电阻。
+The first method is bias resistors.
+
+295
+00:26:12,974 --> 00:26:18,916
+一个电阻把同相端上拉到电源，另一个电阻把反相端下拉到地。
+One resistor pulls the non-inverting terminal up to the supply, and another pulls the inverting terminal down to ground.
+
+296
+00:26:19,118 --> 00:26:24,644
+这样，即使所有驱动器都禁用，两条线路之间也会有一个固定的差分电压。
+Then, even when all the drivers are disabled, there's a fixed differential voltage between the two lines.
+
+297
+00:26:24,974 --> 00:26:29,728
+如果这个电压大于 200 毫伏，接收器输出就会保持在 1。
+If this voltage is greater than 200 millivolts, the receiver output is held at 1.
+
+298
+00:26:30,094 --> 00:26:31,492
+让我们快速计算一下。
+Let's do a quick calculation.
+
+299
+00:26:32,174 --> 00:26:40,548
+假设我们有 5 伏电源，上拉和下拉电阻各为 560 欧
+姆，它们之间是两个终端电阻合并后的 60 欧姆。
+Suppose we have a 5 volt supply, a pull-up and a pull down of 560 ohms
+each, and between them 60 ohms, the two termination resistors combined.
+
+300
+00:26:40,878 --> 00:26:48,260
+两条线路之间的电压是 5 伏乘以 60 除以 1180，大约是 0.25 伏。
+The voltage between the two lines is 5 volts times 60 over 1180, which is about 0.25 volts.
+
+301
+00:26:48,654 --> 00:26:53,444
+这大于 200 毫伏，所以在空闲状态下，接收器输出被设为 1。
+That's greater than 200 millivolts, so in the idle state, the receiver output is set to 1.
+
+302
+00:26:53,774 --> 00:26:59,168
+不过，余量只有约 50 毫伏，所以在噪声较大的安装环境中，你可能需要更大的余量。
+The margin, though, is only about 50 millivolts, so in a noisy installation, you'd want more.
+
+303
+00:26:59,374 --> 00:27:06,020
+但在 3.3 伏电源下使用相同的电阻时，你会得到约 0.17 伏，这低于阈值。
+But with the same resistors on a 3.3 volt supply, you get about 0.17 volts, which is below the threshold.
+
+304
+00:27:06,638 --> 00:27:14,980
+在 3.3 伏时，你必须把电阻降到 390 欧姆才能得到约 0.24 伏，这刚好达到阈值。
+At 3.3 volts, you'd have to bring the resistors down to 390 ohms to get about 0.24 volts, which barely clears the threshold.
+
+305
+00:27:15,310 --> 00:27:21,508
+请记住，我接下来要展示的 Modbus 数值是假设 5 伏上拉，所以它们不涵盖这个 3.3 伏的情况。
+Keep in mind that the modbus values I'll show next assume a 5 volt pull-up, so they don't cover this 3.3 volt case.
+
+306
+00:27:21,838 --> 00:27:27,328
+所以你必须结合电源电压和终端电阻来选择偏置电阻的数值。
+So you have to pick the bias resistor values by looking at the supply voltage and the termination resistance together.
+
+307
+00:27:27,662 --> 00:27:40,768
+当总线需要偏置时，Modbus 串行线路规范要求上拉至 5 伏，并下拉至共模，
+每个电阻在 450 到 650 欧姆之间，并且它们只安装在总线的一个位置。
+When the bus needs biasing, the mod bus serial line specification calls for a pull-up to 5 volts and a pull down to the common,
+each between 450 and 650 ohms, and it puts them at only one place on the bus.
+
+308
+00:27:41,070 --> 00:27:43,088
+这里的关键词是“一个”。
+The keyword here is one.
+
+309
+00:27:43,918 --> 00:27:51,460
+这是因为如果每个设备都有偏置电阻，它们会并联在
+一起变成更小的电阻，驱动器就需要驱动更大的负载。
+That's because if every device has bias resistors, they combine in parallel
+into a smaller resistance, and the driver has a heavier load to drive.
+
+310
+00:27:51,790 --> 00:27:54,528
+它们通常安装在主设备或总线的一端。
+They usually go at the master device or at one end of the bus.
+
+311
+00:27:54,862 --> 00:27:58,564
+第二种方法是使用带有内置故障保护功能的收发器。
+The second method is to use a transceiver with a built-in fail-safe feature.
+
+312
+00:27:58,830 --> 00:28:03,820
+如今许多收发器将接收阈值移到负侧，而不是将其置于 0 伏中心。
+Many transceivers today shift the receive threshold to the negative side instead of centering it on zero volt.
+
+313
+00:28:04,238 --> 00:28:13,316
+例如，如果阈值位于 -200 毫伏到 -50 毫伏之间，接收器总是将 0 伏的差分电压读作 1。
+For example, if the threshold lies between minus 200 millivolts and minus 50 millivolts,
+the receiver always reads a differential voltage of 0 volts as a 1.
+
+314
+00:28:13,710 --> 00:28:21,252
+使用这样的芯片，当总线空闲、线路断开或两条线路短路时，接收器输出都会保持在 1。
+With a chip like this, the receiver output stays at 1 when the bus is
+idle, when a wire is broken, or when the two lines are shorted together.
+
+315
+00:28:21,902 --> 00:28:27,716
+然而，如果总线上混入了旧款收发器，你可能仍需要为那些设备配备偏置电阻。
+However, if there are older transceivers mixed in on the bus, you may still need bias resistors for those devices.
+
+316
+00:28:28,110 --> 00:28:30,468
+第三个原因是接地和浪涌。
+The third cause is ground and surges.
+
+317
+00:28:30,862 --> 00:28:37,508
+早些时候我们说过，RS485 接收器的共模电压范围是 -7 到 +12 伏。
+Earlier, we said the common mode voltage range of an RS485 receiver is minus 7 to plus 12 volts.
+
+318
+00:28:37,808 --> 00:28:43,684
+如果设备在同一栋建筑内并通过公共电线连接，在大多数情况下，共模电压会保持在这个范围内。
+If the devices are in the same building and connected by a common wire, the common mode voltage stays within this range in most cases.
+
+319
+00:28:44,046 --> 00:28:49,648
+但如果你连接不同建筑的设备，或者它们由不同的电源系统供电，地电位差可能会超过这个范围。
+But if you connect devices in different buildings or fed from different power systems,
+the ground potential difference can exceed this range.
+
+320
+00:28:49,870 --> 00:28:52,528
+在这种情况下，你需要使用隔离收发器。
+In that case, you use an isolated transceiver.
+
+321
+00:28:52,814 --> 00:29:00,964
+隔离收发器在芯片内部将 MCU 端与总线端电气隔离，并且仅通过隔离屏障传递信号。
+An isolated transceiver electrically separates the MCU side from the bus side
+inside the chip and passes only the signals across the isolation barrier.
+
+322
+00:29:01,582 --> 00:29:08,900
+总线端电路由独立的隔离电源供电，其地线参考到 RS485 共模线。
+The bus side circuitry runs from its own isolated supply, and its ground is referenced to the RS485 common wire.
+
+323
+00:29:09,262 --> 00:29:18,208
+这样一来，即使 MCU 端地线和总线地线之间存在巨大的电位差，
+总线端收发器仍能在其共模电压范围内运行。
+That way, even if there's a large potential difference between the MCU side ground and the bus ground,
+the bus side transceiver operates within its common mode voltage range.
+
+324
+00:29:18,542 --> 00:29:23,648
+在室外运行的长线路还可能受到雷击或切换大负载产生的瞬态浪涌影响。
+Long lines that run outdoors can also pick up transient surges from lightning or from switching large loads.
+
+325
+00:29:23,918 --> 00:29:27,300
+为了防止这种情况，你需要在两条总线线上都安装 TVS 二极管。
+To protect against this, you put TVS diodes on both bus lines.
+
+326
+00:29:27,630 --> 00:29:35,044
+对于 RS485，有专门匹配 -7 到 +12 伏非对称范围的 TVS 器件。
+For RS485, there are dedicated TVS parts matched to the asymmetric range of minus 7 to plus 12 volts.
+
+327
+00:29:35,310 --> 00:29:43,076
+在正常信号范围内，几乎没有电流流过它们，但当
+超出该范围的浪涌进入时，它们会导通并限制电压。
+In the normal signal range, almost no current flows through them, but when
+a surge beyond that range comes in, they conduct and limit the voltage.
+
+328
+00:29:43,374 --> 00:29:45,668
+第四个原因是布线拓扑。
+The fourth cause is the wiring topology.
+
+329
+00:29:46,350 --> 00:29:53,056
+RS-485 总线采用菊花链布线，设备依次连接在单条线上。
+An RS-485 bus is wired as a daisy chain, with the devices connected one after another in a single line.
+
+330
+00:29:53,358 --> 00:30:01,636
+一根电缆从第一个设备开始，依次经过后续设备，最后到达最后一个设备，终端电阻安装在两端。
+One cable run starts at the first device, passes through the following devices in turn, and ends at the last device,
+and the termination resistors go at both ends.
+
+331
+00:30:02,062 --> 00:30:06,628
+你应该避免使用星型拓扑，也就是线路从一点向多个方向分支的情况。
+You should avoid a star topology, where lines branch out in several directions from one point.
+
+332
+00:30:06,894 --> 00:30:15,844
+在星型拓扑中，存在多个线路末端，所以你无法确定该把终端电阻装在哪里，
+而且每个分支点处的阻抗都会变化，从而导致反射。
+In a star, there are several line ends, so you can't decide where the termination should go,
+and the impedance changes at every branch point, which causes reflections.
+
+333
+00:30:16,270 --> 00:30:22,256
+从总线上分支到设备的短线被称为支路，支路也必须尽可能短。
+The short wire that branches off the bus to a device is called a stub, and stubs also have to be kept as short as possible.
+
+334
+00:30:22,510 --> 00:30:27,972
+这是因为支路也是未终止线路，如果它变长，就会在末端产生反射。
+That's because a stub is also an unterminated line, so if it gets long, you get reflections at its end.
+
+335
+00:30:28,622 --> 00:30:36,816
+对于电缆，请使用特征阻抗约为 120 欧姆的双绞线，在噪声环境中使用屏蔽电缆。
+For the cable, use twisted pair with a characteristic impedance of about 120 ohms, and in a noisy environment, use shielded cable.
+
+336
+00:30:37,166 --> 00:30:44,484
+Modbus 串行线路规范要求使用屏蔽电缆，并规定每个电缆屏蔽层必须在其中一端连接到保护地。
+The mod bus serial line specification requires shielded cable and says
+each cable shield must be connected to protective ground at one end.
+
+337
+00:30:44,750 --> 00:30:53,604
+因此，当你第一次安装 RS485 总线，或者当它无法通信时，
+用一把万用表按顺序检查以下内容会有所帮助。
+So when you first install an RS485 bus, or when it isn't communicating,
+it helps to check the following, in order, with just one multimeter.
+
+338
+00:30:53,934 --> 00:30:58,372
+首先，关闭所有设备的电源，测量 A 线和 B 线之间的电阻。
+First, power off every device and measure the resistance between lines A and B.
+
+339
+00:30:58,670 --> 00:31:02,496
+如果两端的终端电阻安装正确，你会读到大约 60 欧姆。
+If termination is properly fitted at both ends, you'll read about 60 ohms.
+
+340
+00:31:02,894 --> 00:31:09,056
+读到 120 欧姆意味着缺少一个终端电阻，而 40 欧姆或更低则意味着存在多余的终端电阻。
+A reading of 120 ohms means one termination is missing, and 40 ohms or less means there are extra terminations.
+
+341
+00:31:09,742 --> 00:31:15,776
+如果有偏置电阻，它们的路径会并联，所以读数可能会略低于 60 欧姆。
+If there are bias resistors, their path adds in parallel so the reading can come out a little below 60 ohms.
+
+342
+00:31:16,174 --> 00:31:21,828
+接下来，开启所有电源，在没有任何设备发送数据的情况下，测量两条线路之间的电压。
+Next, power everything on and with no device transmitting, measure the voltage between the two lines.
+
+343
+00:31:22,126 --> 00:31:27,492
+如果同相端比反相端高出至少 200 毫伏，那么空闲状态就是正常的。
+If the non-inverting terminal is at least 200 millivolts higher than the inverting terminal, the idle state is fine.
+
+344
+00:31:27,726 --> 00:31:32,452
+如果你仅依赖故障安全收发器，读数接近 0 伏也是可以接受的。
+If you rely only on fail-safe transceivers, a reading near 0 volts is also acceptable.
+
+345
+00:31:32,814 --> 00:31:42,656
+然后检查公共线是否连接到每个设备，A 线和 B 线的极性在设备之间是否匹配，
+以及各处的波特率和数据格式是否一致。
+Then check that the common wire is connected at every device, that the polarity of lines A and B matches from device to device,
+and that the baud rate and data format are the same everywhere.
+
+346
+00:31:42,926 --> 00:31:46,372
+这几个检查就能发现大多数 RS-485 硬件问题。
+These few checks will catch most RS-485 hardware problems.
+
+347
+00:31:48,142 --> 00:31:50,336
+到目前为止，所有的硬件都已经连接好了。
+At this point, all the hardware is connected.
+
+348
+00:31:50,670 --> 00:31:54,340
+剩下的就是时序问题，即固件何时开启和关闭驱动器。
+What's left is the timing, when the firmware turns the driver on and off.
+
+349
+00:31:54,670 --> 00:31:59,216
+在 RS485 中，MCU 必须自己控制 DE 引脚。
+On RS485, the MCU has to control the DE pin itself.
+
+350
+00:31:59,566 --> 00:32:01,028
+操作顺序本身很简单。
+The sequence itself is simple.
+
+351
+00:32:01,326 --> 00:32:05,092
+在发送之前，你将 DE 置高以切换到发送模式。
+Before you send, you drive DE high to switch to transmit mode.
+
+352
+00:32:05,358 --> 00:32:06,852
+你通过 UART 发送数据。
+You send the data through the UART.
+
+353
+00:32:07,182 --> 00:32:10,176
+然后你再次将 DE 置低，回到接收模式。
+Then you drive DE low again to go back to receive mode.
+
+354
+00:32:10,446 --> 00:32:12,580
+问题在于什么时候将 DE 置低。
+The problem is when to drive DE low.
+
+355
+00:32:12,910 --> 00:32:19,940
+在 STM32 上，UART 外设被称为 USart，它有两个与传输相关的标志。
+On the STM32, the UART peripheral is called the USart, and it has two flags related to transmission.
+
+356
+00:32:20,336 --> 00:32:24,292
+TXE 是表示发送数据寄存器为空的标志。
+TXE is the flag that says the transmit data register is empty.
+
+357
+00:32:24,974 --> 00:32:26,816
+TC 是传输完成。
+TC is transmission complete.
+
+358
+00:32:26,990 --> 00:32:31,056
+这个标志表示每一个比特，直到最后一个比特，都已经发送到了线上。
+The flag that says every bit, down to the last one, has gone out onto the line.
+
+359
+00:32:31,470 --> 00:32:37,776
+USart 将数据寄存器中的字节移动到移位寄存器中，然后从移位寄存器中逐比特发送出去。
+The USart moves the byte in the data register into the shift register and then sends it out of the shift register one bit at a time.
+
+360
+00:32:38,126 --> 00:32:41,444
+因此，TXE 在最后一个字节进入移位寄存器的瞬间就会被置位。
+So TXE is set the moment the last byte moves into the shift register.
+
+361
+00:32:41,710 --> 00:32:45,060
+在那一刻，那个字节几乎还没有传输到总线上。
+At that moment, almost none of that byte has gone out onto the line yet.
+
+362
+00:32:45,390 --> 00:32:50,416
+如果你在 TXE 时将 DE 拉低，驱动器会在最后一个字节还在传输时就关闭。
+If you drive DE low on TXE, the driver turns off while the last byte is still going out.
+
+363
+00:32:50,606 --> 00:32:53,136
+那么另一个设备就无法正确接收到最后一个字节。
+Then the other device doesn't receive the last byte correctly.
+
+364
+00:32:53,422 --> 00:32:56,416
+所以你必须等到 TC 置位后，才将 DE 拉低。
+So you must drive DE low only after TC is set.
+
+365
+00:32:56,686 --> 00:33:01,668
+这是因为只有在最后一个字节完全传输出去（包括停止位）后，TC 才会置位。
+That's because TC is set only after the last byte has gone out completely, including its stop bit.
+
+366
+00:33:02,254 --> 00:33:05,696
+另一方面，DE 拉低得太晚也是个问题。
+On the other hand, driving DE low too late is also a problem.
+
+367
+00:33:06,062 --> 00:33:13,412
+如果另一个设备在接收到数据后立即开始回复，而你的驱动器仍处于启用状态，
+那么两个驱动器就会同时驱动总线。
+If the other device starts its reply as soon as it receives the data and your driver is still enabled,
+two drivers end up driving the bus at the same time.
+
+368
+00:33:13,742 --> 00:33:16,580
+这样一来，另一个设备的回复开头就会被破坏。
+Then the beginning of the other device's reply gets corrupted.
+
+369
+00:33:16,910 --> 00:33:24,900
+如果你使用 Hall，阻塞式发送函数会在 TC 置位前才返回，
+所以你可以在函数返回后立即将 DE 拉低。
+If you're using Hall, the blocking transmit function waits for TC before it returns,
+so you can drive DE low right after the call returns.
+
+370
+00:33:25,358 --> 00:33:33,412
+相比之下，中断和 直接内存访问 传输函数会立即返
+回，所以你必须在传输完成回调函数中将 DE 拉低。
+By contrast, the interrupt and DMA transmit functions return right
+away, so you have to drive DE low in the transmit complete callback.
+
+371
+00:33:33,776 --> 00:33:40,496
+此外，许多 STM32 系列（如 STM32G4）都有硬件支持此功能的特性。
+Also, many STM32 families, such as the STM32G4, have a feature that does this in hardware.
+
+372
+00:33:40,718 --> 00:33:42,656
+这就是 USart 的驱动器使能模式。
+That's the driver enable mode of the USart.
+
+373
+00:33:43,310 --> 00:33:47,296
+启用此模式后，USart 会自行控制 DE 引脚。
+With this mode enabled, the USart controls the DE pin itself.
+
+374
+00:33:47,662 --> 00:33:53,156
+它会在发送第一个比特前将 DE 拉高，并在最后一个停止位传输出去后将其拉低。
+It drives DE high before sending the first bit and drives it low after the last stop bit has gone out.
+
+375
+00:33:53,486 --> 00:34:00,132
+从 DE 拉高到第一个比特的时间，以及从最后一个比
+特到 DE 拉低的时间，也可以在寄存器中进行设置。
+The time from DE going high to the first bit and the time from the last bit to DE going low can also be set in registers.
+
+376
+00:34:00,494 --> 00:34:06,788
+在 Cube MX 中，你只需为该 UART 启用硬件流控 RS485 选项即可。
+In Cube MX, you enable the hardware flow control RS485 option for that UART.
+
+377
+00:34:07,054 --> 00:34:10,735
+DE 信号随后会从该 USart 的 RTS 引脚输出。
+The DE signal then comes out on the RTS pin of that USart.
+
+378
+00:34:11,056 --> 00:34:19,331
+顺便说一下，如果你在 STM32G4 上启用传输 FIFO，标志位的名称会略有变化，但结论是一样的。
+By the way, if you enable the transmit FIFO on the STM32G4, the flag names change a little, but the conclusion is the same.
+
+379
+00:34:19,775 --> 00:34:22,416
+DE 必须在 TC 之后拉低。
+DE has to go low after TC.
+
+380
+00:34:22,862 --> 00:34:31,972
+不过有些系列，比如 STM32F4，就没有这个功能，所以你必须用 AGPIO 和 TC 中断来手动处理。
+Some families though, such as the STM32F4, don't have this feature, so you have to handle it yourself with AGPIO and the TC interrupt.
+
+381
+00:34:32,558 --> 00:34:40,835
+在接收端，如果你一直保持 RE bar 为低电平，接收器就会一直处于启用状态，
+因此你发送的数据也会直接回到你自己的 RX 中。
+On the receive side, if you keep RE bar low all the time, the receiver stays enabled,
+so the data you send also comes straight back into your own RX.
+
+382
+00:34:41,101 --> 00:34:42,308
+这被称为回显。
+This is called echo.
+
+383
+00:34:42,606 --> 00:34:49,252
+如果你把 DE 和 RE bar 短接，你在传输时接收器就会被禁用，这样就不会有回显进入了。
+If you tie DE and RE bar together, the receiver is disabled while you transmit, so no echo comes in.
+
+384
+00:34:49,456 --> 00:34:56,735
+在这种情况下，接收器的输出会进入高阻抗状态，所以确保你在 MCU 的 RX 引脚上加上上拉电阻。
+In that case, the receiver output goes to a high impedance state, so make sure you put a pull-up on the RX pin of the MCU.
+
+385
+00:34:57,230 --> 00:34:58,976
+相反的方法也会被用到。
+The opposite approach is also used.
+
+386
+00:34:59,310 --> 00:35:04,292
+你会故意接收回显，并检查你发送的字节是否正确地传输到了总线上。
+You receive the echo on purpose and check whether the bytes you sent went out onto the bus correctly.
+
+387
+00:35:04,654 --> 00:35:14,340
+到目前为止，我们看到的收发器和 DE 控制是硬件特性，它们允许多个设备在同一条线上传输，
+但它们并不能决定哪个设备传输，或者什么时候传输。
+So far, the transceivers and DE control we've looked at are hardware features that let several devices transmit on the same line,
+but they don't determine which device transmits, or when.
+
+388
+00:35:14,990 --> 00:35:22,500
+如果两个设备同时启用 DE，RS485 硬件无法阻止这种情况，信号就会被破坏。
+If two devices enable DE at the same time, the RS485 hardware can't prevent it, and the signal is simply corrupted.
+
+389
+00:35:22,830 --> 00:35:28,356
+因此，传输顺序必须由运行在 RS485 之上的通信规则来设定。
+So the transmit order has to be set by communication rules that run on top of RS485.
+
+390
+00:35:28,718 --> 00:35:30,116
+我们将在下一个视频中讲解这个内容。
+We'll cover that in the next video.
+
+391
+00:35:31,726 --> 00:35:35,300
+现在，让我们来看看到目前为止涵盖的所有内容在实际波形上的表现。
+Now, let's look at everything we've covered so far on actual waveforms.
+
+392
+00:35:35,662 --> 00:35:38,576
+我们不使用真实的电路板，而是使用电路仿真。
+Instead of a real board, we'll use a circuit simulation.
+
+393
+00:35:38,830 --> 00:35:47,588
+在仿真中，我加入了一个驱动器和一个接收器，一段100米的双绞线，
+以及两端的120欧姆终端电阻，还有偏置电阻。
+In the simulation, I included a driver and a receiver, a 100 meter twisted
+pair, and a 120 ohm termination at both ends, plus the bias resistors.
+
+394
+00:35:47,886 --> 00:35:55,216
+电缆被建模为特征阻抗为120欧姆、每米延迟约5纳秒的传输线。
+The cable is modeled as a transmission line with a characteristic impedance of 120 ohms and a delay of about 5 nanoseconds per meter.
+
+395
+00:35:55,534 --> 00:36:01,376
+偏置电阻使用3.3伏电源下的390欧姆电阻，就是我们在第7章计算出的数值。
+The bias uses 390 ohm resistors on a 3.3 volt supply, the value we worked out in chapter 7.
+
+396
+00:36:01,678 --> 00:36:09,348
+驱动器是一个基于3.3伏RS485收发器的简单模型，仅保留输出电阻和边缘变化率。
+The driver is a simple model based on a 3.3 volt RS485 transceiver, keeping only the output resistance and the edge rate.
+
+397
+00:36:09,966 --> 00:36:16,356
+我将接收器建模为一个阈值接近0伏的比较器，就像一个没有故障安全功能的普通接收器一样。
+I modeled the receiver as a comparator with its threshold near 0 volts, like an ordinary receiver with no failsafe feature.
+
+398
+00:36:16,718 --> 00:36:21,444
+然后，一个UART解码程序来解析接收器的输出，并将其显示为字节。
+Then a UART decoder program interprets the receiver output and displays it as bytes.
+
+399
+00:36:21,870 --> 00:36:28,576
+UART设置是每秒19,200比特，8位数据，偶校验，以及一个停止位。
+The UART settings are 19,200 bits per second, 8 data bits, even parity, and one stop bit.
+
+400
+00:36:28,974 --> 00:36:31,376
+这些设置的原因将在下一个视频中讨论。
+The reason for these settings comes up in the next video.
+
+401
+00:36:31,726 --> 00:36:35,300
+在传输端，我们一次性发送今天的8个字节。
+On the transmit side, we send today's 8 bytes in one go.
+
+402
+00:36:35,694 --> 00:36:40,016
+首先，是发送端MCU的TX引脚上的波形。
+First, the waveform on the TX pin of the transmitting MCU.
+
+403
+00:36:40,302 --> 00:36:44,420
+这是一个在0伏和3.3伏之间切换的UART波形。
+It's a UART waveform switching between 0 volts and 3.3 volts.
+
+404
+00:36:44,686 --> 00:36:49,188
+接下来是总线线路A和B，它们是收发器的输出。
+Next, bus lines A and B, which are the transceiver outputs.
+
+405
+00:36:49,902 --> 00:36:55,620
+两条线路向相反方向移动，如果你绘制它们之间的差值，就能得到差分波形。
+The two lines move in opposite directions, and if you plot the difference between them, you get the differential waveform.
+
+406
+00:36:56,014 --> 00:37:03,076
+如果你把DE信号也画出来，DE在第一个字节之前变高，在最后一个字节的停止位之后变低。
+If you plot the DE signal too, DE goes high just before the first byte and goes low after the stop bit of the last byte.
+
+407
+00:37:03,374 --> 00:37:07,056
+现在，让我们看看接收端，也就是100米外的远端。
+Now, let's look at the receive side, at the far end, 100 meters away.
+
+408
+00:37:07,278 --> 00:37:14,256
+信号大约延迟了半微秒到达，当解码器解析接收器输出时，显示的8个字节与发送时完全一致。
+The signal arrives about half a microsecond later, and when the decoder interprets the receiver output,
+the 8 bytes show up exactly as they were sent.
+
+409
+00:37:14,446 --> 00:37:17,092
+接下来，我们把两端的终端电阻去掉。
+Next, let's pull the termination resistors at both ends.
+
+410
+00:37:17,326 --> 00:37:20,260
+你可以看到每个边缘由于反射产生的振铃。
+You can see ringing at every edge caused by reflections.
+
+411
+00:37:20,590 --> 00:37:29,988
+在每秒19,200比特的速度下，一个比特大约长52微秒，因此振
+铃在每个比特的早期部分就平息了，接收到的数据依然正确。
+At 19,200 bits per second, one bit is about 52 microseconds long, so the ringing
+settles in the early part of each bit and the received data still comes out correct.
+
+412
+00:37:30,606 --> 00:37:39,844
+在更高速度下，振铃会占据更大比例的比特时间，如果反
+射很强，差分电压摆幅会接近阈值，导致比特可能被误读。
+At higher speeds, the ringing takes up a larger share of the bit time, and if the reflections are strong,
+the differential voltage swings close to the threshold and bits can be misread.
+
+413
+00:37:40,142 --> 00:37:46,436
+把两端的120欧姆电阻装回去，振铃就消失了，留下干净的方波。
+Put the 120 ohm resistors back at both ends and the ringing disappears, leaving a clean square wave.
+
+414
+00:37:46,766 --> 00:37:49,792
+接下来是空闲期，即没有任何设备在传输时。
+Next is the idle period, when no device is transmitting.
+
+415
+00:37:50,032 --> 00:37:57,412
+真实的线路也会拾取一些在两条线上不相等的噪声，所以我给仿真增加了几十毫伏的差分噪声。
+Real lines also pick up a little noise that isn't equal on both wires, so
+I added a few tens of millivolts of differential noise to the simulation.
+
+416
+00:37:57,806 --> 00:38:07,792
+有了这些噪声，如果你移除偏置电阻，差分电压会随
+噪声在0伏附近波动，接收器输出会在1和0之间切换。
+With that noise in place, if you remove the bias resistors, the differential voltage fluctuates around 0 volts with the noise,
+and the receiver output toggles between 1 and 0.
+
+417
+00:38:08,046 --> 00:38:12,836
+所以即使没有任何设备发送内容，UART解码器也会出现无意义的字节。
+So even though no device sent anything, meaningless bytes show up in the UART decoder.
+
+418
+00:38:13,486 --> 00:38:20,832
+把390欧姆的偏置电阻装回去，空闲差分电压会上升到约0.24伏。
+Put the 390 ohm bias resistors back, and the idle differential voltage rises to about 0.24 volts.
+
+419
+00:38:21,230 --> 00:38:25,188
+接收器输出被保持在1，那些垃圾字节就消失了。
+The receiver output is held at 1 and the garbage bytes disappear.
+
+420
+00:38:25,582 --> 00:38:30,180
+但这个结果是针对仿真接收器的，它的阈值接近0伏。
+But this result is for the simulated receiver, whose threshold is near 0 volts.
+
+421
+00:38:30,510 --> 00:38:41,540
+考虑到真实芯片最差情况下的 200 毫伏阈值，余量仅剩 36 毫伏，所以在实际应用中，
+你需要使用更强的偏置，或者使用具备故障保护功能的收发器。
+Against a real chip's worst case threshold of 200 millivolts, the margin is only 36 millivolts,
+so in practice you use a stronger bias, or you also use a fail-safe transceiver.
+
+422
+00:38:41,902 --> 00:38:46,404
+最后是固件在 TXE 标志位上将 DE 拉低的情况。
+Finally, the case where the firmware drives DE low on the TXE flag.
+
+423
+00:38:46,734 --> 00:38:53,732
+DE 在最后一个字节开始发出时就变低，之后由于偏置的作用，线路会返回到空闲状态。
+DE goes low as soon as the last byte starts going out, and after that, the line returns to the idle state because of the bias.
+
+424
+00:38:54,030 --> 00:38:58,948
+所以在 UART 解码器中，最后一个字节要么丢失，要么显示为错误数值。
+So in the UART decoder, the last byte is either missing or shows up as the wrong value.
+
+425
+00:38:59,630 --> 00:39:05,380
+如果你在 TC 时将 DE 拉低，或者使用硬件 DE 模式，所有 8 个字节都能正确接收。
+If you drive DE low on TC or use the hardware DE mode, all eight bytes come in correctly.
+
+426
+00:39:05,742 --> 00:39:11,876
+通过像这样一次添加或移除一个原因，你可以直接从波形上看到为什么需要每个组件。
+By adding and removing each cause one at a time like this, you can see right on the waveforms why each component is needed.
+
+427
+00:39:12,238 --> 00:39:16,592
+让我再提两点，在用真实零件构建这个电路时需要注意。
+Let me also mention two things to watch out for when you build this circuit with real parts.
+
+428
+00:39:16,910 --> 00:39:28,752
+到处可见的廉价蓝色 MAX 485 模块使用的是为 5V 电源设计的芯片，所以对于 3.3V 的 MCU，
+正确的选择是像 MAX 3485 这样的 3.3V 收发器。
+The cheap blue MAX 485 module you see everywhere uses a chip meant for a 5V supply, so for a 3.3V MCU,
+the right choice is a 3.3V transceiver such as the MAX 3485.
+
+429
+00:39:29,006 --> 00:39:32,400
+如果你在 5V 电压下运行，接收器的输出也是 5V。
+If you run it at 5V, the receiver output is also 5V.
+
+430
+00:39:32,832 --> 00:39:37,188
+所以首先要检查你的 MCU 上的 RX 引脚是否支持 5V 容限。
+so first check that the RX pin on your MCU is 5V tolerant.
+
+431
+00:39:37,838 --> 00:39:45,828
+此外，大多数这些模块板载已经有 120 欧姆的终端
+电阻，所以在总线中间的模块上，你必须把它移除。
+Also, most of these modules already have a 120 ohm termination resistor
+on board, so on a module in the middle of the bus, you have to remove it.
+
+432
+00:39:47,438 --> 00:39:50,500
+最后，让我们把这三种标准总结一下。
+To wrap up, let's summarize all three standards together.
+
+433
+00:39:50,832 --> 00:39:55,492
+RS232 是单端、点对点且全双工的。
+RS232 is single-ended, point-to-point, and full duplex.
+
+434
+00:39:55,822 --> 00:40:04,992
+它使用较大的电压，从约 5 伏到 15 伏，通常在 19.2 kbps 下传输距离可达约 15 米。
+It uses large voltages, from about 5 volts up to 15 volts, and it usually runs up to about 15 meters at 19.2 kbps.
+
+435
+00:40:05,632 --> 00:40:10,432
+RS422 是差分的，一个驱动器可以驱动多达 10 个接收器。
+RS422 is differential, and one driver can drive up to 10 receivers.
+
+436
+00:40:10,926 --> 00:40:18,084
+通过两对线，它是全双工的，传输距离可达 1200 米，或者在短距离下可达 10 Mbps。
+With two pairs, it's full duplex, and it can reach up to 1200 meters, or up to 10 Mbps over short distances.
+
+437
+00:40:18,352 --> 00:40:26,148
+RS485 也是差分的，但它的驱动器可以切换到高阻抗状态，
+因此多个设备可以在同一条线上轮流传输。
+RS485 is also differential, but its driver can be switched off into a high impedance state,
+so several devices can take turns on the same line.
+
+438
+00:40:26,798 --> 00:40:29,028
+基准是 32 个单位负载。
+The baseline is 32 unit loads.
+
+439
+00:40:29,486 --> 00:40:39,872
+使用额定为 1/8 单位负载的芯片，理论上你可以连接多达 256 个设备，并且和 RS422 一样，
+在低数据速率下可达约 1200 米。
+With chips rated at 1 8th unit load, you can connect up to 256 devices in theory, and like RS422,
+it reaches about 1200 meters at low data rates.
+
+440
+00:40:40,174 --> 00:40:45,312
+如果你看过本频道关于 CAN 的视频，你会记得 CAN 也是差分的。
+If you've watched the CAN video on this channel, you'll remember that CAN is also differential.
+
+441
+00:40:45,582 --> 00:40:52,992
+在 CAN 中，即使多个设备同时开始传输，硬件也会进行仲裁，确保只有一个设备继续传输。
+In CAN, even if several devices start transmitting at the same time, the hardware arbitrates so that only one keeps transmitting.
+
+442
+00:40:53,358 --> 00:40:55,632
+RS485 没有这样的功能。
+RS485 has no such feature.
+
+443
+00:40:55,982 --> 00:41:00,164
+所以在 RS485 上，传输顺序必须由软件规则设定。
+So on RS485, the transmit order has to be set by software rules.
+
+444
+00:41:00,366 --> 00:41:03,392
+现在，让我们回到开头展示的那 8 个字节。
+Now, let's go back to the eight bytes I showed you at the beginning.
+
+445
+00:41:03,662 --> 00:41:08,112
+这 8 个字节到达 100 米外的远端时，没有出现任何位错误。
+These eight bytes reach the far end, 100 meters away, without a single bit error.
+
+446
+00:41:08,334 --> 00:41:10,500
+但这些数字到底意味着什么呢？
+But what do these numbers actually mean?
+
+447
+00:41:11,150 --> 00:41:16,420
+你无法判断数据是发给哪个设备的，它是在请求读取，还是在请求写入。
+You can't tell which device the data is for, what it's asking to read, or whether it's asking to write instead.
+
+448
+00:41:16,782 --> 00:41:20,932
+而且如果噪声在传输过程中翻转了一个位，接收端如何检测出来呢？
+And if noise flipped a single bit along the way, how could the receiving side detect it?
+
+449
+00:41:21,262 --> 00:41:25,988
+在同一条线上有多个设备时，目前还没有规则规定哪个设备接下来传输。
+With several devices on the same line, there's also no rule yet for which one transmits next.
+
+450
+00:41:26,432 --> 00:41:29,444
+RS485 并没有定义这些内容。
+RS485 doesn't define any of these things.
+
+451
+00:41:29,806 --> 00:41:32,260
+从这里开始，你就需要一种通信协议了。
+From here on, you need a communication protocol.
+
+452
+00:41:32,526 --> 00:41:41,540
+在下一个视频中，我们将通过最广泛使用的协议 Modbus RTU，
+在 RS485 之上逐个字段地解析这 8 个字节。
+In the next video, we'll decode these 8 bytes field by field with Modbus RTU, the most widely used protocol, on top of RS485.
+
+453
+00:41:41,806 --> 00:41:44,644
+然后我们会在 STM32 上亲自实现它。
+Then we'll implement it ourselves on an STM32.
+
+454
+00:41:45,020 --> 00:41:45,680
+感谢观看！
+Thank you for watching!
+

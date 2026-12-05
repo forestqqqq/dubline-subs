@@ -1,0 +1,1816 @@
+1
+00:00:00,078 --> 00:00:04,836
+Connect two MCUs over UART on your desk, and these eight bytes arrive exactly as sent.
+
+2
+00:00:05,102 --> 00:00:11,076
+Now move one of them 100 meters away, out next to some heavy machinery, and the bytes that arrive are no longer the ones you sent.
+
+3
+00:00:11,438 --> 00:00:15,440
+Same code, same bond rate, but now the edges are slow and noisy.
+
+4
+00:00:15,694 --> 00:00:21,600
+This video is about fixing exactly that, so the next long serial link you build works the first time you power it up.
+
+5
+00:00:21,838 --> 00:00:30,480
+Add an RS-485 transceiver at each end, wire the bus correctly, and with the same UART settings, the same eight bytes arrive clean, 100 meters away.
+
+6
+00:00:30,830 --> 00:00:32,480
+The UART frame never changed.
+
+7
+00:00:32,718 --> 00:00:36,260
+What changed is the electrical side, how the bits are driven onto the wire.
+
+8
+00:00:36,814 --> 00:00:44,228
+That electrical layer is what RS232, RS422, and RS485 define, and each one fixes a limit of the one before it.
+
+9
+00:00:44,494 --> 00:00:47,760
+You'll see why a 2-wire RS-485 bus still needs a third wire.
+
+10
+00:00:48,078 --> 00:00:51,600
+Then the biasing mistake that makes your receiver pick up bytes when nothing is transmitting at all.
+
+11
+00:00:51,822 --> 00:00:55,840
+And the firmware timing mistake that corrupts the last byte of every message you send.
+
+12
+00:00:56,142 --> 00:00:58,320
+I also made a free ebook that sums up this video.
+
+13
+00:00:58,542 --> 00:01:01,040
+The link is in the pinned comment, so you can grab it anytime.
+
+14
+00:01:01,294 --> 00:01:06,468
+We'll carry these same eight bytes the whole way through, and at the end, you'll see what they still can't tell the receiver.
+
+15
+00:01:08,046 --> 00:01:11,844
+First, let's briefly go over our starting point, the UART signal.
+
+16
+00:01:12,238 --> 00:01:15,428
+I won't cover all of UART here, only the parts we need today.
+
+17
+00:01:15,758 --> 00:01:19,120
+When there's no data to send, the UART holds the line high.
+
+18
+00:01:19,502 --> 00:01:20,900
+We call this the idle state.
+
+19
+00:01:21,294 --> 00:01:24,960
+To send data, it first drives the line low for one bit time.
+
+20
+00:01:25,198 --> 00:01:26,080
+That's the start bit.
+
+21
+00:01:26,350 --> 00:01:31,748
+Next come the 8 databit, least significant bit first, and finally a stop bit, which is high.
+
+22
+00:01:31,950 --> 00:01:36,196
+If you need it, you can also add a parity bit between the data and the stop bit.
+
+23
+00:01:36,782 --> 00:01:38,720
+Let's take the first of our 8 bytes.
+
+24
+00:01:38,958 --> 00:01:40,772
+On the line, it looks like this.
+
+25
+00:01:41,102 --> 00:01:47,652
+The start bit is low, only the first data bit is high, the other seven data bits are low, and the stop bit is high.
+
+26
+00:01:48,014 --> 00:01:55,204
+On an MCU like an STM32, this signal comes out at two voltages, 0 volts and 3.3 volts.
+
+27
+00:01:55,502 --> 00:01:59,396
+Notice that this 3.3 volts is measured relative to ground.
+
+28
+00:01:59,758 --> 00:02:05,348
+The receiving side compares the voltage on the signal line with its own ground to decide whether it's high or low.
+
+29
+00:02:05,774 --> 00:02:11,332
+Sending a signal this way over one signal line and a common ground is called single-ended signaling.
+
+30
+00:02:11,662 --> 00:02:15,364
+The three standards we're looking at today don't change this UART frame itself.
+
+31
+00:02:15,982 --> 00:02:20,932
+In other words, they keep the start bit, the data, and the stop bit exactly as they are.
+
+32
+00:02:21,262 --> 00:02:25,360
+What they define is which wires carry each bit and at what voltage.
+
+33
+00:02:25,870 --> 00:02:31,684
+So RS232, RS422, and RS485 are not communication protocols.
+
+34
+00:02:32,046 --> 00:02:34,148
+They're physical layer interface standards.
+
+35
+00:02:34,542 --> 00:02:38,916
+These standards don't cover what the bytes mean, device addresses, or error checking.
+
+36
+00:02:40,590 --> 00:02:45,188
+So why do problems show up when you send a 3.3 volt UART signal over a long wire?
+
+37
+00:02:45,518 --> 00:02:47,364
+There are three main causes.
+
+38
+00:02:47,694 --> 00:02:49,040
+The first is noise.
+
+39
+00:02:49,326 --> 00:02:54,720
+A factory has a lot of equipment that switches large currents quickly, like motor drives, inverters, and relays.
+
+40
+00:02:55,150 --> 00:03:00,644
+When a line runs past this kind of equipment, a noise voltage is induced on it through electromagnetic coupling.
+
+41
+00:03:00,910 --> 00:03:07,012
+With single-ended signaling, this noise adds directly to the signal and the receiver can't tell the two apart.
+
+42
+00:03:07,310 --> 00:03:20,080
+With standard 3.3 volt LVTTL levels, the guaranteed noise margin is only 0.4 volts, and even with the CMOS input levels of a typical 3.3 volt MCU, it's only about 1 volt.
+
+43
+00:03:20,558 --> 00:03:26,436
+So noise of less than 1 volt can be enough to make a low read as a high or a high read as a low.
+
+44
+00:03:27,054 --> 00:03:29,060
+The second is ground potential difference.
+
+45
+00:03:29,390 --> 00:03:36,080
+On a schematic, every ground is drawn as the same 0 volts, but the actual ground wiring is also a conductor with resistance.
+
+46
+00:03:36,462 --> 00:03:43,268
+Two devices 100 meters apart each get their power from a different place, and the ground wire is also carrying current from other equipment.
+
+47
+00:03:43,502 --> 00:03:47,844
+As that current flows through the resistance of the ground wire, it causes a voltage drop.
+
+48
+00:03:48,080 --> 00:03:53,444
+So there can be a potential difference of a few hundred millivolts to a few volts between the grounds of the two devices.
+
+49
+00:03:53,870 --> 00:03:59,780
+The receiving side measures voltage against its own ground, so this potential difference turns directly into signal error.
+
+50
+00:04:00,110 --> 00:04:02,372
+Ground is not the same zero volts everywhere.
+
+51
+00:04:02,606 --> 00:04:05,572
+This will come up again and again in today's video.
+
+52
+00:04:06,222 --> 00:04:08,868
+The third comes from the characteristics of the cable itself.
+
+53
+00:04:09,198 --> 00:04:13,828
+A cable has resistance that's proportional to its length and capacitance between its conductors.
+
+54
+00:04:14,158 --> 00:04:17,860
+Every time a bit changes, the driver has to charge and discharge this capacitance.
+
+55
+00:04:18,350 --> 00:04:25,988
+An MCU pin has limited drive strength, so as the baud rate goes up, charging the cable capacitance uses up a larger share of each bit time.
+
+56
+00:04:26,318 --> 00:04:32,964
+So the longer the wire, the slower the edges, and at higher baud rates, the voltage can't rise all the way within one bit time.
+
+57
+00:04:33,358 --> 00:04:41,220
+To sum up, UART fails on long wires because of a small voltage swing, single ended signaling reference to ground, and limited drive strength.
+
+58
+00:04:41,600 --> 00:04:50,244
+RS232, RS422, and RS485 came out in that order, each one addressing a limit of the one before.
+
+59
+00:04:51,854 --> 00:04:54,864
+The first approach was to make the voltage itself much larger.
+
+60
+00:04:55,246 --> 00:05:01,540
+RS-232 was first published in 1960 and it was originally made to connect computer terminals to modems.
+
+61
+00:05:01,902 --> 00:05:08,384
+Its official name today is TIA232, but in the field people still call it RS232.
+
+62
+00:05:08,654 --> 00:05:16,772
+With a load connected, an RS-232 driver outputs plus 5 to plus 15 volts, or minus 5 to minus 15 volts.
+
+63
+00:05:17,070 --> 00:05:24,548
+The receiver reads anything above plus 3 volts as one logic level and anything below minus 3 volts as the opposite logic level.
+
+64
+00:05:24,910 --> 00:05:29,156
+In between, from minus 3 to plus 3 volts, the level is undefined.
+
+65
+00:05:29,422 --> 00:05:36,516
+The driver puts out at least 5 volts, and the receiver only needs more than 3 volts, so you get at least 2 volts of noise margin.
+
+66
+00:05:37,198 --> 00:05:43,076
+In practice, transceiver outputs are about plus or minus 5 to 9 volts, depending on the chip.
+
+67
+00:05:43,406 --> 00:05:45,664
+This next part confuses a lot of people.
+
+68
+00:05:45,998 --> 00:05:49,412
+In RS232, the logic is inverted.
+
+69
+00:05:49,742 --> 00:05:54,944
+Logic 1, meaning the UART idle state and the stop bit, goes out as a negative voltage.
+
+70
+00:05:55,310 --> 00:05:58,980
+Logic 0, the start bit, goes out as a positive voltage.
+
+71
+00:05:59,310 --> 00:06:05,188
+So if you measure an RS232 transmit pin that isn't sending anything, you'll read a few volts negative.
+
+72
+00:06:05,518 --> 00:06:12,804
+If we convert the first byte we saw earlier to RS232, the waveform is inverted and the voltage swing becomes much larger.
+
+73
+00:06:13,166 --> 00:06:18,468
+So how do you get positive and negative voltages from an MCU that runs on 3.3 volts?
+
+74
+00:06:19,150 --> 00:06:21,796
+That's the job of an RS232 transceiver.
+
+75
+00:06:22,062 --> 00:06:24,452
+A typical one is the MAX3232.
+
+76
+00:06:24,846 --> 00:06:31,716
+This chip uses a charge pump with four external capacitors to generate a positive and a negative voltage from 3.3 volts.
+
+77
+00:06:32,078 --> 00:06:40,784
+It also converts the 0 volt and 3.3 volt signals from the MCU to RS232 voltages, inverting the logic at the same time.
+
+78
+00:06:41,070 --> 00:06:43,104
+On the receive side, it works the other way.
+
+79
+00:06:43,264 --> 00:06:49,700
+It takes RS232 voltages and converts them to 0 volt and 3.3 volt signals the MCU can read.
+
+80
+00:06:50,062 --> 00:06:54,864
+In 5 volt systems, you'll often see the MAX 232, which does the same job.
+
+81
+00:06:55,182 --> 00:07:00,804
+Besides voltages, RS232 also defines the connector and even the pin names.
+
+82
+00:07:01,518 --> 00:07:06,944
+The connector you'll see most often today is the 9 pin D sub, commonly called a DB9.
+
+83
+00:07:07,470 --> 00:07:15,972
+The RS232 standard itself specifies a 25-pin connector, and the 9-pin layout became a separate standard after it came into wide use on PCs.
+
+84
+00:07:16,238 --> 00:07:23,664
+On a PC style port, pin 2 is receive, pin 3 is transmit, and pin 5 is signal ground.
+
+85
+00:07:23,950 --> 00:07:32,064
+Transmit has to go to the other side's receive, so when you connect two devices of the same type, you use a cable with pins 2 and 3 crossed.
+
+86
+00:07:32,270 --> 00:07:34,500
+This is called a null modem cable.
+
+87
+00:07:34,864 --> 00:07:41,024
+RS232 also splits devices into two types, DTE and DCE.
+
+88
+00:07:41,424 --> 00:07:45,540
+DTE is data terminal equipment, like a computer or a terminal.
+
+89
+00:07:45,904 --> 00:07:51,748
+DCE is data circuit terminating equipment, usually just called data communication equipment, like a modem.
+
+90
+00:07:52,398 --> 00:08:01,924
+To connect a DTE to a DCE, you use a regular straight-through cable, and to connect two DTEs, you use a null modem cable.
+
+91
+00:08:02,318 --> 00:08:05,412
+The remaining pins carry signals for flow control and status checking.
+
+92
+00:08:05,774 --> 00:08:12,304
+RTS and CTS are signals the two sides exchange in hardware to say whether it's okay to send data right now.
+
+93
+00:08:12,558 --> 00:08:18,304
+DTR and DSR are signals that indicate whether the other device is powered on and connected.
+
+94
+00:08:18,574 --> 00:08:24,304
+In most embedded equipment today, only three wires are used TX, RX, and ground.
+
+95
+00:08:24,782 --> 00:08:27,184
+So how far can RS232 go?
+
+96
+00:08:27,534 --> 00:08:29,824
+The current standard doesn't specify a distance.
+
+97
+00:08:30,064 --> 00:08:35,744
+Instead, it limits the load capacitance at the driver output to 2500 picofarads or less.
+
+98
+00:08:36,014 --> 00:08:41,504
+With typical cable, the usual guideline is about 15 meters at 19.2 kbps.
+
+99
+00:08:42,446 --> 00:08:45,072
+RS232 is still common today.
+
+100
+00:08:45,326 --> 00:08:51,812
+You'll find it on console ports of network gear, test instruments, GPS modules, and older industrial equipment.
+
+101
+00:08:52,110 --> 00:09:00,752
+Watch out though, many USB to serial cables on the market put out 3.3 volt or 5V TTL levels, not RS232 levels.
+
+102
+00:09:00,974 --> 00:09:11,552
+If you go by the name alone and plug a TTL, cable into the DB9 port of RS232 equipment, you won't get valid data, because both the voltage levels and the polarity are wrong.
+
+103
+00:09:11,790 --> 00:09:22,436
+And the other way around, if you wire an RS232 port straight to an MCU pin, its plus and minus voltages exceed the pin's absolute maximum rating and can damage the MCU.
+
+104
+00:09:23,118 --> 00:09:30,404
+So before you connect an unfamiliar serial port, it's a good idea to first measure the voltage on the transmit pin in the idle state, relative to ground.
+
+105
+00:09:30,734 --> 00:09:37,508
+On a DB9, if you measure pins 2 and 3 against pin 5, you can see right away which one is the transmit pin.
+
+106
+00:09:37,870 --> 00:09:40,996
+If you get a negative voltage, it's RS232.
+
+107
+00:09:41,294 --> 00:09:45,312
+If you get 3.3 or 5 volts, it's TTL level.
+
+108
+00:09:45,552 --> 00:09:51,152
+RS232 increased the noise margin by making the voltage larger, but it also has clear limits.
+
+109
+00:09:51,392 --> 00:09:55,300
+First, it's still single-ended signaling, measuring voltage against ground.
+
+110
+00:09:55,598 --> 00:09:59,652
+So ground potential differences and noise on the signal line still cause errors.
+
+111
+00:10:00,046 --> 00:10:03,620
+Second, it's point-to-point, connecting one driver to one receiver.
+
+112
+00:10:04,270 --> 00:10:09,188
+Third, it's hard to switch large voltages quickly, so speed and distance are limited.
+
+113
+00:10:09,550 --> 00:10:13,472
+To fix the first of these limits, we have to change what we measure the voltage against.
+
+114
+00:10:15,150 --> 00:10:19,620
+If ground differs from one device to the next, then we just don't use ground as the reference.
+
+115
+00:10:19,982 --> 00:10:22,084
+That approach is called differential signaling.
+
+116
+00:10:22,446 --> 00:10:26,192
+In a differential scheme, you send one data signal over two wires.
+
+117
+00:10:26,510 --> 00:10:30,192
+One wire carries the original signal and the other carries the inverted signal.
+
+118
+00:10:30,446 --> 00:10:33,188
+The receiver doesn't compare each wire's voltage to ground.
+
+119
+00:10:33,422 --> 00:10:36,100
+It only measures the voltage difference between the two wires.
+
+120
+00:10:36,398 --> 00:10:41,860
+The idea is that if one wire is higher than the other, that's a one, and if it's lower, that's a zero.
+
+121
+00:10:42,222 --> 00:10:43,952
+So what happens if noise comes in here?
+
+122
+00:10:44,174 --> 00:10:51,460
+If the two wires run side by side along the same path, noise coming from outside is induced on both wires at almost the same amplitude.
+
+123
+00:10:52,078 --> 00:10:56,352
+When one volt is added to one wire, the other wire gets one volt as well.
+
+124
+00:10:56,750 --> 00:11:02,980
+The receiver only looks at the difference, so when you subtract one wire from the other, the one volt common to both drops out.
+
+125
+00:11:03,310 --> 00:11:12,832
+A voltage that appears equally on both wires like this is called the common mode voltage, and the receiver's ability to ignore the common mode voltage is called common mode rejection.
+
+126
+00:11:13,134 --> 00:11:15,712
+A ground potential difference is handled the same way.
+
+127
+00:11:16,014 --> 00:11:18,432
+Say the two grounds differ by two volts.
+
+128
+00:11:18,766 --> 00:11:23,140
+Seen from the receiving end, both wire voltages shift by that same two volts.
+
+129
+00:11:23,502 --> 00:11:25,552
+So the difference between them doesn't change.
+
+130
+00:11:25,934 --> 00:11:29,188
+Let's put the same noise on both kinds of link and compare.
+
+131
+00:11:29,806 --> 00:11:34,372
+With a single-ended signal, the bit flips the moment the noise crosses the threshold.
+
+132
+00:11:34,702 --> 00:11:41,472
+On the other hand, with a differential signal, the difference waveform stays clean even when both wires swing up and down together.
+
+133
+00:11:41,710 --> 00:11:46,352
+That's why differential links usually use twisted pair cable, where the two wires are twisted around each other.
+
+134
+00:11:46,574 --> 00:11:52,912
+Twisting keeps both wires at almost the same position relative to the noise source, so the noise coupled onto each is about the same size.
+
+135
+00:11:53,166 --> 00:11:59,872
+And with each twist, the voltage induced in the loop between the two wires alternates in direction, so the differential part cancels out.
+
+136
+00:12:00,046 --> 00:12:06,564
+On top of that, the spacing between the two wires stays constant, so the cable's characteristic impedance is constant too.
+
+137
+00:12:07,182 --> 00:12:13,392
+Twisted pair made for RS485 usually has a characteristic impedance of about 120 ohms.
+
+138
+00:12:13,806 --> 00:12:16,964
+This value comes up again later when we talk about termination resistors.
+
+139
+00:12:17,230 --> 00:12:21,124
+Another advantage of differential signaling is that a small voltage is enough.
+
+140
+00:12:21,422 --> 00:12:34,212
+An RS422 or RS485 receiver reads one logic level when the difference between the two wires is greater than plus 200 millivolts and the opposite logic level when it's less than minus 200 millivolts.
+
+141
+00:12:34,574 --> 00:12:38,500
+That's much smaller than the 3 volts threshold of the RS-232 receiver.
+
+142
+00:12:38,862 --> 00:12:43,236
+The threshold is smaller, and yet differential signaling is more tolerant of noise.
+
+143
+00:12:43,726 --> 00:12:49,284
+That's because most of the noise arrives as common mode noise and it drops out when the difference is computed.
+
+144
+00:12:49,902 --> 00:12:54,340
+And a small voltage swing makes fast edges easier, so the data rate can go higher too.
+
+145
+00:12:54,606 --> 00:12:57,392
+Differential signaling does come with a condition, though.
+
+146
+00:12:57,710 --> 00:13:04,228
+For the receiver to measure the difference between the two wires accurately, the voltage on each wire has to be within the range the receiver can handle.
+
+147
+00:13:04,462 --> 00:13:06,992
+That range is called the common mode voltage range.
+
+148
+00:13:07,214 --> 00:13:15,044
+If the ground potential difference gets so large that the wire voltages go outside this range, the receiver doesn't work properly, even with differential signaling.
+
+149
+00:13:15,342 --> 00:13:19,152
+So differential signaling doesn't completely remove the need for a ground reference.
+
+150
+00:13:19,374 --> 00:13:23,652
+We'll look at this, again, in more detail, when we get to RS485.
+
+151
+00:13:25,262 --> 00:13:29,472
+The standard that formalized differential signaling is RS422.
+
+152
+00:13:29,838 --> 00:13:36,740
+RS-422 first came out in 1975, and it was designed to send data farther and faster than RS-232.
+
+153
+00:13:37,070 --> 00:13:42,564
+With a 100 ohm load, the driver puts out a differential voltage of at least 2 volts between the two wires.
+
+154
+00:13:42,830 --> 00:13:51,140
+The receiver uses a threshold of plus or minus 200 millivolts to decide the logic level, and it handles common mode voltage up to plus or minus 7 volts.
+
+155
+00:13:51,502 --> 00:13:56,272
+The maximum speed is 10 megabits per second, and the maximum distance is about 1200 meters.
+
+156
+00:13:56,622 --> 00:13:58,592
+But you can't get both of these numbers at the same time.
+
+157
+00:13:58,926 --> 00:14:02,180
+You only get 10 megabits per second on a short line, about 10 meters.
+
+158
+00:14:02,830 --> 00:14:07,908
+To go all the way to 1200 meters, you have to lower the speed to about 100 kilobits per second.
+
+159
+00:14:08,142 --> 00:14:13,792
+That's because the longer the line, the more the cable's resistance and capacitance attenuate the signal and slow down its edges.
+
+160
+00:14:14,032 --> 00:14:16,292
+Let's look at how RS422 is wired up.
+
+161
+00:14:16,622 --> 00:14:20,708
+One driver is connected to one pair, and you can add up to 10 receivers on that pair.
+
+162
+00:14:20,974 --> 00:14:23,952
+To communicate in both directions, you use two pairs.
+
+163
+00:14:24,238 --> 00:14:28,432
+One pair carries data in one direction and the other pair carries it back.
+
+164
+00:14:28,686 --> 00:14:39,716
+So RS-422 is usually a 4-wire full duplex link, and at the end of the line, farthest from the driver, you connect one termination resistor with the same value as the cable's characteristic impedance.
+
+165
+00:14:40,526 --> 00:14:44,192
+In chapter 7, I'll explain in detail why this resistor is needed.
+
+166
+00:14:44,526 --> 00:14:47,844
+RS-422 also shows up a lot in motor control.
+
+167
+00:14:48,174 --> 00:14:56,196
+Industrial encoders often send channel A and channel B together with inverted copies, and that output stage is often an RS422 line driver.
+
+168
+00:14:56,558 --> 00:15:00,432
+So can several devices communicate with each other over RS422?
+
+169
+00:15:00,672 --> 00:15:03,300
+One controller can send commands to 10 sensors.
+
+170
+00:15:03,598 --> 00:15:06,272
+After all, that's one driver and ten receivers.
+
+171
+00:15:06,574 --> 00:15:08,484
+The problem comes when the sensors reply.
+
+172
+00:15:08,782 --> 00:15:12,484
+The RS422 standard defines only one driver per line.
+
+173
+00:15:13,134 --> 00:15:16,644
+The conditions for several drivers sharing one line aren't in the standard.
+
+174
+00:15:16,878 --> 00:15:26,724
+For example, it doesn't define how much load a driver with its output turned off puts on the line, or what a driver has to withstand when another driver is driving the line at the same time.
+
+175
+00:15:27,086 --> 00:15:33,508
+Also, a driver whose output can't be turned off keeps driving the line to the idle state, even while it has nothing to send.
+
+176
+00:15:33,806 --> 00:15:42,212
+So if you connect 10 drivers to one line, every time one of them sends a zero, it drives the opposite voltage from the rest of the drivers and the outputs collide.
+
+177
+00:15:42,574 --> 00:15:48,708
+There are RS422 driver chips with an output enable pin, but the standard doesn't cover using them on a shared line.
+
+178
+00:15:49,006 --> 00:15:54,436
+You could run a separate line for each sensor's replies, but the more devices you add, the more wiring you need.
+
+179
+00:15:55,054 --> 00:16:01,632
+To sum up, in RS422 you can have several receivers, but only one device transmits on a given line.
+
+180
+00:16:02,030 --> 00:16:07,588
+For several devices to take turns transmitting on the same line, you have to be able to disconnect the driver from the line.
+
+181
+00:16:09,262 --> 00:16:13,152
+The standard that adds that capability is RS485.
+
+182
+00:16:13,518 --> 00:16:16,420
+RS-485 came out in 1983.
+
+183
+00:16:16,718 --> 00:16:26,084
+It keeps the differential signaling and the plus or minus 200mV receiver threshold of RS422 and lets several drivers share the same line.
+
+184
+00:16:26,382 --> 00:16:28,804
+The key point is that the driver can be turned off.
+
+185
+00:16:29,070 --> 00:16:35,392
+The driver in an RS-485 transceiver has an input called driver enable, or DE for short.
+
+186
+00:16:35,726 --> 00:16:40,804
+When DE is active, the driver drives the two wires and produces a differential voltage.
+
+187
+00:16:41,134 --> 00:16:45,092
+When DE is inactive, the driver output goes to a high impedance state.
+
+188
+00:16:45,390 --> 00:16:52,388
+A driver in the high impedance state behaves as if it were disconnected from the line, so it doesn't affect another device driving the line.
+
+189
+00:16:53,070 --> 00:16:58,276
+So on an RS485 bus, every device normally keeps its driver off and only receives.
+
+190
+00:16:58,638 --> 00:17:02,592
+Each device turns its driver on and sends data only on its own turn.
+
+191
+00:17:02,894 --> 00:17:05,792
+That way, you get two-way communication over a single pair.
+
+192
+00:17:06,094 --> 00:17:10,596
+But since data can go in only one direction at a time, this is called half duplex.
+
+193
+00:17:11,086 --> 00:17:15,140
+There's also a four wire version of RS485 that uses two pairs.
+
+194
+00:17:15,342 --> 00:17:22,532
+In the four wire version, one device sends commands on one pair and the rest of the devices share the other pair to send their replies.
+
+195
+00:17:22,958 --> 00:17:27,652
+Here, the drivers of the replying devices still have to be turned on and off with DE.
+
+196
+00:17:27,886 --> 00:17:31,940
+Let's look at the pins on an RS485 transceiver chip.
+
+197
+00:17:32,558 --> 00:17:35,536
+On the MCU side, there are four pins.
+
+198
+00:17:35,856 --> 00:17:40,708
+DI is the driver input and the UART TX on the MCU connects to it.
+
+199
+00:17:40,976 --> 00:17:45,668
+RO is the receiver output and it connects to the UART RX on the MCU.
+
+200
+00:17:46,030 --> 00:17:51,616
+DE is the pin that turns the driver on and off, and the driver is active when DE is high.
+
+201
+00:17:51,982 --> 00:17:55,428
+RE bar is the pin that turns the receiver on and off.
+
+202
+00:17:55,616 --> 00:18:00,868
+And as the bar over the name tells you, the receiver is active when RE bar is low.
+
+203
+00:18:01,262 --> 00:18:08,996
+Since DE is active high and re bar is active low, the two pins are often tied together and controlled with a single MCU pin.
+
+204
+00:18:09,390 --> 00:18:14,724
+When that pin is high, the chip is in transmit mode, and when it's low, it's in receive mode.
+
+205
+00:18:14,958 --> 00:18:20,580
+On the bus side, there are two pins, A and B, and this is where the twisted pair connects.
+
+206
+00:18:21,326 --> 00:18:24,656
+So how many devices can you connect to an RS485 bus?
+
+207
+00:18:25,070 --> 00:18:28,068
+The standard sets this using a concept called the unit load.
+
+208
+00:18:28,366 --> 00:18:35,616
+A unit load is what one standard receiver input puts on the bus, and it corresponds to an input resistance of about 12 kilohms.
+
+209
+00:18:35,918 --> 00:18:39,492
+The standard says the driver has to be able to drive 32 unit loads.
+
+210
+00:18:39,822 --> 00:18:46,084
+Specifically, the driver has to put out at least 1.5 volts differential into a 54 ohm test load.
+
+211
+00:18:46,286 --> 00:18:50,176
+That's roughly two termination resistors in parallel with 32 unit loads.
+
+212
+00:18:50,478 --> 00:18:55,044
+That's why people often say you can connect up to 32 devices to RS485.
+
+213
+00:18:55,246 --> 00:19:01,924
+But many of today's transceivers have a higher input resistance, so they're rated at a quarter unit load or an eighth of a unit load.
+
+214
+00:19:02,510 --> 00:19:07,524
+With transceivers at an eighth of a unit load, you can connect up to 256 devices in theory.
+
+215
+00:19:07,918 --> 00:19:13,476
+In practice, the bias resistors we'll see later also load the bus, so the number you can connect is lower than that.
+
+216
+00:19:13,806 --> 00:19:15,972
+Next is the common mode voltage range.
+
+217
+00:19:16,238 --> 00:19:23,776
+An RS485 receiver has to work properly as long as the voltage on each wire is between minus 7 and plus 12 volts.
+
+218
+00:19:24,046 --> 00:19:28,068
+That's wider than the plus or minus 7 volts of RS422.
+
+219
+00:19:28,462 --> 00:19:31,776
+So what happens if the wire voltages go outside this range?
+
+220
+00:19:32,046 --> 00:19:36,336
+For example, let's say the grounds of two devices differ by 15 volts.
+
+221
+00:19:36,654 --> 00:19:40,096
+Seen from the receiving end, both wires are up near 15 volts.
+
+222
+00:19:40,270 --> 00:19:44,772
+So even though the difference between the two wires is normal, they're outside the common mode range.
+
+223
+00:19:45,390 --> 00:19:50,468
+Then the receiver can't measure the difference accurately, and in some cases the transceiver can even be damaged.
+
+224
+00:19:50,766 --> 00:19:56,516
+So even with RS485, you need a common wire that ties the device's ground references together.
+
+225
+00:19:56,878 --> 00:20:04,976
+RS485 is often called two wire, but in practice you should run three wires, line A, line B, and the common wire.
+
+226
+00:20:05,198 --> 00:20:11,812
+The modbus over serial line specification also requires two wire RS485 to include the common wire.
+
+227
+00:20:12,174 --> 00:20:16,816
+Finally, the PIN names, A and B, trip up a lot of people in the field.
+
+228
+00:20:17,102 --> 00:20:24,096
+The RS-485 standard itself defines terminal A as the inverting terminal and terminal B as the non-inverting terminal.
+
+229
+00:20:24,270 --> 00:20:28,260
+So for a logic one, terminal B is higher than terminal A.
+
+230
+00:20:28,942 --> 00:20:35,748
+But many transceiver manufacturers do the opposite and label terminal A as non-inverting and terminal B as inverting.
+
+231
+00:20:36,078 --> 00:20:41,092
+As a result, depending on the equipment, a terminal labeled A can have either polarity.
+
+232
+00:20:41,454 --> 00:20:44,452
+One vendor's terminal A is another vendor's terminal B.
+
+233
+00:20:44,782 --> 00:20:49,892
+That's why you often hear in the field, if RS485 doesn't work at all, try swapping lines A and B.
+
+234
+00:20:50,190 --> 00:20:56,868
+If you connect lines A and B backwards, every bit is inverted, so the receiving end gets framing errors or wrong values.
+
+235
+00:20:57,166 --> 00:21:02,016
+Connecting them backwards won't damage the transceiver, so swapping them to check is a safe thing to do.
+
+236
+00:21:02,318 --> 00:21:08,868
+When you connect equipment, it's a good idea to check the datasheet first for which terminal is non inverting rather than going by the names.
+
+237
+00:21:09,486 --> 00:21:18,564
+To avoid this kind of confusion, the mod bus specification uses separate names, D0 and D1, where D1 is the line that is higher in the idle state.
+
+238
+00:21:20,206 --> 00:21:23,908
+Alright, we've now seen how RS485 connects multiple devices.
+
+239
+00:21:24,238 --> 00:21:32,772
+But even when you wire the transceiver exactly as the datasheet shows, a real installation often doesn't communicate at all, or the data gets corrupted every now and then.
+
+240
+00:21:33,102 --> 00:21:41,540
+In most cases, the cause is one of four things reflection, an unstable idle state, ground and surges, and the wiring topology.
+
+241
+00:21:41,838 --> 00:21:43,300
+Let's take them one at a time.
+
+242
+00:21:43,630 --> 00:21:44,932
+First, reflection.
+
+243
+00:21:45,262 --> 00:21:52,624
+Signal edges travel along a cable more slowly than light, so in an ordinary cable, an edge takes about five nanoseconds to cover one meter.
+
+244
+00:21:52,942 --> 00:21:58,040
+For a 100 meter cable, that's about half a microsecond one way and about one microsecond for the round trip.
+
+245
+00:21:58,734 --> 00:22:04,516
+If the signal's rise time isn't much longer than this delay, the cable behaves as a transmission line rather than a simple wire.
+
+246
+00:22:04,846 --> 00:22:09,732
+On a transmission line, a traveling signal sees the cable's characteristic impedance as its load.
+
+247
+00:22:10,062 --> 00:22:15,264
+If the impedance changes abruptly at the end of the cable, part of the signal travels back in the opposite direction.
+
+248
+00:22:15,470 --> 00:22:16,644
+That's what we call reflection.
+
+249
+00:22:16,942 --> 00:22:24,624
+If nothing else is connected at the end of the cable, the receiver's input impedance is much higher than the cable's, so most of the signal is reflected.
+
+250
+00:22:24,878 --> 00:22:28,624
+The reflected signal adds to the original one and produces ringing after the edge.
+
+251
+00:22:28,846 --> 00:22:32,944
+In bad cases, it crosses the threshold again and bits are misread.
+
+252
+00:22:33,166 --> 00:22:35,396
+A termination resistor prevents this reflection.
+
+253
+00:22:36,046 --> 00:22:42,692
+At the cable end, connect a resistor of 120 ohms equal to the characteristic impedance across the two wires.
+
+254
+00:22:43,054 --> 00:22:48,064
+The signal energy is then dissipated in that resistor so almost no reflection occurs.
+
+255
+00:22:48,462 --> 00:22:53,104
+Termination resistors go only at the two ends of the bus, so there are exactly two of them.
+
+256
+00:22:53,390 --> 00:22:55,044
+You don't put one on every device.
+
+257
+00:22:55,470 --> 00:23:01,024
+With two resistors of 120 ohms in parallel, the driver sees a 60 ohm load.
+
+258
+00:23:01,262 --> 00:23:03,904
+Add a third, and the load drops to 40 ohms.
+
+259
+00:23:04,334 --> 00:23:07,584
+The driver current goes up and the differential voltage goes down.
+
+260
+00:23:07,854 --> 00:23:12,304
+The more terminations you add, the closer the differential voltage gets to the receiver threshold.
+
+261
+00:23:12,686 --> 00:23:16,516
+A mistake that comes up a lot in practice has to do with built-in termination.
+
+262
+00:23:17,198 --> 00:23:23,524
+Many RS485 devices have a built-in switch or jumper that turns the termination resistor on and off.
+
+263
+00:23:23,822 --> 00:23:29,956
+If you connect a device to the middle of the bus while this switch is on, you've effectively added one more termination resistor there.
+
+264
+00:23:30,350 --> 00:23:37,092
+So when you connect equipment, only the devices at the two ends of the bus get termination switched on, and the ones in between must have it off.
+
+265
+00:23:37,358 --> 00:23:39,332
+Do you always need a termination resistor then?
+
+266
+00:23:39,662 --> 00:23:45,316
+To decide whether reflection is a problem, you compare the signal's delay through the cable with its rise time.
+
+267
+00:23:45,646 --> 00:23:52,612
+If the cable is short and the edges are slow enough that the reflections are over within the rising edge, they hardly affect the shape of the bits.
+
+268
+00:23:53,422 --> 00:23:59,716
+Conversely, once the cable's one-way delay is even a fraction of the rise time, reflections start to show up in the waveform.
+
+269
+00:24:00,078 --> 00:24:03,940
+That's why a short run of a few meters at low speed often works without termination.
+
+270
+00:24:04,302 --> 00:24:11,904
+But if the run is tens of meters or longer, or you're using a transceiver with fast edges, it's better to treat termination at both ends as the default.
+
+271
+00:24:12,238 --> 00:24:13,508
+Let's compare three cases.
+
+272
+00:24:13,902 --> 00:24:16,224
+With no termination, the ringing is large.
+
+273
+00:24:16,558 --> 00:24:20,516
+With termination only at the driver end, the ringing stays almost the same.
+
+274
+00:24:20,878 --> 00:24:24,324
+With termination at the far end, you get a clean square wave.
+
+275
+00:24:24,654 --> 00:24:28,224
+That's because reflection happens at the far end, where the signal arrives.
+
+276
+00:24:28,526 --> 00:24:35,620
+But on a half duplex bus, which end is the far end depends on who's transmitting, so termination goes at both ends.
+
+277
+00:24:36,302 --> 00:24:45,892
+By the way, the Modbus serial line specification lists the termination as either 150 ohms or 120 ohms in series with a 1 nanofarad capacitor.
+
+278
+00:24:46,286 --> 00:24:55,396
+Either way, the principle is to match the termination to the cable's characteristic impedance, so on typical cable rated at 120 ohms, that means about 120 ohms.
+
+279
+00:24:55,822 --> 00:24:58,624
+The second cause shows up when no device is transmitting.
+
+280
+00:24:58,798 --> 00:25:03,428
+On an RS485 bus, the devices spend most of their time in receive mode.
+
+281
+00:25:03,758 --> 00:25:06,692
+During that time, not a single driver is driving the bus.
+
+282
+00:25:07,024 --> 00:25:12,544
+Then, the two lines are connected only through the termination resistors, so their voltages become almost equal.
+
+283
+00:25:12,846 --> 00:25:15,652
+The differential voltage ends up near 0 volts.
+
+284
+00:25:16,302 --> 00:25:20,484
+But remember, the receiver threshold was plus or minus 200 millivolts.
+
+285
+00:25:20,814 --> 00:25:26,020
+0 volts sits right between those values, in the region where the standard doesn't define the receiver output.
+
+286
+00:25:26,350 --> 00:25:32,836
+In this state, the receiver output may be 1 or it may be 0, and it can keep switching with even a small amount of noise.
+
+287
+00:25:33,008 --> 00:25:38,564
+Now, the UART in the MCU takes any falling edge on its RX pin as a possible start bit.
+
+288
+00:25:38,894 --> 00:25:45,508
+So if noise makes the receiver output go low for more than half a bit time, the UART accepts it as a start bit and receives a whole byte.
+
+289
+00:25:45,838 --> 00:25:48,768
+This is why garbage bytes come in even though no device sent anything.
+
+290
+00:25:49,134 --> 00:25:53,316
+Bytes received this way are meaningless values, and they often come with a framing error.
+
+291
+00:25:53,934 --> 00:26:00,036
+If a garbage byte like that ends up in front of the real data, the receiving firmware takes the wrong byte as the start of the message.
+
+292
+00:26:00,366 --> 00:26:03,044
+The feature that prevents this problem is called failsafe.
+
+293
+00:26:03,374 --> 00:26:10,084
+It means that even when no device is driving the bus, the receiver output always comes out as one, the UART idle state.
+
+294
+00:26:10,350 --> 00:26:12,688
+The first method is bias resistors.
+
+295
+00:26:12,974 --> 00:26:18,916
+One resistor pulls the non-inverting terminal up to the supply, and another pulls the inverting terminal down to ground.
+
+296
+00:26:19,118 --> 00:26:24,644
+Then, even when all the drivers are disabled, there's a fixed differential voltage between the two lines.
+
+297
+00:26:24,974 --> 00:26:29,728
+If this voltage is greater than 200 millivolts, the receiver output is held at 1.
+
+298
+00:26:30,094 --> 00:26:31,492
+Let's do a quick calculation.
+
+299
+00:26:32,174 --> 00:26:40,548
+Suppose we have a 5 volt supply, a pull-up and a pull down of 560 ohms each, and between them 60 ohms, the two termination resistors combined.
+
+300
+00:26:40,878 --> 00:26:48,260
+The voltage between the two lines is 5 volts times 60 over 1180, which is about 0.25 volts.
+
+301
+00:26:48,654 --> 00:26:53,444
+That's greater than 200 millivolts, so in the idle state, the receiver output is set to 1.
+
+302
+00:26:53,774 --> 00:26:59,168
+The margin, though, is only about 50 millivolts, so in a noisy installation, you'd want more.
+
+303
+00:26:59,374 --> 00:27:06,020
+But with the same resistors on a 3.3 volt supply, you get about 0.17 volts, which is below the threshold.
+
+304
+00:27:06,638 --> 00:27:14,980
+At 3.3 volts, you'd have to bring the resistors down to 390 ohms to get about 0.24 volts, which barely clears the threshold.
+
+305
+00:27:15,310 --> 00:27:21,508
+Keep in mind that the modbus values I'll show next assume a 5 volt pull-up, so they don't cover this 3.3 volt case.
+
+306
+00:27:21,838 --> 00:27:27,328
+So you have to pick the bias resistor values by looking at the supply voltage and the termination resistance together.
+
+307
+00:27:27,662 --> 00:27:40,768
+When the bus needs biasing, the mod bus serial line specification calls for a pull-up to 5 volts and a pull down to the common, each between 450 and 650 ohms, and it puts them at only one place on the bus.
+
+308
+00:27:41,070 --> 00:27:43,088
+The keyword here is one.
+
+309
+00:27:43,918 --> 00:27:51,460
+That's because if every device has bias resistors, they combine in parallel into a smaller resistance, and the driver has a heavier load to drive.
+
+310
+00:27:51,790 --> 00:27:54,528
+They usually go at the master device or at one end of the bus.
+
+311
+00:27:54,862 --> 00:27:58,564
+The second method is to use a transceiver with a built-in fail-safe feature.
+
+312
+00:27:58,830 --> 00:28:03,820
+Many transceivers today shift the receive threshold to the negative side instead of centering it on zero volt.
+
+313
+00:28:04,238 --> 00:28:13,316
+For example, if the threshold lies between minus 200 millivolts and minus 50 millivolts, the receiver always reads a differential voltage of 0 volts as a 1.
+
+314
+00:28:13,710 --> 00:28:21,252
+With a chip like this, the receiver output stays at 1 when the bus is idle, when a wire is broken, or when the two lines are shorted together.
+
+315
+00:28:21,902 --> 00:28:27,716
+However, if there are older transceivers mixed in on the bus, you may still need bias resistors for those devices.
+
+316
+00:28:28,110 --> 00:28:30,468
+The third cause is ground and surges.
+
+317
+00:28:30,862 --> 00:28:37,508
+Earlier, we said the common mode voltage range of an RS485 receiver is minus 7 to plus 12 volts.
+
+318
+00:28:37,808 --> 00:28:43,684
+If the devices are in the same building and connected by a common wire, the common mode voltage stays within this range in most cases.
+
+319
+00:28:44,046 --> 00:28:49,648
+But if you connect devices in different buildings or fed from different power systems, the ground potential difference can exceed this range.
+
+320
+00:28:49,870 --> 00:28:52,528
+In that case, you use an isolated transceiver.
+
+321
+00:28:52,814 --> 00:29:00,964
+An isolated transceiver electrically separates the MCU side from the bus side inside the chip and passes only the signals across the isolation barrier.
+
+322
+00:29:01,582 --> 00:29:08,900
+The bus side circuitry runs from its own isolated supply, and its ground is referenced to the RS485 common wire.
+
+323
+00:29:09,262 --> 00:29:18,208
+That way, even if there's a large potential difference between the MCU side ground and the bus ground, the bus side transceiver operates within its common mode voltage range.
+
+324
+00:29:18,542 --> 00:29:23,648
+Long lines that run outdoors can also pick up transient surges from lightning or from switching large loads.
+
+325
+00:29:23,918 --> 00:29:27,300
+To protect against this, you put TVS diodes on both bus lines.
+
+326
+00:29:27,630 --> 00:29:35,044
+For RS485, there are dedicated TVS parts matched to the asymmetric range of minus 7 to plus 12 volts.
+
+327
+00:29:35,310 --> 00:29:43,076
+In the normal signal range, almost no current flows through them, but when a surge beyond that range comes in, they conduct and limit the voltage.
+
+328
+00:29:43,374 --> 00:29:45,668
+The fourth cause is the wiring topology.
+
+329
+00:29:46,350 --> 00:29:53,056
+An RS-485 bus is wired as a daisy chain, with the devices connected one after another in a single line.
+
+330
+00:29:53,358 --> 00:30:01,636
+One cable run starts at the first device, passes through the following devices in turn, and ends at the last device, and the termination resistors go at both ends.
+
+331
+00:30:02,062 --> 00:30:06,628
+You should avoid a star topology, where lines branch out in several directions from one point.
+
+332
+00:30:06,894 --> 00:30:15,844
+In a star, there are several line ends, so you can't decide where the termination should go, and the impedance changes at every branch point, which causes reflections.
+
+333
+00:30:16,270 --> 00:30:22,256
+The short wire that branches off the bus to a device is called a stub, and stubs also have to be kept as short as possible.
+
+334
+00:30:22,510 --> 00:30:27,972
+That's because a stub is also an unterminated line, so if it gets long, you get reflections at its end.
+
+335
+00:30:28,622 --> 00:30:36,816
+For the cable, use twisted pair with a characteristic impedance of about 120 ohms, and in a noisy environment, use shielded cable.
+
+336
+00:30:37,166 --> 00:30:44,484
+The mod bus serial line specification requires shielded cable and says each cable shield must be connected to protective ground at one end.
+
+337
+00:30:44,750 --> 00:30:53,604
+So when you first install an RS485 bus, or when it isn't communicating, it helps to check the following, in order, with just one multimeter.
+
+338
+00:30:53,934 --> 00:30:58,372
+First, power off every device and measure the resistance between lines A and B.
+
+339
+00:30:58,670 --> 00:31:02,496
+If termination is properly fitted at both ends, you'll read about 60 ohms.
+
+340
+00:31:02,894 --> 00:31:09,056
+A reading of 120 ohms means one termination is missing, and 40 ohms or less means there are extra terminations.
+
+341
+00:31:09,742 --> 00:31:15,776
+If there are bias resistors, their path adds in parallel so the reading can come out a little below 60 ohms.
+
+342
+00:31:16,174 --> 00:31:21,828
+Next, power everything on and with no device transmitting, measure the voltage between the two lines.
+
+343
+00:31:22,126 --> 00:31:27,492
+If the non-inverting terminal is at least 200 millivolts higher than the inverting terminal, the idle state is fine.
+
+344
+00:31:27,726 --> 00:31:32,452
+If you rely only on fail-safe transceivers, a reading near 0 volts is also acceptable.
+
+345
+00:31:32,814 --> 00:31:42,656
+Then check that the common wire is connected at every device, that the polarity of lines A and B matches from device to device, and that the baud rate and data format are the same everywhere.
+
+346
+00:31:42,926 --> 00:31:46,372
+These few checks will catch most RS-485 hardware problems.
+
+347
+00:31:48,142 --> 00:31:50,336
+At this point, all the hardware is connected.
+
+348
+00:31:50,670 --> 00:31:54,340
+What's left is the timing, when the firmware turns the driver on and off.
+
+349
+00:31:54,670 --> 00:31:59,216
+On RS485, the MCU has to control the DE pin itself.
+
+350
+00:31:59,566 --> 00:32:01,028
+The sequence itself is simple.
+
+351
+00:32:01,326 --> 00:32:05,092
+Before you send, you drive DE high to switch to transmit mode.
+
+352
+00:32:05,358 --> 00:32:06,852
+You send the data through the UART.
+
+353
+00:32:07,182 --> 00:32:10,176
+Then you drive DE low again to go back to receive mode.
+
+354
+00:32:10,446 --> 00:32:12,580
+The problem is when to drive DE low.
+
+355
+00:32:12,910 --> 00:32:19,940
+On the STM32, the UART peripheral is called the USart, and it has two flags related to transmission.
+
+356
+00:32:20,336 --> 00:32:24,292
+TXE is the flag that says the transmit data register is empty.
+
+357
+00:32:24,974 --> 00:32:26,816
+TC is transmission complete.
+
+358
+00:32:26,990 --> 00:32:31,056
+The flag that says every bit, down to the last one, has gone out onto the line.
+
+359
+00:32:31,470 --> 00:32:37,776
+The USart moves the byte in the data register into the shift register and then sends it out of the shift register one bit at a time.
+
+360
+00:32:38,126 --> 00:32:41,444
+So TXE is set the moment the last byte moves into the shift register.
+
+361
+00:32:41,710 --> 00:32:45,060
+At that moment, almost none of that byte has gone out onto the line yet.
+
+362
+00:32:45,390 --> 00:32:50,416
+If you drive DE low on TXE, the driver turns off while the last byte is still going out.
+
+363
+00:32:50,606 --> 00:32:53,136
+Then the other device doesn't receive the last byte correctly.
+
+364
+00:32:53,422 --> 00:32:56,416
+So you must drive DE low only after TC is set.
+
+365
+00:32:56,686 --> 00:33:01,668
+That's because TC is set only after the last byte has gone out completely, including its stop bit.
+
+366
+00:33:02,254 --> 00:33:05,696
+On the other hand, driving DE low too late is also a problem.
+
+367
+00:33:06,062 --> 00:33:13,412
+If the other device starts its reply as soon as it receives the data and your driver is still enabled, two drivers end up driving the bus at the same time.
+
+368
+00:33:13,742 --> 00:33:16,580
+Then the beginning of the other device's reply gets corrupted.
+
+369
+00:33:16,910 --> 00:33:24,900
+If you're using Hall, the blocking transmit function waits for TC before it returns, so you can drive DE low right after the call returns.
+
+370
+00:33:25,358 --> 00:33:33,412
+By contrast, the interrupt and DMA transmit functions return right away, so you have to drive DE low in the transmit complete callback.
+
+371
+00:33:33,776 --> 00:33:40,496
+Also, many STM32 families, such as the STM32G4, have a feature that does this in hardware.
+
+372
+00:33:40,718 --> 00:33:42,656
+That's the driver enable mode of the USart.
+
+373
+00:33:43,310 --> 00:33:47,296
+With this mode enabled, the USart controls the DE pin itself.
+
+374
+00:33:47,662 --> 00:33:53,156
+It drives DE high before sending the first bit and drives it low after the last stop bit has gone out.
+
+375
+00:33:53,486 --> 00:34:00,132
+The time from DE going high to the first bit and the time from the last bit to DE going low can also be set in registers.
+
+376
+00:34:00,494 --> 00:34:06,788
+In Cube MX, you enable the hardware flow control RS485 option for that UART.
+
+377
+00:34:07,054 --> 00:34:10,736
+The DE signal then comes out on the RTS pin of that USart.
+
+378
+00:34:11,056 --> 00:34:19,332
+By the way, if you enable the transmit FIFO on the STM32G4, the flag names change a little, but the conclusion is the same.
+
+379
+00:34:19,776 --> 00:34:22,416
+DE has to go low after TC.
+
+380
+00:34:22,862 --> 00:34:31,972
+Some families though, such as the STM32F4, don't have this feature, so you have to handle it yourself with AGPIO and the TC interrupt.
+
+381
+00:34:32,558 --> 00:34:40,836
+On the receive side, if you keep RE bar low all the time, the receiver stays enabled, so the data you send also comes straight back into your own RX.
+
+382
+00:34:41,102 --> 00:34:42,308
+This is called echo.
+
+383
+00:34:42,606 --> 00:34:49,252
+If you tie DE and RE bar together, the receiver is disabled while you transmit, so no echo comes in.
+
+384
+00:34:49,456 --> 00:34:56,736
+In that case, the receiver output goes to a high impedance state, so make sure you put a pull-up on the RX pin of the MCU.
+
+385
+00:34:57,230 --> 00:34:58,976
+The opposite approach is also used.
+
+386
+00:34:59,310 --> 00:35:04,292
+You receive the echo on purpose and check whether the bytes you sent went out onto the bus correctly.
+
+387
+00:35:04,654 --> 00:35:14,340
+So far, the transceivers and DE control we've looked at are hardware features that let several devices transmit on the same line, but they don't determine which device transmits, or when.
+
+388
+00:35:14,990 --> 00:35:22,500
+If two devices enable DE at the same time, the RS485 hardware can't prevent it, and the signal is simply corrupted.
+
+389
+00:35:22,830 --> 00:35:28,356
+So the transmit order has to be set by communication rules that run on top of RS485.
+
+390
+00:35:28,718 --> 00:35:30,116
+We'll cover that in the next video.
+
+391
+00:35:31,726 --> 00:35:35,300
+Now, let's look at everything we've covered so far on actual waveforms.
+
+392
+00:35:35,662 --> 00:35:38,576
+Instead of a real board, we'll use a circuit simulation.
+
+393
+00:35:38,830 --> 00:35:47,588
+In the simulation, I included a driver and a receiver, a 100 meter twisted pair, and a 120 ohm termination at both ends, plus the bias resistors.
+
+394
+00:35:47,886 --> 00:35:55,216
+The cable is modeled as a transmission line with a characteristic impedance of 120 ohms and a delay of about 5 nanoseconds per meter.
+
+395
+00:35:55,534 --> 00:36:01,376
+The bias uses 390 ohm resistors on a 3.3 volt supply, the value we worked out in chapter 7.
+
+396
+00:36:01,678 --> 00:36:09,348
+The driver is a simple model based on a 3.3 volt RS485 transceiver, keeping only the output resistance and the edge rate.
+
+397
+00:36:09,966 --> 00:36:16,356
+I modeled the receiver as a comparator with its threshold near 0 volts, like an ordinary receiver with no failsafe feature.
+
+398
+00:36:16,718 --> 00:36:21,444
+Then a UART decoder program interprets the receiver output and displays it as bytes.
+
+399
+00:36:21,870 --> 00:36:28,576
+The UART settings are 19,200 bits per second, 8 data bits, even parity, and one stop bit.
+
+400
+00:36:28,974 --> 00:36:31,376
+The reason for these settings comes up in the next video.
+
+401
+00:36:31,726 --> 00:36:35,300
+On the transmit side, we send today's 8 bytes in one go.
+
+402
+00:36:35,694 --> 00:36:40,016
+First, the waveform on the TX pin of the transmitting MCU.
+
+403
+00:36:40,302 --> 00:36:44,420
+It's a UART waveform switching between 0 volts and 3.3 volts.
+
+404
+00:36:44,686 --> 00:36:49,188
+Next, bus lines A and B, which are the transceiver outputs.
+
+405
+00:36:49,902 --> 00:36:55,620
+The two lines move in opposite directions, and if you plot the difference between them, you get the differential waveform.
+
+406
+00:36:56,014 --> 00:37:03,076
+If you plot the DE signal too, DE goes high just before the first byte and goes low after the stop bit of the last byte.
+
+407
+00:37:03,374 --> 00:37:07,056
+Now, let's look at the receive side, at the far end, 100 meters away.
+
+408
+00:37:07,278 --> 00:37:14,256
+The signal arrives about half a microsecond later, and when the decoder interprets the receiver output, the 8 bytes show up exactly as they were sent.
+
+409
+00:37:14,446 --> 00:37:17,092
+Next, let's pull the termination resistors at both ends.
+
+410
+00:37:17,326 --> 00:37:20,260
+You can see ringing at every edge caused by reflections.
+
+411
+00:37:20,590 --> 00:37:29,988
+At 19,200 bits per second, one bit is about 52 microseconds long, so the ringing settles in the early part of each bit and the received data still comes out correct.
+
+412
+00:37:30,606 --> 00:37:39,844
+At higher speeds, the ringing takes up a larger share of the bit time, and if the reflections are strong, the differential voltage swings close to the threshold and bits can be misread.
+
+413
+00:37:40,142 --> 00:37:46,436
+Put the 120 ohm resistors back at both ends and the ringing disappears, leaving a clean square wave.
+
+414
+00:37:46,766 --> 00:37:49,792
+Next is the idle period, when no device is transmitting.
+
+415
+00:37:50,032 --> 00:37:57,412
+Real lines also pick up a little noise that isn't equal on both wires, so I added a few tens of millivolts of differential noise to the simulation.
+
+416
+00:37:57,806 --> 00:38:07,792
+With that noise in place, if you remove the bias resistors, the differential voltage fluctuates around 0 volts with the noise, and the receiver output toggles between 1 and 0.
+
+417
+00:38:08,046 --> 00:38:12,836
+So even though no device sent anything, meaningless bytes show up in the UART decoder.
+
+418
+00:38:13,486 --> 00:38:20,832
+Put the 390 ohm bias resistors back, and the idle differential voltage rises to about 0.24 volts.
+
+419
+00:38:21,230 --> 00:38:25,188
+The receiver output is held at 1 and the garbage bytes disappear.
+
+420
+00:38:25,582 --> 00:38:30,180
+But this result is for the simulated receiver, whose threshold is near 0 volts.
+
+421
+00:38:30,510 --> 00:38:41,540
+Against a real chip's worst case threshold of 200 millivolts, the margin is only 36 millivolts, so in practice you use a stronger bias, or you also use a fail-safe transceiver.
+
+422
+00:38:41,902 --> 00:38:46,404
+Finally, the case where the firmware drives DE low on the TXE flag.
+
+423
+00:38:46,734 --> 00:38:53,732
+DE goes low as soon as the last byte starts going out, and after that, the line returns to the idle state because of the bias.
+
+424
+00:38:54,030 --> 00:38:58,948
+So in the UART decoder, the last byte is either missing or shows up as the wrong value.
+
+425
+00:38:59,630 --> 00:39:05,380
+If you drive DE low on TC or use the hardware DE mode, all eight bytes come in correctly.
+
+426
+00:39:05,742 --> 00:39:11,876
+By adding and removing each cause one at a time like this, you can see right on the waveforms why each component is needed.
+
+427
+00:39:12,238 --> 00:39:16,592
+Let me also mention two things to watch out for when you build this circuit with real parts.
+
+428
+00:39:16,910 --> 00:39:28,752
+The cheap blue MAX 485 module you see everywhere uses a chip meant for a 5V supply, so for a 3.3V MCU, the right choice is a 3.3V transceiver such as the MAX 3485.
+
+429
+00:39:29,006 --> 00:39:32,400
+If you run it at 5V, the receiver output is also 5V.
+
+430
+00:39:32,832 --> 00:39:37,188
+so first check that the RX pin on your MCU is 5V tolerant.
+
+431
+00:39:37,838 --> 00:39:45,828
+Also, most of these modules already have a 120 ohm termination resistor on board, so on a module in the middle of the bus, you have to remove it.
+
+432
+00:39:47,438 --> 00:39:50,500
+To wrap up, let's summarize all three standards together.
+
+433
+00:39:50,832 --> 00:39:55,492
+RS232 is single-ended, point-to-point, and full duplex.
+
+434
+00:39:55,822 --> 00:40:04,992
+It uses large voltages, from about 5 volts up to 15 volts, and it usually runs up to about 15 meters at 19.2 kbps.
+
+435
+00:40:05,632 --> 00:40:10,432
+RS422 is differential, and one driver can drive up to 10 receivers.
+
+436
+00:40:10,926 --> 00:40:18,084
+With two pairs, it's full duplex, and it can reach up to 1200 meters, or up to 10 Mbps over short distances.
+
+437
+00:40:18,352 --> 00:40:26,148
+RS485 is also differential, but its driver can be switched off into a high impedance state, so several devices can take turns on the same line.
+
+438
+00:40:26,798 --> 00:40:29,028
+The baseline is 32 unit loads.
+
+439
+00:40:29,486 --> 00:40:39,872
+With chips rated at 1 8th unit load, you can connect up to 256 devices in theory, and like RS422, it reaches about 1200 meters at low data rates.
+
+440
+00:40:40,174 --> 00:40:45,312
+If you've watched the CAN video on this channel, you'll remember that CAN is also differential.
+
+441
+00:40:45,582 --> 00:40:52,992
+In CAN, even if several devices start transmitting at the same time, the hardware arbitrates so that only one keeps transmitting.
+
+442
+00:40:53,358 --> 00:40:55,632
+RS485 has no such feature.
+
+443
+00:40:55,982 --> 00:41:00,164
+So on RS485, the transmit order has to be set by software rules.
+
+444
+00:41:00,366 --> 00:41:03,392
+Now, let's go back to the eight bytes I showed you at the beginning.
+
+445
+00:41:03,662 --> 00:41:08,112
+These eight bytes reach the far end, 100 meters away, without a single bit error.
+
+446
+00:41:08,334 --> 00:41:10,500
+But what do these numbers actually mean?
+
+447
+00:41:11,150 --> 00:41:16,420
+You can't tell which device the data is for, what it's asking to read, or whether it's asking to write instead.
+
+448
+00:41:16,782 --> 00:41:20,932
+And if noise flipped a single bit along the way, how could the receiving side detect it?
+
+449
+00:41:21,262 --> 00:41:25,988
+With several devices on the same line, there's also no rule yet for which one transmits next.
+
+450
+00:41:26,432 --> 00:41:29,444
+RS485 doesn't define any of these things.
+
+451
+00:41:29,806 --> 00:41:32,260
+From here on, you need a communication protocol.
+
+452
+00:41:32,526 --> 00:41:41,540
+In the next video, we'll decode these 8 bytes field by field with Modbus RTU, the most widely used protocol, on top of RS485.
+
+453
+00:41:41,806 --> 00:41:44,644
+Then we'll implement it ourselves on an STM32.
+
+454
+00:41:45,020 --> 00:41:45,680
+Thank you for watching!
+
