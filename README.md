@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Why AI Won't Admit Its Mistakes \| Robin Jia, USC Professor, COLM Comm Chair, SOTA EP 5](medias/AJDEC/) | SOTA TV | 2026-12-05 |
 | [AI that builds itself: Golden age or time to panic? \| BBC News](medias/A1Y2F/) | BBC News | 2026-12-05 |
 | [Stop Paying for Claude Code(Use it for FREE!)](medias/9BGHY/) | Ishan Sharma | 2026-12-05 |
 | [Claude Code for Free With 7 Billion Tokens a Month](medias/6C3MZ/) | Nishant Chahar | 2026-12-05 |
