@@ -1,0 +1,324 @@
+1
+00:00:00,302 --> 00:00:03,360
+Every chip has to answer one question again and again.
+
+2
+00:00:03,600 --> 00:00:04,836
+What runs next?
+
+3
+00:00:05,294 --> 00:00:07,428
+How are computations orchestrated?
+
+4
+00:00:07,790 --> 00:00:19,492
+A CPU answers that question one way, a GPU answers it another way, a data flow style accelerators tries to move the decision into the compute graph itself.
+
+5
+00:00:20,046 --> 00:00:24,356
+Same math, very different ways of deciding when the math runs.
+
+6
+00:00:25,600 --> 00:00:28,548
+First, let us be precise about this comparison.
+
+7
+00:00:29,280 --> 00:00:32,480
+A modern server CPU is general purpose.
+
+8
+00:00:33,038 --> 00:00:40,356
+It is built for handling branches, operating system work, databases, python, and many different kinds of code.
+
+9
+00:00:41,326 --> 00:00:51,268
+A GPU is also programmable, but it is optimized for throughput, running the same kernel across many pieces of data at the same time.
+
+10
+00:00:52,526 --> 00:01:05,412
+A data flow style AI accelerator is also programmable, but it handles a small but useful subset of compute patterns very efficiently, like AI models.
+
+11
+00:01:06,542 --> 00:01:15,428
+So, this is not about CPU bad versus accelerator good, it is about where the scheduling decision actually lives.
+
+12
+00:01:16,654 --> 00:01:21,252
+Before going further, here is the design trade-off underneath all of this.
+
+13
+00:01:21,966 --> 00:01:28,036
+A CPU has a handful of powerful cores that is optimized for latency.
+
+14
+00:01:32,558 --> 00:01:38,884
+So it is built to take an instruction stream and push through the instruction stream as fast as possible.
+
+15
+00:01:39,280 --> 00:01:40,868
+That is a latency design.
+
+16
+00:01:41,966 --> 00:01:45,316
+A GPU has thousands of simpler cores.
+
+17
+00:01:47,310 --> 00:01:58,340
+Now, any given core is weaker than a CPU core, but there are so many of them that the chip can do simple math on huge amounts of data at once.
+
+18
+00:01:58,830 --> 00:02:01,060
+And that is a throughput design.
+
+19
+00:02:04,366 --> 00:02:09,124
+Same transistor budget, but spent in two very different ways.
+
+20
+00:02:10,510 --> 00:02:14,340
+We will use a tiny workload so that the difference is easy to see.
+
+21
+00:02:15,214 --> 00:02:24,708
+First, add x, which is a b, and then produce the result y by multiplying x with c.
+
+22
+00:02:25,966 --> 00:02:28,196
+The arithmetic is boring on purpose.
+
+23
+00:02:28,910 --> 00:02:37,668
+The interesting part is where the decision lives, which operation, and how each operation is allowed to execute.
+
+24
+00:02:38,030 --> 00:02:42,372
+That decision is in the heart of control flow versus data flow.
+
+25
+00:02:43,310 --> 00:02:45,156
+So let's start with the CPU.
+
+26
+00:02:45,838 --> 00:02:49,220
+The software gives CPU an instruction stream.
+
+27
+00:02:52,174 --> 00:02:55,524
+The stream defines the correct result of the program.
+
+28
+00:02:56,622 --> 00:03:03,716
+A modern out of order CPU does not simply fetch one instruction, execute it, and then go to the next instruction.
+
+29
+00:03:04,846 --> 00:03:10,116
+Inside the chip, instructions are broken into smaller micro operations.
+
+30
+00:03:10,640 --> 00:03:19,172
+The CPU looks at a window of such operation and asks for which operations are the inputs actually ready.
+
+31
+00:03:20,398 --> 00:03:32,484
+It may execute these instructions out of order independently as long as their inputs are ready, but it still retires these instructions one by one so that the program behaves correctly.
+
+32
+00:03:33,870 --> 00:03:38,308
+This is why CPUs feel comfortable for ordinary software.
+
+33
+00:03:38,958 --> 00:03:49,124
+They are good at changing directions, branches, function calls, pointer heavy code, small pieces of work that all do not look the same.
+
+34
+00:03:50,222 --> 00:04:03,332
+The trade-off is that CPU spends a lot of hardware area on control machinery, prediction, scheduling, caching, keeping the illusion of program order.
+
+35
+00:04:04,462 --> 00:04:19,140
+For very large regular tensor math, that control machinery is useful, but it eats up a lot of the chips real estate, which instead could be used to engage and improve the arithmetic throughput.
+
+36
+00:04:20,302 --> 00:04:22,468
+Now let us move to the GPU.
+
+37
+00:04:23,534 --> 00:04:30,468
+GPU is designed with many simple compute lanes instead of a few powerful ones.
+
+38
+00:04:31,342 --> 00:04:43,972
+A GPU is still given an instruction stream, so nothing changes there except the GPU's instruction stream, the scale is the difference.
+
+39
+00:04:44,718 --> 00:04:55,620
+A single instruction stream controls the execution of many parallel compute lanes, each crunching a different data in parallel.
+
+40
+00:04:58,254 --> 00:05:05,988
+The parallel compute streams are called threads, which are grouped into warps or waves of 32.
+
+41
+00:05:07,182 --> 00:05:23,908
+Now, going back to the tiny workload, a GPU runs an add and a mul on a vector of data elements, not on a single data element, thereby significantly improving the arithmetic throughput.
+
+42
+00:05:24,590 --> 00:05:32,768
+Now, if you really have a single element on which you need to do an add and a mul, then a CPU versus GPU execution is no different.
+
+43
+00:05:33,006 --> 00:05:36,932
+The GPU scheduler asks a different question from the CPU.
+
+44
+00:05:37,710 --> 00:05:47,844
+Instead of looking for one ready instruction from a small instruction window, a streaming multiprocessor in a GPU looks for a ready warp or wave.
+
+45
+00:05:48,654 --> 00:05:55,332
+If one group is waiting on memory, another group can be used to execute on the hardware.
+
+46
+00:05:56,014 --> 00:06:05,860
+This is how GPU hides memory latency, not by making memory magically fast, but by keeping many groups continuously in flight.
+
+47
+00:06:06,542 --> 00:06:09,252
+The throughput design is really paying off here.
+
+48
+00:06:10,478 --> 00:06:13,860
+This is also why GPUs love regular work.
+
+49
+00:06:14,382 --> 00:06:22,468
+If all lanes in the warp do the same kind of operation on different pieces of data, then the hardware stays busy.
+
+50
+00:06:23,406 --> 00:06:33,892
+If lanes take different branches, then the warp has to handle those paths with masks, and some of the lanes may be idle while the others are running.
+
+51
+00:06:34,528 --> 00:06:41,348
+The code still executes correctly, the cost is that the compute utilization is lower.
+
+52
+00:06:43,438 --> 00:06:49,988
+On a CPU or a GPU, the compute engines are backed by a tiered memory hierarchy.
+
+53
+00:06:51,534 --> 00:06:55,620
+Now, this memory hierarchy is made up of caches or the main memory.
+
+54
+00:06:57,038 --> 00:07:08,388
+The instruction stream given to the CPU or GPU it only defines the computation sequence by pointing at memory but by pointing at addresses in memory.
+
+55
+00:07:09,326 --> 00:07:18,276
+The hardware then implicitly moves the data from the memory into the compute course so that the execution can happen.
+
+56
+00:07:19,566 --> 00:07:27,428
+So the compute schedule lies with the instruction stream, but the data movement is implicit.
+
+57
+00:07:27,854 --> 00:07:35,748
+Data flow accelerators level the playing field by making data movement into a first class architecture concept.
+
+58
+00:07:45,710 --> 00:07:50,084
+Both compute and data movement are explicitly scheduled.
+
+59
+00:07:50,638 --> 00:07:53,444
+Data flow accelerators are also programmable.
+
+60
+00:07:53,808 --> 00:08:02,788
+In fact, they have multiple instruction streams, some of them specifying compute and some of them specifying data movement.
+
+61
+00:08:03,534 --> 00:08:13,188
+With this, complete compute patterns can be mapped and explicitly programmed and oftentimes done automatically through a graph compiler.
+
+62
+00:08:14,190 --> 00:08:24,068
+Data flow accelerators unlock extreme efficiency when the application's compute patterns map well to the hardware's compute fabric.
+
+63
+00:08:25,198 --> 00:08:27,812
+Now, we will use this tiny example again.
+
+64
+00:08:28,910 --> 00:08:40,676
+So let us consider a data flow accelerators which has two compute engines, both of which can talk to each other and is also connected to the memory.
+
+65
+00:08:44,110 --> 00:08:52,932
+Now, in this case, add is mapped to one of the compute engines and the mul is mapped to the other compute engine.
+
+66
+00:08:54,094 --> 00:09:05,156
+Now the first compute engine is explicitly instructed to receive data from memory, perform the add operation, and send the output to the second compute engine.
+
+67
+00:09:05,486 --> 00:09:10,660
+The second compute engine does the mul and then writes the data back to the back to the memory.
+
+68
+00:09:11,502 --> 00:09:19,204
+So this way both the compute and the data movement are explicitly programmed and executed.
+
+69
+00:09:20,366 --> 00:09:27,844
+A systolic array is a great example of a data flow accelerator.
+
+70
+00:09:35,598 --> 00:09:43,140
+It is used in many AI accelerators, and it is at the heart of the compute horsepower of those accelerators.
+
+71
+00:09:43,950 --> 00:09:48,676
+It is a 2D grid of compute engines, each connected to their neighbors.
+
+72
+00:09:49,614 --> 00:09:55,460
+Baits and activations flow through a grid of multiply and accumulate units.
+
+73
+00:09:56,238 --> 00:10:02,020
+Each unit does a small piece of the matrix multiply and passes the data to its neighbors.
+
+74
+00:10:02,798 --> 00:10:14,372
+This can be extremely efficient for dense linear algebra because data fetched by one compute engine is directly used by the other without really moving through the memory hierarchy.
+
+75
+00:10:15,854 --> 00:10:24,164
+So, in summary, a CPU may tolerate messy control flow but run out of arithmetic throughput.
+
+76
+00:10:24,942 --> 00:10:34,596
+A GPU may have huge throughput but lose efficiency if the work is too small, too branchy, or badly laid out in memory.
+
+77
+00:10:35,438 --> 00:10:47,300
+A data flow style accelerator may be very efficient when the application has fixed compute patterns and that can be mapped efficiently onto the underlying compute fabric.
+
+78
+00:10:47,950 --> 00:10:55,940
+It can struggle when shapes, control flow, or unsupported operation makes the compute patterns dynamic.
+
+79
+00:10:56,654 --> 00:10:59,812
+The math did not change, it was the same arithmetic.
+
+80
+00:11:00,302 --> 00:11:02,212
+The scheduling problem changed.
+
+81
+00:11:02,656 --> 00:11:05,700
+Different ways to answer what runs next.
+

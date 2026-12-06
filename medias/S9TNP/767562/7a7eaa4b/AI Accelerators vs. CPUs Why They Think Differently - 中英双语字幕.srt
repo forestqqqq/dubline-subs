@@ -1,0 +1,435 @@
+1
+00:00:00,302 --> 00:00:03,360
+每颗芯片都要一遍又一遍地回答同一个问题。
+Every chip has to answer one question again and again.
+
+2
+00:00:03,600 --> 00:00:04,836
+接下来运行什么？
+What runs next?
+
+3
+00:00:05,294 --> 00:00:07,428
+计算是如何编排的？
+How are computations orchestrated?
+
+4
+00:00:07,790 --> 00:00:19,492
+CPU 用一种方式回答这个问题，GPU 用另一种方式回答，
+而数据流式加速器则试图将决策转移到计算图本身。
+A CPU answers that question one way, a GPU answers it another way, a data flow
+style accelerators tries to move the decision into the compute graph itself.
+
+5
+00:00:20,046 --> 00:00:24,356
+数学运算相同，但决定何时运行这些运算的方式却大不相同。
+Same math, very different ways of deciding when the math runs.
+
+6
+00:00:25,600 --> 00:00:28,548
+首先，让我们对这个对比进行精确的界定。
+First, let us be precise about this comparison.
+
+7
+00:00:29,280 --> 00:00:32,479
+现代服务器 CPU 是通用型的。
+A modern server CPU is general purpose.
+
+8
+00:00:33,038 --> 00:00:40,356
+它是为了处理分支、操作系统任务、数据库、Python 以及许多不同类型的代码而构建的。
+It is built for handling branches, operating system work, databases, python, and many different kinds of code.
+
+9
+00:00:41,326 --> 00:00:51,268
+GPU 也是可编程的，但它针对吞吐量进行了优化，能够同时在大量数据上运行相同的内核。
+A GPU is also programmable, but it is optimized for throughput, running the same kernel across many pieces of data at the same time.
+
+10
+00:00:52,526 --> 00:01:05,412
+数据流式 AI 加速器也是可编程的，但它能非常高效
+地处理一小部分但很有用的计算模式，比如 AI 模型。
+A data flow style AI accelerator is also programmable, but it handles a
+small but useful subset of compute patterns very efficiently, like AI models.
+
+11
+00:01:06,542 --> 00:01:15,428
+所以，这并不是 CPU 差还是加速器好的问题，而是调度决策实际上存在于何处的问题。
+So, this is not about CPU bad versus accelerator good, it is about where the scheduling decision actually lives.
+
+12
+00:01:16,654 --> 00:01:21,252
+在深入探讨之前，先来看看这一切背后的设计权衡。
+Before going further, here is the design trade-off underneath all of this.
+
+13
+00:01:21,966 --> 00:01:28,036
+CPU 拥有少数强大的核心，这些核心针对低延迟进行了优化。
+A CPU has a handful of powerful cores that is optimized for latency.
+
+14
+00:01:32,558 --> 00:01:38,884
+因此，它是为了接收指令流并尽可能快地推进指令流而设计的。
+So it is built to take an instruction stream and push through the instruction stream as fast as possible.
+
+15
+00:01:39,280 --> 00:01:40,868
+这就是低延迟设计。
+That is a latency design.
+
+16
+00:01:41,966 --> 00:01:45,316
+GPU 拥有成千上万个更简单的核心。
+A GPU has thousands of simpler cores.
+
+17
+00:01:47,310 --> 00:01:58,340
+虽然任何单个核心都比 CPU 核心弱，但由于核心数量极多，
+芯片可以同时对海量数据进行简单的数学运算。
+Now, any given core is weaker than a CPU core, but there are so many of
+them that the chip can do simple math on huge amounts of data at once.
+
+18
+00:01:58,830 --> 00:02:01,060
+这就是吞吐量设计。
+And that is a throughput design.
+
+19
+00:02:04,366 --> 00:02:09,124
+同样的晶体管预算，但以两种截然不同的方式投入使用。
+Same transistor budget, but spent in two very different ways.
+
+20
+00:02:10,508 --> 00:02:14,340
+我们将使用一个微小的工作负载，以便更容易看出区别。
+We will use a tiny workload so that the difference is easy to see.
+
+21
+00:02:15,214 --> 00:02:24,708
+首先，加上 x，也就是 b，然后通过将 x 与 c 相乘来得出结果 y。
+First, add x, which is a b, and then produce the result y by multiplying x with c.
+
+22
+00:02:25,966 --> 00:02:28,196
+这些算术运算故意设计得很枯燥。
+The arithmetic is boring on purpose.
+
+23
+00:02:28,910 --> 00:02:37,668
+有趣的部分在于决策的归属，即哪个操作，以及每个操作被允许如何执行。
+The interesting part is where the decision lives, which operation, and how each operation is allowed to execute.
+
+24
+00:02:38,030 --> 00:02:42,372
+这个决策正是控制流与数据流的核心区别。
+That decision is in the heart of control flow versus data flow.
+
+25
+00:02:43,310 --> 00:02:45,156
+那么让我们从 CPU 开始。
+So let's start with the CPU.
+
+26
+00:02:45,838 --> 00:02:49,220
+软件给 CPU 提供一个指令流。
+The software gives CPU an instruction stream.
+
+27
+00:02:52,174 --> 00:02:55,524
+该流定义了程序的正确结果。
+The stream defines the correct result of the program.
+
+28
+00:02:56,622 --> 00:03:03,716
+现代乱序执行 CPU 并不是简单地获取一条指令、执行它，然后再去执行下一条指令。
+A modern out of order CPU does not simply fetch one instruction, execute it, and then go to the next instruction.
+
+29
+00:03:04,846 --> 00:03:10,116
+在芯片内部，指令被分解成更小的微操作。
+Inside the chip, instructions are broken into smaller micro operations.
+
+30
+00:03:10,640 --> 00:03:19,172
+CPU 查看这些操作的窗口，并询问哪些操作的输入实际上已经就绪。
+The CPU looks at a window of such operation and asks for which operations are the inputs actually ready.
+
+31
+00:03:20,398 --> 00:03:32,484
+只要输入就绪，它就可以独立地乱序执行这些指令，但
+它仍会按顺序提交这些指令，以确保程序的行为正确。
+It may execute these instructions out of order independently as long as their inputs are ready,
+but it still retires these instructions one by one so that the program behaves correctly.
+
+32
+00:03:33,870 --> 00:03:38,308
+这就是为什么 CPU 处理普通软件时感觉很顺手。
+This is why CPUs feel comfortable for ordinary software.
+
+33
+00:03:38,958 --> 00:03:49,124
+它们擅长处理方向变换、分支、函数调用、大量指针的代码，以及那些各不相同的细碎任务。
+They are good at changing directions, branches, function calls, pointer heavy code,
+small pieces of work that all do not look the same.
+
+34
+00:03:50,222 --> 00:04:03,332
+权衡在于，CPU 花费了大量的硬件面积在控制机制、
+预测、调度、缓存上，以此来维持程序顺序的假象。
+The trade-off is that CPU spends a lot of hardware area on control machinery,
+prediction, scheduling, caching, keeping the illusion of program order.
+
+35
+00:04:04,462 --> 00:04:19,140
+对于非常庞大的规则张量运算，这些控制机制虽然有用，但它们占据了大量的芯片面积，
+而这些面积本可以用作增加并提高算术吞吐量。
+For very large regular tensor math, that control machinery is useful, but it eats up a lot of the chips real estate,
+which instead could be used to engage and improve the arithmetic throughput.
+
+36
+00:04:20,302 --> 00:04:22,468
+现在让我们来看看 GPU。
+Now let us move to the GPU.
+
+37
+00:04:23,534 --> 00:04:30,468
+GPU 的设计是拥有许多简单的计算通道，而不是少数强大的通道。
+GPU is designed with many simple compute lanes instead of a few powerful ones.
+
+38
+00:04:31,342 --> 00:04:43,972
+GPU 仍然接收指令流，所以除了 GPU 的指令流规模不同之外，其他方面没有变化。
+A GPU is still given an instruction stream, so nothing changes there except the GPU's instruction stream, the scale is the difference.
+
+39
+00:04:44,718 --> 00:04:55,620
+单一的指令流控制着许多并行计算通道的执行，每个通道并行处理不同的数据。
+A single instruction stream controls the execution of many parallel compute lanes, each crunching a different data in parallel.
+
+40
+00:04:58,254 --> 00:05:05,988
+这些并行计算流被称为线程，它们被分组到包含 32 个线程的 warp 或 wave 中。
+The parallel compute streams are called threads, which are grouped into warps or waves of 32.
+
+41
+00:05:07,182 --> 00:05:23,908
+现在回到那个微小的任务，GPU 在数据向量上运行加法和乘法，
+而不是在单个数据元素上运行，从而显著提高了算术吞吐量。
+Now, going back to the tiny workload, a GPU runs an add and a mul on a vector of data elements, not on a single data element,
+thereby significantly improving the arithmetic throughput.
+
+42
+00:05:24,590 --> 00:05:32,768
+现在，如果你真的只需要对单个元素进行加法和乘法，那么 CPU 与 GPU 的执行就没有区别了。
+Now, if you really have a single element on which you need to do an add and a mul, then a CPU versus GPU execution is no different.
+
+43
+00:05:33,006 --> 00:05:36,932
+GPU 调度器提出的问题与 CPU 不同。
+The GPU scheduler asks a different question from the CPU.
+
+44
+00:05:37,710 --> 00:05:47,844
+GPU 中的流式多处理器不是从小的指令窗口中寻找一条就绪的指令，
+而是寻找一个就绪的 warp 或 wave。
+Instead of looking for one ready instruction from a small instruction
+window, a streaming multiprocessor in a GPU looks for a ready warp or wave.
+
+45
+00:05:48,654 --> 00:05:55,332
+如果一组在等待内存，另一组就可以被用来在硬件上执行。
+If one group is waiting on memory, another group can be used to execute on the hardware.
+
+46
+00:05:56,014 --> 00:06:05,860
+这就是 GPU 隐藏内存延迟的方法，不是通过让内存神奇地变快，而是通过让许多组持续在运行。
+This is how GPU hides memory latency, not by making memory magically fast, but by keeping many groups continuously in flight.
+
+47
+00:06:06,542 --> 00:06:09,252
+这里的吞吐量设计确实发挥了作用。
+The throughput design is really paying off here.
+
+48
+00:06:10,478 --> 00:06:13,860
+这也是为什么 GPU 喜欢规则的任务。
+This is also why GPUs love regular work.
+
+49
+00:06:14,382 --> 00:06:22,468
+如果 warp 中的所有通道都在不同数据上执行同一种操作，那么硬件就会保持繁忙。
+If all lanes in the warp do the same kind of operation on different pieces of data, then the hardware stays busy.
+
+50
+00:06:23,406 --> 00:06:33,892
+如果通道走向不同的分支，那么 warp 就必须通过掩码来处理这些路径，
+某些通道可能会在其他通道运行时处于闲置状态。
+If lanes take different branches, then the warp has to handle those paths with masks,
+and some of the lanes may be idle while the others are running.
+
+51
+00:06:34,528 --> 00:06:41,348
+代码仍然能正确执行，代价是计算利用率降低。
+The code still executes correctly, the cost is that the compute utilization is lower.
+
+52
+00:06:43,438 --> 00:06:49,988
+在 CPU 或 GPU 上，计算引擎是由分层内存架构支撑的。
+On a CPU or a GPU, the compute engines are backed by a tiered memory hierarchy.
+
+53
+00:06:51,534 --> 00:06:55,620
+现在，这种内存架构由缓存或主内存组成。
+Now, this memory hierarchy is made up of caches or the main memory.
+
+54
+00:06:57,038 --> 00:07:08,388
+提供给 CPU 或 GPU 的指令流仅通过指向内存地址来定义计算序列。
+The instruction stream given to the CPU or GPU it only defines the computation
+sequence by pointing at memory but by pointing at addresses in memory.
+
+55
+00:07:09,326 --> 00:07:18,276
+硬件随后隐式地将数据从内存移动到计算路径中，以便执行。
+The hardware then implicitly moves the data from the memory into the compute course so that the execution can happen.
+
+56
+00:07:19,566 --> 00:07:27,428
+所以计算调度位于指令流中，但数据移动是隐式的。
+So the compute schedule lies with the instruction stream, but the data movement is implicit.
+
+57
+00:07:27,854 --> 00:07:35,748
+数据流加速器通过将数据移动作为一类架构概念来平衡竞争环境。
+Data flow accelerators level the playing field by making data movement into a first class architecture concept.
+
+58
+00:07:45,710 --> 00:07:50,084
+计算和数据移动都被显式调度。
+Both compute and data movement are explicitly scheduled.
+
+59
+00:07:50,638 --> 00:07:53,444
+数据流加速器也是可编程的。
+Data flow accelerators are also programmable.
+
+60
+00:07:53,808 --> 00:08:02,788
+事实上，它们拥有多个指令流，其中一些指定计算，另一些指定数据移动。
+In fact, they have multiple instruction streams, some of them specifying compute and some of them specifying data movement.
+
+61
+00:08:03,534 --> 00:08:13,188
+通过这种方式，完整的计算模式可以被映射并显式编
+程，而且通常可以通过 graph compiler 自动完成。
+With this, complete compute patterns can be mapped and explicitly
+programmed and oftentimes done automatically through a graph compiler.
+
+62
+00:08:14,190 --> 00:08:24,068
+当应用程序的计算模式与硬件的计算架构匹配良好时，数据流加速器就能释放出极高的效率。
+Data flow accelerators unlock extreme efficiency when the application's compute patterns map well to the hardware's compute fabric.
+
+63
+00:08:25,198 --> 00:08:27,812
+现在，我们再次使用这个微小的例子。
+Now, we will use this tiny example again.
+
+64
+00:08:28,910 --> 00:08:40,676
+让我们考虑一个拥有两个计算引擎的数据流加速器，
+这两个引擎可以互相通信，并且都连接到内存上。
+So let us consider a data flow accelerators which has two compute engines,
+both of which can talk to each other and is also connected to the memory.
+
+65
+00:08:44,110 --> 00:08:52,932
+在这种情况下，加法被映射到其中一个计算引擎，乘法被映射到另一个计算引擎。
+Now, in this case, add is mapped to one of the compute engines and the mul is mapped to the other compute engine.
+
+66
+00:08:54,094 --> 00:09:05,156
+现在，第一个计算引擎被明确指示从内存接收数据，执行加法操作，
+并将输出发送到第二个计算引擎。
+Now the first compute engine is explicitly instructed to receive data from memory, perform the add operation,
+and send the output to the second compute engine.
+
+67
+00:09:05,486 --> 00:09:10,660
+第二个计算引擎执行乘法，然后将数据写回到内存中。
+The second compute engine does the mul and then writes the data back to the back to the memory.
+
+68
+00:09:11,502 --> 00:09:19,204
+这样一来，计算和数据移动都是被显式编程并执行的。
+So this way both the compute and the data movement are explicitly programmed and executed.
+
+69
+00:09:20,366 --> 00:09:27,844
+Systolic Array 是数据流加速器的一个极佳例子。
+A systolic array is a great example of a data flow accelerator.
+
+70
+00:09:35,598 --> 00:09:43,140
+它被广泛应用于许多 AI 加速器中，也是这些加速器计算能力的内核。
+It is used in many AI accelerators, and it is at the heart of the compute horsepower of those accelerators.
+
+71
+00:09:43,950 --> 00:09:48,676
+它是一个由计算引擎组成的二维网格，每个引擎都与其相邻的引擎相连。
+It is a 2D grid of compute engines, each connected to their neighbors.
+
+72
+00:09:49,614 --> 00:09:55,460
+权重和激活值流经由乘法和累加单元组成的网格。
+Baits and activations flow through a grid of multiply and accumulate units.
+
+73
+00:09:56,238 --> 00:10:02,020
+每个单元负责矩阵乘法的一小部分，并将数据传递给相邻单元。
+Each unit does a small piece of the matrix multiply and passes the data to its neighbors.
+
+74
+00:10:02,798 --> 00:10:14,372
+对于稠密线性代数来说，这可能极其高效，因为一个计算引擎获取的数据可以直接被另一个引擎
+使用，而不需要真正经过复杂的内存层级。
+This can be extremely efficient for dense linear algebra because data fetched by one compute engine is directly used by the other
+without really moving through the memory hierarchy.
+
+75
+00:10:15,854 --> 00:10:24,164
+总之，CPU 可能能够容忍混乱的控制流，但算术吞吐量可能会不足。
+So, in summary, a CPU may tolerate messy control flow but run out of arithmetic throughput.
+
+76
+00:10:24,942 --> 00:10:34,596
+GPU 可能拥有巨大的吞吐量，但如果工作量太小、分支太多或者内存布局不佳，效率就会下降。
+A GPU may have huge throughput but lose efficiency if the work is too small, too branchy, or badly laid out in memory.
+
+77
+00:10:35,438 --> 00:10:47,300
+当应用程序具有固定的计算模式，且这些模式能高效映
+射到底层计算架构时，数据流式加速器可能非常高效。
+A data flow style accelerator may be very efficient when the application has fixed
+compute patterns and that can be mapped efficiently onto the underlying compute fabric.
+
+78
+00:10:47,950 --> 00:10:55,940
+当形状、控制流或不支持的操作导致计算模式变得动态时，它可能会面临困难。
+It can struggle when shapes, control flow, or unsupported operation makes the compute patterns dynamic.
+
+79
+00:10:56,654 --> 00:10:59,812
+数学并没有改变，算术运算是一样的。
+The math did not change, it was the same arithmetic.
+
+80
+00:11:00,302 --> 00:11:02,212
+改变的是调度问题。
+The scheduling problem changed.
+
+81
+00:11:02,656 --> 00:11:05,700
+这是解决「接下来运行什么」的不同方法。
+Different ways to answer what runs next.
+
