@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Do You Need a New PC for AI Agents This Black Friday?](medias/KM2TB/) | Manolo Remiddi | 2026-12-05 |
 | [Google Cooked with Neon ⟡ Raycast Claps Back ⟡ Docker Rebranded ⌁ Syntax Weekly ⌁](medias/K9EAB/) | Syntax | 2026-12-05 |
 | [Good Friction, Smart Defaults, and Limits: Behavioral Design That Keeps Users on Track](medias/EW03D/) | Irrational Labs | 2026-12-05 |
 | [Claude Code for Developers: Build, Debug & Deploy Apps \| Free Certification Course](medias/CJ77V/) | Wrench-Wise | 2026-12-05 |
