@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [The Riemann Hypothesis Proof Checks Out. Why Are Mathematicians Angry?](medias/NT3XQ/) | Niloticai | 2026-12-05 |
 | [Apple's New Chiplet Design](medias/N6EP7/) | SemiAnalysis | 2026-12-05 |
 | [Do You Need a New PC for AI Agents This Black Friday?](medias/KM2TB/) | Manolo Remiddi | 2026-12-05 |
 | [Google Cooked with Neon ⟡ Raycast Claps Back ⟡ Docker Rebranded ⌁ Syntax Weekly ⌁](medias/K9EAB/) | Syntax | 2026-12-05 |
