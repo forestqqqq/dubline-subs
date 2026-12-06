@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Claude Code for Developers: Build, Debug & Deploy Apps \| Free Certification Course](medias/CJ77V/) | Wrench-Wise | 2026-12-05 |
 | [Why AI Won't Admit Its Mistakes \| Robin Jia, USC Professor, COLM Comm Chair, SOTA EP 5](medias/AJDEC/) | SOTA TV | 2026-12-05 |
 | [AI that builds itself: Golden age or time to panic? \| BBC News](medias/A1Y2F/) | BBC News | 2026-12-05 |
 | [Stop Paying for Claude Code(Use it for FREE!)](medias/9BGHY/) | Ishan Sharma | 2026-12-05 |
