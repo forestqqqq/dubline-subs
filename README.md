@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Maggie Appleton on AI and the End of the Pull Request](medias/QNHWE/) | Joel Hooks | 2026-12-05 |
 | [Gemini 4 Neon Full Tutorial: 4 Real Demos + Benchmarks \| 530](medias/NVZX0/) | Luxmi Shanker | 2026-12-05 |
 | [The Riemann Hypothesis Proof Checks Out. Why Are Mathematicians Angry?](medias/NT3XQ/) | Niloticai | 2026-12-05 |
 | [Apple's New Chiplet Design](medias/N6EP7/) | SemiAnalysis | 2026-12-05 |
