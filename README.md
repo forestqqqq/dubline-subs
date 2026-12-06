@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Good Friction, Smart Defaults, and Limits: Behavioral Design That Keeps Users on Track](medias/EW03D/) | Irrational Labs | 2026-12-05 |
 | [Claude Code for Developers: Build, Debug & Deploy Apps \| Free Certification Course](medias/CJ77V/) | Wrench-Wise | 2026-12-05 |
 | [Why AI Won't Admit Its Mistakes \| Robin Jia, USC Professor, COLM Comm Chair, SOTA EP 5](medias/AJDEC/) | SOTA TV | 2026-12-05 |
 | [AI that builds itself: Golden age or time to panic? \| BBC News](medias/A1Y2F/) | BBC News | 2026-12-05 |
