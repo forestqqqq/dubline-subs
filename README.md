@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How mathematicians checked Claude's Riemann proof without reading it all](medias/M0C2C/) | The Century Report | 2026-12-07 |
 | [How the Internet Really Works: TCP/IP, DNS & HTTPS Explained From Zero](medias/KTAHE/) | Tattva Lens | 2026-12-07 |
 | [How Does a 555 Timer IC Work? \| NE555 Explained in Depth](medias/GDPVJ/) | SpiritualEngineering | 2026-12-07 |
 | [Racing Towards Robots: Embodied AI via Closed-Loop Learning \| Nicolas Baumann (ETH Zürich)](medias/Y9WKJ/) | RoboRacer Autonomous Racing | 2026-12-06 |
