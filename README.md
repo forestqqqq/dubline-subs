@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Image, Classifier, Analysis Model in a Browser with Web Assembly: Desert Ant Eye 44MB](medias/WDK20/) | Joe Maddalone | 2026-12-06 |
 | [Grok Bot Q&A with Lauren Tan](medias/W1G10/) | Matt Palmer | 2026-12-06 |
 | [AI Accelerators vs. CPUs: Why They Think Differently](medias/S9TNP/) | IBM Technology | 2026-12-06 |
 | [AI BLOWS THROUGH Maths; Who’s Next?!](medias/QP7QR/) | Novara Media | 2026-12-06 |
