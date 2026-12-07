@@ -1,0 +1,1932 @@
+1
+00:00:08,077 --> 00:00:14,276
+The Forza ETH Racing through the Forza ETH racing team.
+
+2
+00:00:15,520 --> 00:00:24,612
+So it's a real honor to be here giving this talk in the very same class that I was following closely just a few years ago.
+
+3
+00:00:26,862 --> 00:00:39,520
+Today, however, instead of focusing purely on racing performance, we will explore how to leverage the Roboracer platform for embodied intelligence.
+
+4
+00:00:39,760 --> 00:00:50,564
+And I want to show you that the core skills and knowledge that you're developing right now in this course serve as a powerful foundation for general mobile robotics research.
+
+5
+00:00:51,680 --> 00:01:04,068
+And specifically, we'll be looking at how we can deploy large language models on mobile robots and enable them to learn how to interact directly with their physical embodiment.
+
+6
+00:01:07,760 --> 00:01:17,680
+And all right, let me check in the chat quickly if uh everything's still good.
+
+7
+00:01:18,094 --> 00:01:19,280
+Maybe Raul, you can
+
+8
+00:01:21,520 --> 00:01:21,840
+maybe
+
+9
+00:01:24,880 --> 00:01:25,760
+hear it.
+
+10
+00:01:30,702 --> 00:01:31,920
+Yeah, we we have mic in
+
+11
+00:01:36,000 --> 00:01:36,320
+okay.
+
+12
+00:01:36,942 --> 00:01:45,120
+I can hear uh uh you very um very badly.
+
+13
+00:01:45,360 --> 00:01:47,760
+Um yeah, is everything okay?
+
+14
+00:01:47,920 --> 00:01:48,836
+Should I continue?
+
+15
+00:01:50,254 --> 00:01:51,684
+I think yeah, you can continue.
+
+16
+00:01:53,422 --> 00:01:53,920
+You can continue.
+
+17
+00:01:54,160 --> 00:01:54,916
+Okay, perfect.
+
+18
+00:01:56,560 --> 00:01:57,668
+Uh great.
+
+19
+00:01:58,000 --> 00:02:00,240
+Then let me continue here.
+
+20
+00:02:00,686 --> 00:02:14,080
+All right, so uh first things first, um let's discuss why it might be a valid idea uh to even deploy uh LLMs on autonomous driving systems or ADS for short.
+
+21
+00:02:14,574 --> 00:02:21,956
+And uh today's autonomous driving heavily relies on data-driven machine learning, training large neural networks on vast data sets.
+
+22
+00:02:22,638 --> 00:02:26,340
+And uh, don't get me wrong, we've made tremendous improvements over these years.
+
+23
+00:02:26,800 --> 00:02:42,052
+Yet a significant problem of data-driven approaches is that they struggle with anomalies in daily traffic, since one can't capture every out-of-distribution scenario in a data set, which is an inherent limitation of data-driven approaches.
+
+24
+00:02:42,638 --> 00:02:55,268
+In contrast, humans intuitively know how to handle the unexpected, and LLMs representing the closest form of artificial knowledge machines could therefore have their place in enhancing set autonomous driving systems.
+
+25
+00:02:56,800 --> 00:03:03,108
+Um, when you think about combining LLMs and ADS, this is unfortunately not trivial.
+
+26
+00:03:03,760 --> 00:03:07,812
+And uh critical gaps exist before we can realize such a concept.
+
+27
+00:03:08,334 --> 00:03:15,140
+And as such, over the course of this presentation, uh we will investigate how this talk explores these gaps.
+
+28
+00:03:15,520 --> 00:03:22,436
+Um, first and foremost, uh, we need to ask ourselves how we want an LLM to interface an autonomous car.
+
+29
+00:03:23,182 --> 00:03:36,356
+Uh, exposing low-level control interfaces directly to an embodied AI may feel like the most intuitive design, but in a safety critical domain like autonomous driving, this is far from the safest or most effective choice.
+
+30
+00:03:37,040 --> 00:03:42,468
+Hence, first we will need to find a good way on how to interface uh the car.
+
+31
+00:03:44,014 --> 00:03:48,964
+The second issue uh then that we have is uh edge inference.
+
+32
+00:03:49,774 --> 00:04:00,132
+LLMs uh typically rely on heavy-duty uh server-side computation, uh, yet cloud connectivity cannot be guaranteed uh while you're on the road.
+
+33
+00:04:00,480 --> 00:04:04,580
+Um, as a very pragmatic example, um, when you're inside of a tunnel.
+
+34
+00:04:05,280 --> 00:04:15,716
+Um if you ever find yourself at a Robo Racer race anywhere inside of that conference area, you'll have terrible um network connection.
+
+35
+00:04:16,750 --> 00:04:32,260
+So, hence any possible solution that includes an LLM and autonomous uh driving has to be able to run locally on board and thus has to be able to run on embedded compute, which is then again significantly uh more compute restrictive.
+
+36
+00:04:34,624 --> 00:04:39,140
+Next problem that we're facing is the training domain of an LLM.
+
+37
+00:04:39,470 --> 00:04:45,188
+LLMs are generally trained to simply predict the next token based on internet scale data.
+
+38
+00:04:45,584 --> 00:04:52,516
+And this allows the LLM to learn a very broad range of skills, ranging from math to poetry.
+
+39
+00:04:53,904 --> 00:04:57,700
+However, this might not be that relevant for the task of driving.
+
+40
+00:04:58,384 --> 00:05:10,244
+So the next time you're entering a taxi, you should ask yourselves: do you want your taxi driver to have great math and poetry skills, or would you prefer your driver to have actual driving experience?
+
+41
+00:05:11,744 --> 00:05:22,180
+So the question is how we can give an LLM this type of driving experience and how we can learn from the experience rather than just regurgitating tokens.
+
+42
+00:05:23,024 --> 00:05:30,628
+Similar to how humans learn through learning by doing, by interacting with their environment.
+
+43
+00:05:31,630 --> 00:05:37,860
+So we will investigate if teaching these types of models through closed loop learning is even possible.
+
+44
+00:05:40,864 --> 00:05:50,436
+And lastly, we will explore what, if, and how we can expand these learnings of edge inference and active learning to different domains.
+
+45
+00:05:51,246 --> 00:06:03,524
+And as a small spoiler, we will specifically investigate how we can expand closed loop LLM learning for autonomous driving to the vision domain on a completely different embodiment and robotic task.
+
+46
+00:06:06,464 --> 00:06:17,092
+All right, and with this, a short brief overview of how this talk tackles the aforementioned problems and research questions.
+
+47
+00:06:18,464 --> 00:06:26,052
+First things first, before we think about combining LMs with ADS, we need to actually have an ADS.
+
+48
+00:06:26,784 --> 00:06:32,260
+So the first problem we're tackling is the system design of a robust and reliable ADS platform.
+
+49
+00:06:33,504 --> 00:06:42,244
+Then, once we have the robotic platform that we can work with, we will have to figure out how to interface the ADS with these LLMs.
+
+50
+00:06:42,798 --> 00:06:52,196
+And at the same time, we'll have to make sure that whatever solution we come up with is actually capable of running locally on the onboard embedded compute.
+
+51
+00:06:54,510 --> 00:07:09,796
+Now, once we have an LLM-powered ADS, we can then start thinking about if we can teach these LLMs to operate the system more effectively by enabling a technique that allows them to actively interact with the environment.
+
+52
+00:07:10,862 --> 00:07:28,484
+And then lastly, as promised, we will look at if whatever we have come up with so far is actually expandable to other domains by applying the concepts to a completely different and general robotic task and include the vision modality.
+
+53
+00:07:30,254 --> 00:07:30,724
+Alright.
+
+54
+00:07:32,384 --> 00:07:37,156
+So now we have seen the open research questions, how we plan to tackle them.
+
+55
+00:07:37,904 --> 00:07:44,740
+But we've before we can deploy embodied AI, as mentioned, we need the physical foundation to build upon.
+
+56
+00:07:45,166 --> 00:07:48,804
+And this starts with choosing the right autonomous driving platform.
+
+57
+00:07:49,070 --> 00:07:55,556
+And as such, we introduce the Forza ETH Autonomous Racing Stack.
+
+58
+00:07:57,344 --> 00:08:14,116
+As all of you probably know by now in this lecture, arguably one of the best and definitely the most fun way to create a reliable ADS is to stress test it by racing it in a robotic competition.
+
+59
+00:08:15,024 --> 00:08:23,620
+And as we're planning to deploy and experiment with LLMs on the car, the scale platform makes the most sense due to safety reasons.
+
+60
+00:08:24,654 --> 00:08:33,924
+As such, we focus on the 1 to 10 scaled RoboRacer platform and its racing league, which is organized by Professor Mangram here.
+
+61
+00:08:35,264 --> 00:08:40,035
+The size factor of the ADS is ideal for our highly experimental task.
+
+62
+00:08:40,464 --> 00:08:49,060
+It is small enough to be safe and cheap, as well as it being large enough such that the entire autonomy can be computed on board of the robot.
+
+63
+00:08:51,824 --> 00:09:02,340
+Hence, we set out to develop the Forza ETH racing stack, building a strong robotic system following the classic C Think Act principle.
+
+64
+00:09:03,024 --> 00:09:14,500
+So the entire stack, from perception over planning to control, was built with reproducibility and reliability in mind, such that it would be able to handle whatever the race would throw at it.
+
+65
+00:09:15,744 --> 00:09:32,260
+And in this paper, actually, we describe in detail every part of the robotic stack, starting with state estimation, how we can process the sensor data to estimate a reliable position and velocity state for downward tasks of the stack.
+
+66
+00:09:34,144 --> 00:09:41,984
+Next up, opponent estimation, where before we were estimating the state of our own robot.
+
+67
+00:09:42,254 --> 00:09:46,628
+But for racing, we of course need to know what the opponent is doing.
+
+68
+00:09:48,078 --> 00:09:59,012
+Here we leverage the lider to detect the opponent, use an extended Kalman filter and our own state estimation to then estimate the opponent's position and velocity.
+
+69
+00:10:00,784 --> 00:10:19,748
+Then the planner uses this information to both plan the ego racing trajectory to help us minimize the lap time, but also use the opponent's estimation of before to compute the viable and simple overtaking path.
+
+70
+00:10:20,304 --> 00:10:29,124
+And then lastly, we have to bring the planned actions onto the racing track with the controller, of course.
+
+71
+00:10:30,414 --> 00:10:41,764
+So, yeah, in general, uh this stack has been validated and race-proven on multiple official racing competitions that the stack is indeed capable of performing.
+
+72
+00:10:42,544 --> 00:10:48,196
+Or at least it was capable of doing this in 2023.
+
+73
+00:10:49,870 --> 00:11:01,540
+As such, uh we decided to publish and open source the entire stack such that the autonomous racing community can leverage a fully reproducible system to further build on top of.
+
+74
+00:11:02,544 --> 00:11:21,028
+So this is really viewed more as of a baseline um stack uh which nowadays uh I guess it's more of the the bare minimum uh that uh that you need to perform well at one of these RoboRacer competitions.
+
+75
+00:11:21,264 --> 00:11:26,148
+Um but um we've been uh working on top of this stack.
+
+76
+00:11:26,304 --> 00:11:35,364
+Uh as mentioned, it's been uh quite performant uh back in 2023, uh, and it had many, many further upgrades over the years.
+
+77
+00:11:35,886 --> 00:11:45,664
+Uh so in that sense, yeah, view the Forza ETH uh stack or paper as a blueprint of what is needed for racing.
+
+78
+00:11:45,744 --> 00:11:46,944
+Um, and then, uh.
+
+79
+00:11:47,104 --> 00:11:55,984
+we have more experimental, uh, things on top of it, uh, such as achieving, uh, reliable system identification for model-based controllers.
+
+80
+00:11:56,064 --> 00:12:07,504
+so to be able to estimate, uh, your tire parameters, uh, and so on, more sophisticated overtaking, uh, algorithms, reinforcement, learning-based controllers, and so on.
+
+81
+00:12:07,664 --> 00:12:21,668
+So if uh you're um in the need of more experimental and performant things, um give this uh repo um a chance, have a look at it, and uh see whether you can leverage from there.
+
+82
+00:12:22,864 --> 00:12:32,944
+Um, yeah, so one of these further uh upgrades uh to the Forza ATH uh stack, um, at least for this talk.
+
+83
+00:12:33,134 --> 00:12:43,584
+uh is the integration of a kinematic uh model predictive uh controller, which is an addition uh to the Forza ATH stack that can be used for racing.
+
+84
+00:12:43,904 --> 00:12:55,744
+Now in this talk here, uh since we're we're focusing on uh general embodied AI, um we're trying to keep things as simple as possible.
+
+85
+00:12:55,824 --> 00:13:01,380
+That's why we we're focusing on uh the kinematic model predictive controller.
+
+86
+00:13:01,984 --> 00:13:07,184
+Um, but uh, for racing, uh, to push the car to its limits.
+
+87
+00:13:07,264 --> 00:13:12,036
+uh, you would probably want to use a dynamic, um, uh, a single track.
+
+88
+00:13:12,064 --> 00:13:23,396
+uh, model predictive controller, which incorporates um, the tire dynamics, um, of your race car, uh, which also is available inside of that stack.
+
+89
+00:13:23,664 --> 00:13:31,268
+Um but yeah, uh back to the talk here, as simple as possible, and a kinematic MPC does the task.
+
+90
+00:13:32,398 --> 00:13:47,556
+Uh so yeah, this controller, uh coupled with the rest of what the stack provides, uh, computes the the optimal control action over a short time horizon while enforcing constraints uh such as, for example, acceleration or track limits.
+
+91
+00:13:49,520 --> 00:13:52,612
+And here's a short demonstration of how this looks like.
+
+92
+00:13:53,440 --> 00:14:08,100
+The MPC exposes a set of parameters here that can be adjusted on the fly, such as the weights of its cost function J, where here we alter the parameter QM to reduce the importance of reference line tracking.
+
+93
+00:14:08,560 --> 00:14:12,580
+And then the robot further deviates far from it.
+
+94
+00:14:13,360 --> 00:14:21,252
+So all that you need to see from here is that these parameters have the power to heavily influence the driving behavior of the car.
+
+95
+00:14:22,160 --> 00:14:29,124
+But whatever we were doing inside of this set can rely on the constraint satisfaction properties of MPC.
+
+96
+00:14:32,814 --> 00:14:45,092
+Now we have a fully fledged ADS, and we can now start to look into the first embodied AI research question, namely, how can we interface the LLM with an ADS?
+
+97
+00:14:45,294 --> 00:14:54,116
+And secondly, how can we make sure that our LLM is computationally feasible on the onboard embedded compute platform?
+
+98
+00:14:56,400 --> 00:15:16,868
+And looking at literature from back in the day when we were working on this project, we could see that approaches like language to reward and narrate, among others, show the benefits of LLMs guiding high-level, robotic tasks.
+
+99
+00:15:17,840 --> 00:15:26,052
+So looking at what literature agrees upon is that LLMs are ill-suited as direct low-level controllers.
+
+100
+00:15:26,800 --> 00:15:39,012
+On one hand, due to the latency of LLM interference, and on the other, because low-level tasks such as joint control isn't exactly well expressed in natural language.
+
+101
+00:15:40,000 --> 00:15:47,280
+Now, a small disclaimer on LLMs not being well suited as low-level controllers.
+
+102
+00:15:47,598 --> 00:15:55,360
+Nowadays in robot learning you will hear the term VLA quite often, which stands for vision language action model.
+
+103
+00:15:56,560 --> 00:16:12,676
+And VLAs work with a language backbone that has an action expert on top of it, which is responsible for generating the low-level action outputs based on the high-level features of the language backbone.
+
+104
+00:16:13,520 --> 00:16:21,508
+But back in late 2023 and 2024, when this research was conducted, this was not really as widespread as of now.
+
+105
+00:16:21,710 --> 00:16:23,940
+And arguably, this is not an LLM.
+
+106
+00:16:25,774 --> 00:16:28,516
+Yeah, all right, but back to the related work.
+
+107
+00:16:30,190 --> 00:16:41,156
+Further, what these works agree upon is that a reward or cost function offers an intuitive expression for LLMs to interact with robot control.
+
+108
+00:16:42,240 --> 00:16:50,160
+And uh lastly, um most LLM uh-driven robotic research all depends on cloud computing.
+
+109
+00:16:50,640 --> 00:17:00,484
+Robotic fields such as autonomous driving cannot tolerate cloud latency or outages, so onboard LLM inference then is essential here.
+
+110
+00:17:01,760 --> 00:17:15,236
+And as such, uh what we propose is a two-level system focusing on decision making and control adaptation, where the LLM interacts with the aforementioned low-level MPC through onboard inference.
+
+111
+00:17:16,480 --> 00:17:31,396
+And under this framework, safety and constraint satisfaction can be ensured through the MPC, as we saw before, while still leveraging the LLM's high level reasoning, adaptability, and natural language interpretation.
+
+112
+00:17:33,520 --> 00:17:36,164
+uh interpretation, capabilities.
+
+113
+00:17:37,680 --> 00:17:59,972
+So, we can now have a look at the first stage of the system over here, where the goal is to decide whether the robot behaves how the human wants, given robotic state information depicted here in Frenny frame, which defines, for example, the speed along the reference trajectory or the distance to the track boundary, and more.
+
+114
+00:18:00,462 --> 00:18:15,844
+And with this, the LLM can now decide whether the robot state matches the user's intent, requiring no change, or if it must adapt by generating a natural language instruction to update the controller in the next stage.
+
+115
+00:18:17,520 --> 00:18:33,412
+Now to give the DLM more context about its specific embodiment, the prompt here is augmented with reg hints, which allow us to state embodiment-specific information, such as the maximum speed, the width of the robot, and so on.
+
+116
+00:18:35,200 --> 00:18:37,764
+Here's an example of how the RAG works.
+
+117
+00:18:38,080 --> 00:18:42,052
+We embed text information and save it in a vector index database.
+
+118
+00:18:42,320 --> 00:18:48,228
+When the LLM is queried, we do a similarity search based on this database.
+
+119
+00:18:49,360 --> 00:18:52,772
+In this case here, the prompt is safe driving.
+
+120
+00:18:53,760 --> 00:19:00,324
+So the similarity search will highlight the database entries that are related to safe driving.
+
+121
+00:19:00,878 --> 00:19:09,188
+We take the top K similarities and then augment the prompt with these rag hints to give the LLM good context of its task.
+
+122
+00:19:12,142 --> 00:19:12,644
+Alright.
+
+123
+00:19:13,680 --> 00:19:28,996
+So then to evaluate how well the LLM can do this task, we can recall that the task is basically to do a binary classification between A and B if control intervention is needed to follow the human command.
+
+124
+00:19:31,280 --> 00:19:44,196
+So for this, we evaluate on eight different driving behaviors with a collected set of 200 robot state samples and label each state in accordance with each behavior.
+
+125
+00:19:44,880 --> 00:19:49,572
+We do this programmatically for each behavior to generate this test data set.
+
+126
+00:19:50,382 --> 00:20:03,780
+And this results in 1,600 labeled state behavior pairs, which allows us to compute the decision-making accuracy as a percentage of correctly labeled state behavior pairs.
+
+127
+00:20:04,878 --> 00:20:16,580
+And with this, we see that if one performs this task with cloud-bound models such as GPT-4, this will do the job well, while locally deployable and thus much smaller models will struggle with it.
+
+128
+00:20:17,646 --> 00:20:28,068
+However, if we perform model distillation with GPT-4.0, we can train the small LLM through LoRa fine-tuning and get the performance up.
+
+129
+00:20:29,518 --> 00:20:46,308
+And comparing GPT-4.0 and different local LLMs, we see that if we add uh RAG and LoRa distillation, this allows the small and local LLMs to increase their decision-making accuracy by up to 10.45 percentage points.
+
+130
+00:20:48,078 --> 00:20:56,720
+So with this, uh we're now able to detect when and how the second stage of control adaptation has to be triggered.
+
+131
+00:20:57,280 --> 00:21:12,676
+And here the goal of the LLM is to take the previously generated instruction of the decision-making stage and adapt the MPC such that it fulfills the desired behavior by adapting the reward and constraint parameters of the MPC.
+
+132
+00:21:14,350 --> 00:21:24,932
+So, what the LLM sees here is a relatively intuitive natural language formulation of the task and the effects of its accessible parameters.
+
+133
+00:21:27,696 --> 00:21:37,616
+We then embed this in a reg as well, or we embed this information of what the specific parameters actually do.
+
+134
+00:21:38,016 --> 00:21:44,096
+The same way I guess you do it as well if you explain the system to a human.
+
+135
+00:21:45,056 --> 00:21:57,476
+And we augment the prompt that the decision-making stage wants to do now with the same REC type system here.
+
+136
+00:21:59,376 --> 00:22:15,396
+And as an example here, in this case, the MPC parameters have to be adapted to allow for more clearance, which means that we want to relax the cost that enforces the tracking of the reference line, which is tight around the corners.
+
+137
+00:22:15,696 --> 00:22:35,908
+So the LLM then realizes that it needs to loosen this constraint, lower QN to allow for the robot to pass or deviate from this tracking trajectory more, and thus alters the driving behavior.
+
+138
+00:22:37,742 --> 00:22:45,936
+So yeah, now if we let the LLM do its task, again we get the same story as before.
+
+139
+00:22:46,336 --> 00:22:51,056
+We do this with strong and cloudbound models such as GPT-4.0.
+
+140
+00:22:51,296 --> 00:22:52,896
+This works out of the box.
+
+141
+00:22:53,536 --> 00:22:59,972
+And using model distillation allows local LLMs to perform well as well.
+
+142
+00:23:01,216 --> 00:23:07,456
+Putting this to the test for control adaptation, the performance has to be evaluated in a closed loop.
+
+143
+00:23:07,536 --> 00:23:11,844
+We can't evaluate this on a predefined data set as this is a controller.
+
+144
+00:23:13,136 --> 00:23:24,260
+So here, for example, to evaluate how well the robot adapts towards driving on the center line, the baseline MPC will be tracking the racing line, which is far away from the center line.
+
+145
+00:23:25,296 --> 00:23:35,204
+After prompting the LLM, the robot should now be driving closer to the center line, allowing us to quantify this behavioral change in form of a percentage improvement as well.
+
+146
+00:23:36,590 --> 00:23:51,300
+And doing this, we see that if we add this rag and we add this model distillation, this culminates in about a 38.3% increase in control adaptation for the locally deployable models.
+
+147
+00:23:53,134 --> 00:24:09,764
+And then lastly, um to optimize for local inference speed, um the LLM has to be Q5 quantized to 5-bit precision, which enables uh efficient embedded inference on the onboard Jetson ORIN through the Lama CPP inference engine.
+
+148
+00:24:10,830 --> 00:24:29,572
+And then uh we perform an analysis uh of the LLM computation, showing that this uh 5-bit uh quantization and the inference engine result in a 10x speedup, and that going from an RTX 3090 to the embedded uh Jetson Orin will be roughly six times slower.
+
+149
+00:24:30,222 --> 00:24:37,764
+Uh nonetheless, a token throughput of uh roughly 32 tokens per second can be realized on the Jetson.
+
+150
+00:24:38,318 --> 00:24:47,696
+And as a reference, um GPT-4's uh token throughput on OpenAI servers used to be roughly 35 uh tokens per second as well.
+
+151
+00:24:47,982 --> 00:24:56,388
+So this kind of compares uh to the old days of GPT-4, um at least the the feeling of speed that you have.
+
+152
+00:24:57,230 --> 00:25:12,976
+Um so yeah, with this, uh we can now have a look at this running on the real robot, uh, where here the the user prompts the car to drive normally, the car then drives normally without any changes, um, and then we actually manually crash the car.
+
+153
+00:25:13,230 --> 00:25:18,340
+The decision LLM detects this anomally and triggers the MPC to reverse the car.
+
+154
+00:25:19,214 --> 00:25:25,252
+Then, once the car has recovered from its crash, um, the LLM decides to resume with nominal settings.
+
+155
+00:25:25,806 --> 00:25:33,060
+And yeah, for further qualitative uh evaluations, um I'd refer to the video linked over here.
+
+156
+00:25:35,022 --> 00:25:50,052
+All right, um, so now we have realized a two-level system which allows for flexibility uh through the LLM while relying on the safety and control properties of MPC as a low-level controller, uh, which is locally deployable.
+
+157
+00:25:51,056 --> 00:25:58,436
+Uh, but these models uh or these LLMs uh have been trained in the conventional uh next token prediction method.
+
+158
+00:25:58,976 --> 00:26:08,096
+So we need to ask uh the question uh if we can instead teach these LLMs through learning by doing instead of regurgitating uh tokens.
+
+159
+00:26:08,336 --> 00:26:11,876
+Uh hi Neka, we'll just uh pause for a minute to ask questions.
+
+160
+00:26:12,816 --> 00:26:14,820
+So otherwise, any questions you all have.
+
+161
+00:26:31,790 --> 00:26:38,276
+Is there an advantage of using like LLMs to modify like essentially this is gain scheduling, right?
+
+162
+00:26:38,400 --> 00:26:46,628
+So is there a benefit to like having a LLM versus like doing gain scheduling in a different way?
+
+163
+00:26:48,400 --> 00:26:54,160
+Um I'm sorry, I I did not quite get the the second half of your question.
+
+164
+00:26:54,446 --> 00:26:55,840
+What would we compare against?
+
+165
+00:26:56,240 --> 00:27:00,484
+What does what benefit does is a LLM providing in this gain scheduling?
+
+166
+00:27:01,840 --> 00:27:07,236
+Maybe I'm getting the concept wrong because it seemed to me you were modifying the weights of the MPC.
+
+167
+00:27:08,526 --> 00:27:09,200
+Indeed.
+
+168
+00:27:09,520 --> 00:27:16,004
+So I mean the the main point is uh natural language interpretation.
+
+169
+00:27:16,720 --> 00:27:22,884
+So you can interact with the car through natural language.
+
+170
+00:27:23,440 --> 00:27:33,760
+Um and this um, I mean, I would fully agree with you in in terms of racing, uh, this doesn't really make sense.
+
+171
+00:27:33,920 --> 00:27:46,212
+Like there are better ways to um to optimize uh these MPC parameters than to just uh have an LLM do it.
+
+172
+00:27:46,720 --> 00:27:59,840
+Um because uh in racing uh your goal is very clear, it's just to go fast around the lab, uh, and that basically never changes.
+
+173
+00:28:00,240 --> 00:28:07,460
+Uh, but if you want, uh, general autonomous, um, or general behavior.
+
+174
+00:28:08,080 --> 00:28:12,080
+um, perhaps, uh, you would want the car.
+
+175
+00:28:12,400 --> 00:28:17,920
+uh, to, um, you're, you're feeling ill.
+
+176
+00:28:18,062 --> 00:28:19,200
+uh, you're feeling sick.
+
+177
+00:28:19,280 --> 00:28:21,360
+uh, you want to minimize oscillations.
+
+178
+00:28:21,360 --> 00:28:21,840
+today.
+
+179
+00:28:22,000 --> 00:28:28,800
+Um so you you could prompt the car to minimize uh for this.
+
+180
+00:28:28,880 --> 00:28:33,680
+You can say, hey, I'm feeling sick, um the LLM uh reasons, all right.
+
+181
+00:28:33,920 --> 00:28:48,612
+Then in that case, we need to adapt our driving behavior to um to to minimize uh uh for uh lateral velocity or lateral acceleration or something like that.
+
+182
+00:28:49,134 --> 00:28:59,680
+Uh or you are in a rush, uh you want to drive, uh you need to get to your uh to the airport, uh, so go full blast uh or something like that.
+
+183
+00:28:59,886 --> 00:29:06,404
+So in that sense, like human machine interfacing um is what this is going for.
+
+184
+00:29:08,142 --> 00:29:09,956
+Does that make sense to you?
+
+185
+00:29:11,694 --> 00:29:12,160
+Oh sorry.
+
+186
+00:29:12,400 --> 00:29:13,040
+That makes sense.
+
+187
+00:29:15,502 --> 00:29:15,840
+Yeah.
+
+188
+00:29:16,160 --> 00:29:26,660
+Did you test anything that was like like that did something like this where like oh the lad it it adapted to some like reduced oscillations?
+
+189
+00:29:28,080 --> 00:29:33,840
+Well, uh, I mean, actually, yeah, in in the in the paper we we have.
+
+190
+00:29:34,080 --> 00:29:35,040
+exactly that.
+
+191
+00:29:35,200 --> 00:29:37,956
+um, uh, that example.
+
+192
+00:29:38,480 --> 00:29:49,988
+but uh, maybe on a more like on in this video here, um, where you see, I mean, the prompt is just to drive normally.
+
+193
+00:29:50,320 --> 00:29:50,564
+right?
+
+194
+00:29:51,280 --> 00:29:57,316
+Um and then we're crashing the car, and this is no longer normal behavior.
+
+195
+00:29:57,920 --> 00:30:06,276
+So in that sense, I don't know, maybe your road is icy and um it's drifting around.
+
+196
+00:30:07,040 --> 00:30:14,596
+Uh and uh your controller needs to be adapted to fulfill this uh request.
+
+197
+00:30:16,000 --> 00:30:19,556
+Um yeah, if that makes sense.
+
+198
+00:30:21,486 --> 00:30:22,880
+Yeah, thank you for the confidence.
+
+199
+00:30:50,094 --> 00:30:54,960
+It looks like um we're continuing now.
+
+200
+00:30:55,120 --> 00:30:56,580
+No more further questions.
+
+201
+00:30:56,960 --> 00:30:58,500
+Am I assuming correctly?
+
+202
+00:30:58,880 --> 00:31:03,760
+Um sorry, I think we had a mic that I guess didn't work.
+
+203
+00:31:04,078 --> 00:31:05,040
+Uh maybe just come in.
+
+204
+00:31:06,640 --> 00:31:06,880
+Oh,
+
+205
+00:31:06,880 --> 00:31:07,280
+sorry.
+
+206
+00:31:11,200 --> 00:31:12,560
+Okay, sorry about that.
+
+207
+00:31:12,720 --> 00:31:14,480
+Um yeah, I'm just curious.
+
+208
+00:31:14,640 --> 00:31:27,556
+Um, are you giving the LLM control over like details of how the how your path planner functions, or is it just changing uh how the MPC tracks a a given path?
+
+209
+00:31:28,880 --> 00:31:39,840
+Well, um in this case here, um it doesn't have um information about the path planner.
+
+210
+00:31:40,080 --> 00:31:44,804
+Um but this could be added, this could be integrated.
+
+211
+00:31:45,280 --> 00:31:53,604
+Um, for example, I know there's uh follow-up work in here, where they use an MPPI um instead of an MPC.
+
+212
+00:31:54,320 --> 00:32:10,692
+uh and uh, use the same architecture um to um to alter that kind of control behavior, which is more on the path, uh sampling side.
+
+213
+00:32:10,960 --> 00:32:12,240
+uh, in that case.
+
+214
+00:32:12,400 --> 00:32:17,508
+But yeah, I mean in theory um you you could do this.
+
+215
+00:32:17,920 --> 00:32:31,236
+Um yeah, the I would say the point here is more that you have an LLM which can do wild things, uh, but you also have an MPC with where you can constrain the wildness.
+
+216
+00:32:31,360 --> 00:32:41,380
+Uh and you can guarantee inside of the MPC that um inside of a certain set of things, um this is safe.
+
+217
+00:32:42,160 --> 00:32:54,660
+Uh and um your MPC has the free uh your LLM has the freedom to change the behavior of your system, um, but still uh you have guarantees that this is safe.
+
+218
+00:32:54,880 --> 00:33:02,084
+Now, just as a disclaimer, this MPC uh inside of this racing stack is definitely not uh meant to be safe.
+
+219
+00:33:02,560 --> 00:33:16,324
+Um we could have and should have perhaps uh put in um the effort of defining these safe um constraints, but that was not really what uh this uh work was about.
+
+220
+00:33:17,454 --> 00:33:17,720
+Um
+
+221
+00:33:17,720 --> 00:33:18,880
+okay, that makes sense.
+
+222
+00:33:19,280 --> 00:33:19,652
+Thank you.
+
+223
+00:33:20,334 --> 00:33:20,640
+Thanks.
+
+224
+00:33:20,880 --> 00:33:22,080
+I oh you had a question.
+
+225
+00:33:23,854 --> 00:33:24,292
+Yeah.
+
+226
+00:33:25,040 --> 00:33:30,480
+I was just wondering, um, maybe I missed it, but are you like literally using out-of-the-box LLMs?
+
+227
+00:33:30,640 --> 00:33:34,884
+I I know that you were using like ChatGPT-4.0 and then you had like a distilled version.
+
+228
+00:33:35,310 --> 00:33:42,160
+Is any of the track physics or like physical dynamics of the system encoded in like the weights of the LLM?
+
+229
+00:33:42,320 --> 00:33:52,080
+As in, like, did you do any of your own training or like weight adjustments to the LLM to try and like optimize it to more better decisions, basically?
+
+230
+00:33:52,240 --> 00:33:56,036
+Or are you kind of just using like the out-of-the-box thing and then constraining it with MPC?
+
+231
+00:33:57,040 --> 00:34:07,940
+Well, this work that you've seen here um was really about you know giving um the LLM the interface to the car.
+
+232
+00:34:08,494 --> 00:34:21,795
+Uh, and we just saw that, or we we've seen this from literature that on other systems this works well, like uh this MPC formulation is something that's kind of close to natural language.
+
+233
+00:34:22,320 --> 00:34:38,960
+Um, you understand that uh this parameter here reduces the tracking of this, and that parameter um reduces uh or makes it track uh the the acceleration more or whatever.
+
+234
+00:34:39,150 --> 00:34:50,851
+Um, so in that sense, this is full out of the box, but uh I think the next chapter here uh on active learning um is is what you would be interested in.
+
+235
+00:34:51,790 --> 00:35:02,660
+This is where we we actually uh close the loop and get closed loop training instead of just distilling uh from tokens into models.
+
+236
+00:35:03,790 --> 00:35:05,280
+Okay, yeah, that makes sense.
+
+237
+00:35:05,360 --> 00:35:05,840
+That'd be cool.
+
+238
+00:35:05,920 --> 00:35:08,484
+You'd have like your own kind of like racing LLM, that'd be neat.
+
+239
+00:35:10,158 --> 00:35:11,216
+Yeah, indeed.
+
+240
+00:35:12,736 --> 00:35:13,216
+Thanks,
+
+241
+00:35:13,216 --> 00:35:13,536
+guys.
+
+242
+00:35:13,806 --> 00:35:14,256
+Yeah, thank you.
+
+243
+00:35:15,296 --> 00:35:15,748
+Pleasure.
+
+244
+00:35:16,878 --> 00:35:17,856
+I also had a question.
+
+245
+00:35:20,576 --> 00:35:30,576
+So I was wondering how would it be possible to get like several agents that would be like doing different things uh in your stack?
+
+246
+00:35:30,656 --> 00:35:32,452
+Like is this something that you considered?
+
+247
+00:35:32,750 --> 00:35:44,324
+And maybe simplifying uh the model just to get like very simple agents, but that all do like a very specific part um to try and help the system.
+
+248
+00:35:47,376 --> 00:35:49,252
+I mean honestly, I didn't consider it.
+
+249
+00:35:49,696 --> 00:35:56,004
+Um but uh yeah that I I wouldn't see a reason why, why not?
+
+250
+00:35:56,656 --> 00:36:06,976
+Uh, I think like, uh, the the way this would fit the best in this formulation here is for like, I don't know, in the MPC.
+
+251
+00:36:07,056 --> 00:36:08,580
+you have uh different cost terms.
+
+252
+00:36:09,216 --> 00:36:13,860
+um in, uh, in in the cost function.
+
+253
+00:36:14,158 --> 00:36:17,252
+and you have an agent that just focuses on on one of these.
+
+254
+00:36:18,176 --> 00:36:22,256
+Um, perhaps, but um, yeah.
+
+255
+00:36:22,416 --> 00:36:27,056
+I mean, uh, I think the the main goal is more of, uh.
+
+256
+00:36:27,534 --> 00:36:43,076
+you can confine um the wild actions of of an LLM into a safe space of of the MPC and get um your robot to behave or change, adapt the behavior of the robot.
+
+257
+00:36:44,206 --> 00:36:44,416
+um.
+
+258
+00:36:44,656 --> 00:36:46,948
+but yeah, would be an interesting thing.
+
+259
+00:36:51,726 --> 00:36:52,196
+Thank you.
+
+260
+00:36:55,950 --> 00:36:58,816
+I think that's readable in terms of the questions.
+
+261
+00:37:00,206 --> 00:37:00,976
+Yeah, we can go ahead.
+
+262
+00:37:02,766 --> 00:37:04,004
+Okay, sure.
+
+263
+00:37:04,878 --> 00:37:05,096
+Then
+
+264
+00:37:05,096 --> 00:37:05,696
+we can go ahead.
+
+265
+00:37:06,016 --> 00:37:09,604
+Um, you guys can still see my screen?
+
+266
+00:37:11,150 --> 00:37:11,620
+Perfect.
+
+267
+00:37:12,176 --> 00:37:13,136
+Yes,
+
+268
+00:37:13,136 --> 00:37:14,096
+okay.
+
+269
+00:37:14,416 --> 00:37:16,176
+So, yeah, um.
+
+270
+00:37:16,416 --> 00:37:21,696
+so up until now, uh, what we had is, um, this two-level system.
+
+271
+00:37:22,416 --> 00:37:24,176
+uh, which Um, yeah.
+
+272
+00:37:24,256 --> 00:37:30,852
+as mentioned, allowed for this flexibility, uh, through the LLM, while relying on the safety and control properties.
+
+273
+00:37:30,896 --> 00:37:33,796
+uh, of the MPC as a low-level controller.
+
+274
+00:37:33,936 --> 00:37:37,412
+uh, and all of this stuff was, uh, locally deployable.
+
+275
+00:37:38,830 --> 00:37:44,836
+Um, but these LLMs here, they have been trained in the this conventional next token prediction method.
+
+276
+00:37:45,616 --> 00:38:04,196
+Uh, so what we want to look uh at now is uh, if instead we can um teach the LLM through learning by doing, or if we can give uh the LLM the actual driving in uh experience instead of just basically predicting tokens uh out of a book.
+
+277
+00:38:05,536 --> 00:38:20,176
+Um, and this is actually an idea, um, that, uh, two of, uh, the godfathers of, uh, reinforcement learning, uh, David Silver and Richard Sutton, um, they came up with.
+
+278
+00:38:20,256 --> 00:38:33,376
+Um, I would say it's, uh, an essay, um, of, uh, things that they foresee, uh, coming, uh, which they name, uh, the era of experience.
+
+279
+00:38:33,536 --> 00:38:46,896
+So, in that, um, paper or, um, post of, uh, uh, of David Silver and Richard Sutton, uh, they named that, uh, up until now.
+
+280
+00:38:47,376 --> 00:38:58,736
+Or up, until, uh, I believe this was early 2025, when when this, uh, came out, uh, that we've been in this era of human data where we just had the internet.
+
+281
+00:38:59,456 --> 00:39:03,536
+uh, and, uh, we've been scraping the the text data of it.
+
+282
+00:39:03,696 --> 00:39:05,696
+um, and, uh, training.
+
+283
+00:39:05,696 --> 00:39:08,096
+um, an LLM on.
+
+284
+00:39:08,176 --> 00:39:10,500
+uh, next token prediction loss.
+
+285
+00:39:11,056 --> 00:39:16,644
+um, and yeah, just train an LLM based on this data soup that you construct.
+
+286
+00:39:18,736 --> 00:39:41,536
+Instead, in their envisioned era of experience, you'd actually have an LLM which is interacting with its environment, observes the actions or the consequences of its actions, and learns from this, or well, reinforcement learning.
+
+287
+00:39:42,096 --> 00:40:01,636
+Now, this could be perhaps an LLM on your laptop interacting with Microsoft 365 calendar app or whatever doing its thing, or perhaps this could also be a robot.
+
+288
+00:40:02,416 --> 00:40:11,300
+And this was what uh interested uh us in in the next um chapter, uh, if we can bring this idea to robotics.
+
+289
+00:40:11,696 --> 00:40:29,572
+Because if you look at um recent literature um uh around this, uh we could see that uh LLMs in uh robotics uh they have they're always deployed as embodied AI agents, uh but they're never trained uh as such.
+
+290
+00:40:30,416 --> 00:40:35,972
+Um and in fact, we just did the same in the previous uh chapter.
+
+291
+00:40:36,736 --> 00:40:47,428
+Um but the question is uh if we can get it to learn uh by interacting with its environment such that we can give our agent the actual driving experience that it needs.
+
+292
+00:40:48,654 --> 00:40:59,108
+And before uh we can dive into this, um, we first uh need to introduce a seminal piece of work uh that occurred in early 2025.
+
+293
+00:40:59,502 --> 00:41:09,860
+And this was the publication of DeepSeek R1, uh, which uh in which an LLM was trained through reinforcement learning on a multiple choice uh math data set.
+
+294
+00:41:10,606 --> 00:41:25,616
+And in this setting, uh the answer was verifiable uh simply by the LLM choosing the correct multiple choice answer and it learning and improving from roughly uh 40% to 80% during its learning process.
+
+295
+00:41:25,856 --> 00:41:31,812
+Um, and as such, the term reinforcement learning from verifiable rewards or RLVR was founded.
+
+296
+00:41:32,526 --> 00:41:44,292
+And this led LLM's um uh to LLM's learning how to reason and managed uh to achieve unprecedented uh benchmark scores for open source models.
+
+297
+00:41:45,376 --> 00:42:09,856
+And uh, RLVR in DeepSeq was performed with uh, what is called group relative policy optimization, or GRPO for short, um, where in contrast to PPO, where PPO uh, the policy generates a single output O for a prompt Q, requiring a separate trained value model.
+
+298
+00:42:09,856 --> 00:42:17,536
+uh, alongside uh, frozen uh, reference and reward models to compute the advantage uh, via generalized advantage.
+
+299
+00:42:17,536 --> 00:42:18,532
+uh, estimation.
+
+300
+00:42:19,310 --> 00:42:34,340
+Um so this means basically um in PPO uh you need to evaluate um the text output of your uh VLM and you need to assign this a value if this is good or not.
+
+301
+00:42:34,736 --> 00:42:49,536
+And to do this, to assign if text is good or bad in whatever the input prompt is, you kind of need an even more powerful uh LLM to uh evaluate this.
+
+302
+00:42:49,696 --> 00:42:54,820
+And this is just uh something that's very difficult and also very uh computationally heavy.
+
+303
+00:42:55,056 --> 00:43:08,388
+And GRPO, uh, eliminates, um, the necessity of this memory-heavy, uh, value model by generating a group of outputs from O1 to OG.
+
+304
+00:43:08,816 --> 00:43:19,556
+in this case here for the same prompt, uh, and computes their relative advantages directly from the group rewards in R1 to RG.
+
+305
+00:43:20,096 --> 00:43:26,656
+So you input one query uh and you get G responses.
+
+306
+00:43:27,598 --> 00:43:34,532
+And then you evaluate the reward or the of G of these G responses.
+
+307
+00:43:36,096 --> 00:43:51,376
+And this allows you to cancel out the value model, and you can then push your LLM more into the direction of the best advantage that you get.
+
+308
+00:43:51,616 --> 00:44:07,044
+And in terms of this multiple choice data set or multiple choice tasks in RL VR, this is very intuitive.
+
+309
+00:44:07,776 --> 00:44:14,336
+So for example, if you ask it this question here, this math question, what is the correct answer?
+
+310
+00:44:14,656 --> 00:44:21,956
+And the answer is actually verifiable because one of these multiple choice answers is correct and everything else is wrong.
+
+311
+00:44:23,502 --> 00:44:27,056
+You can assign a reward very easily in this case.
+
+312
+00:44:27,296 --> 00:44:35,376
+So here, everything that's not A is actually, I hope the answer is A.
+
+313
+00:44:35,616 --> 00:44:37,376
+On my screen, everything's very small.
+
+314
+00:44:37,456 --> 00:44:42,276
+I can't read the answers.
+
+315
+00:44:42,736 --> 00:44:46,096
+But everything that is not the correct answer gets a bad reward.
+
+316
+00:44:46,176 --> 00:44:48,484
+We push it towards the correct reward.
+
+317
+00:44:48,576 --> 00:44:53,348
+So this is in a nutshell how this GRPO and RLVR works.
+
+318
+00:44:54,656 --> 00:44:55,428
+So yeah.
+
+319
+00:44:57,294 --> 00:45:07,748
+This news of Deep SeekR1 has triggered the robotic domain to try to adopt this RLVR for embodied AI tasks.
+
+320
+00:45:09,582 --> 00:45:24,096
+But if you look uh at this more closely, you will see that these are still static data sets, just multiple choice answers uh hidden inside of uh robotic tasks.
+
+321
+00:45:24,416 --> 00:45:27,940
+But there's no form of environment interaction and these kinds of things.
+
+322
+00:45:28,816 --> 00:45:41,604
+And we end up with this uh dichotomy uh where LLMs only see the world through data sets during training, uh, but um they're meant to be deployed as embodied AI agents that interact with the real world.
+
+323
+00:45:42,816 --> 00:45:56,772
+Um and this uh of course heavily differs to how robots normally perform RL by acting within their environment and by learning from the consequences of their actions inside of this environment.
+
+324
+00:45:57,616 --> 00:46:09,444
+Um so, uh, to the best of our knowledge, um, this chapter here presents the first work uh to train an LLM in a closed loop through environment interaction.
+
+325
+00:46:09,678 --> 00:46:14,816
+And as such, um we're leveraging the previous um two-level subsystem of the car.
+
+326
+00:46:15,936 --> 00:46:25,700
+And we train the LLMs with GRPO, the specific learning algorithm that can be used for RL VR, uh as opposed to supervised fine-tuning.
+
+327
+00:46:26,976 --> 00:46:45,856
+And uh first thing to do is uh to look at how GRPO is included in the decision-making stage, where we generate a data set of robot state data, uh, and if the data um if if the state adheres to the desired driving behavior.
+
+328
+00:46:46,190 --> 00:46:51,908
+Uh and this is GRPO in a static data set, exactly the same as multiple other works have shown as well.
+
+329
+00:46:52,526 --> 00:47:04,708
+Uh if we do this and evaluate on the same test set as we've done uh previously, uh we see that we can teach smaller models ranging from 1.5b to 3b to learn effectively.
+
+330
+00:47:05,056 --> 00:47:11,972
+So we see that GRPO on static data sets uh works, which other works have shown us uh before as well.
+
+331
+00:47:12,816 --> 00:47:28,068
+Um but yeah, we've looked at the decision-making stage only, um, but what about tasks which can't be applied on static data sets, uh, of course, uh such as the effects of a controller uh inside of its environment.
+
+332
+00:47:28,816 --> 00:47:32,516
+And this is the more interesting part where we're actually closing the loop.
+
+333
+00:47:33,296 --> 00:47:41,092
+Uh, and here, uh, we task, uh, the LLM to adapt its control behavior based on verifiable behavior inside of the simulator.
+
+334
+00:47:41,776 --> 00:47:44,708
+um, and we generate new parameters.
+
+335
+00:47:44,896 --> 00:47:54,820
+um, apply them in the simulator, and then reward the model, uh, based on the consequences of its actions inside of this closed loop.
+
+336
+00:47:55,616 --> 00:47:59,616
+In this case, here by how much closer it now drives to the center line.
+
+337
+00:47:59,856 --> 00:48:05,572
+And this is what we then coin embodied RLVR or ERLVR.
+
+338
+00:48:06,496 --> 00:48:19,812
+And if we look at the effects that this type of learning has compared to static next token prediction, we can see that the model uh model's reward rises as it learns how to interact with its environment.
+
+339
+00:48:20,398 --> 00:48:29,572
+And previously uh we had to use a 7B model to reach GPT-like performance in this task with uh supervised fine-tuning.
+
+340
+00:48:30,576 --> 00:48:43,588
+Um, but with ERLVR, we can train uh models as small as 1.5B, where with SFT alone you're struggling to teach it anything.
+
+341
+00:48:44,096 --> 00:48:52,068
+Um and with a 3B model, uh, we can even surpass this GPT performance uh for this task at least.
+
+342
+00:48:53,038 --> 00:49:04,976
+Um so on average uh we managed to increase the model performance by roughly 27 percentage points uh by using SFT and um ERLVR uh learning.
+
+343
+00:49:06,016 --> 00:49:20,976
+And if we look at the the curves um uh of the number of uh output tokens versus training time uh from the Deep Seek R1 paper, uh we can see that the the LLM learns to output uh more over time.
+
+344
+00:49:21,376 --> 00:49:27,216
+Um and uh this is kind of what you see if you look at the reasoning traces of LLMs in general.
+
+345
+00:49:27,456 --> 00:49:31,332
+A lot of tokens are output, which help to guide the LLM on hard tasks.
+
+346
+00:49:31,936 --> 00:49:40,932
+Uh and this was uh one of the main takeaways from Deep Seek R1 that the LLM learned that it had to reason more and more uh to solve a hard task.
+
+347
+00:49:41,486 --> 00:49:50,576
+Um but if we compare this uh to the curves that we uh get here, actually, um we see that the number of output tokens decreases over time.
+
+348
+00:49:50,656 --> 00:49:54,308
+So this is the complete uh complete um opposite.
+
+349
+00:49:55,296 --> 00:50:07,056
+Um but this is in line with uh what other um research uh in in the domain of appodied AI has seen.
+
+350
+00:50:07,246 --> 00:50:17,956
+Uh and this kind of hints um that perhaps reasoning for for math tasks uh in LLMs uh do not follow the same structure as uh robotic types of reasoning.
+
+351
+00:50:18,606 --> 00:50:20,900
+Um but yeah, this is just a hypothesis.
+
+352
+00:50:22,176 --> 00:50:26,212
+So um yeah, what is the big deal about this?
+
+353
+00:50:26,496 --> 00:50:32,516
+Um, we have seen that ERLVR, uh, trained models are better and smaller.
+
+354
+00:50:32,878 --> 00:50:35,364
+uh, for these control adaptation tasks.
+
+355
+00:50:36,256 --> 00:50:41,732
+and that with SFT, we needed at least seven, uh, seven billion, um, parameter model, uh.
+
+356
+00:50:42,176 --> 00:50:49,536
+but with, uh, ERLVR, we can go down to even 1.5 B, which previously we were struggling to teach it.
+
+357
+00:50:49,536 --> 00:50:50,416
+anything.
+
+358
+00:50:50,736 --> 00:50:59,216
+Um and uh yeah, a 3B model can even outperform uh this uh big heavy cloud model for this specific task.
+
+359
+00:50:59,616 --> 00:51:01,776
+Um, and yeah.
+
+360
+00:51:02,016 --> 00:51:06,736
+this is by teaching the LLM to drive, giving it this driving experience.
+
+361
+00:51:06,896 --> 00:51:10,404
+um through direct interaction with the simulator.
+
+362
+00:51:10,816 --> 00:51:20,036
+um, as opposed to just uh, predicting the next token or regurgitating uh tokens from uh from a set of text.
+
+363
+00:51:21,536 --> 00:51:22,852
+So yeah.
+
+364
+00:51:23,456 --> 00:51:32,100
+Uh with this, we've seen that we can deploy LLMs for autonomous driving on embedded hardware uh using tiny models thanks to ERLVR.
+
+365
+00:51:32,416 --> 00:51:37,348
+Um but this was heavily bound to the driving domain and the text modality of LLMs.
+
+366
+00:51:38,016 --> 00:51:46,596
+And with a car, um there are only a certain amount of things that we can do or can adapt its behavior.
+
+367
+00:51:46,896 --> 00:51:56,644
+So we wanted to see if we can make use of this concept in domains outside of autonomous driving or more general um robotic tasks.
+
+368
+00:51:57,696 --> 00:51:59,856
+And in short, uh yes.
+
+369
+00:52:02,496 --> 00:52:04,296
+Yeah, you don't
+
+370
+00:52:04,296 --> 00:52:05,856
+just keep going.
+
+371
+00:52:07,376 --> 00:52:08,228
+Or anyone else?
+
+372
+00:52:10,480 --> 00:52:10,640
+Okay.
+
+373
+00:52:11,150 --> 00:52:11,920
+Yeah, you can keep going.
+
+374
+00:52:13,200 --> 00:52:13,520
+Okay.
+
+375
+00:52:14,320 --> 00:52:15,652
+So yeah.
+
+376
+00:52:16,910 --> 00:52:19,428
+In short, yes, we we can apply it.
+
+377
+00:52:20,014 --> 00:52:27,396
+Uh, and we're doing it on a uh very different robotic task, uh, which is called object goal navigation.
+
+378
+00:52:28,400 --> 00:52:38,244
+Um here's uh an example of uh this type of uh task where the agent is prompted to find the drawers below the microwave.
+
+379
+00:52:39,360 --> 00:52:57,440
+And frontier cloud models are able to perform this type of uh visual and semantic reasoning, and their output can then be logged to build the distillation data set, uh, which we can then use to train locally deployable models via supervised fine-tuning.
+
+380
+00:52:57,710 --> 00:53:16,932
+And this enables the small VLMs to perform well on this type of task, but actually, caveat is that the local VLM learns to imitate the verbose output of these cloud models, uh, which introduces significant uh computational latency for embedded GPUs such as the Jetson ORING.
+
+381
+00:53:17,440 --> 00:53:25,316
+And here actually we use ERL VR to reduce the token generation of the VLM and thus latency.
+
+382
+00:53:26,960 --> 00:53:42,948
+While we're preserving uh navigation performance by regularizing with a reward on the task success and simultaneously incentivizing brief response traces through a brevity reward, which results in less output tokens and reducing the latency.
+
+383
+00:53:43,950 --> 00:54:06,320
+So, the way that this system here works is by using a scene graph, which is a structured data representation that models a visual scene as a network of nodes representing objects along with their attributes and directed edges representing the spatial or semantic relationships between them.
+
+384
+00:54:06,880 --> 00:54:12,740
+We then also project the scene graph objects into the image space for clear context for the VLM.
+
+385
+00:54:13,280 --> 00:54:28,996
+And now the VLM can use this uh scene graph and decide on one of the four actions navigating towards an object that it sees, exploring a room, finding new rooms, and terminating the task.
+
+386
+00:54:29,440 --> 00:54:39,396
+And with this, similar to the MPC task of before, um the VLM can then interact with the world through the scene graph and find the target object.
+
+387
+00:54:40,800 --> 00:54:59,524
+Uh and now to give you a small example of how this ERLVR training works in this case, uh we see just an example uh seen here where the robot is initialized in the top right part of the map.
+
+388
+00:55:00,302 --> 00:55:10,020
+Um, the VLM then receives its standard input pair of the scene graph augmented image, the text prompt uh with the robot state, and the target object.
+
+389
+00:55:11,520 --> 00:55:14,436
+And in this case, the target is a fireplace.
+
+390
+00:55:14,800 --> 00:55:24,160
+We then leverage uh GRPO, uh, where the VLM produces multiple completions of the same prompt with varying temperature.
+
+391
+00:55:24,590 --> 00:55:30,020
+These completions can then be rolled out in simulation to then evaluate the best performing action.
+
+392
+00:55:31,200 --> 00:55:41,040
+And uh here um the first completion uh is to call the find new rooms uh tool, leading the robot to enter a new room.
+
+393
+00:55:41,262 --> 00:55:48,320
+Uh while this is closer uh to the target, uh this is not an ideal action and it's reflected in the navigation reward.
+
+394
+00:55:48,400 --> 00:56:00,964
+Um as you see, uh the reward um is a somewhat mediocre reward uh returned here, uh which uh unfortunately I cannot read on my small screen.
+
+395
+00:56:01,280 --> 00:56:11,040
+Um 0.35, uh which is just an arbitrary uh reward that we placed here for uh examples.
+
+396
+00:56:11,598 --> 00:56:26,980
+Uh so here, the the second completion here yields a much better uh action, directly navigating to the correct uh target, uh to the fireplace, uh, which in the scene graph image here is labeled as MISC23, for example.
+
+397
+00:56:28,080 --> 00:56:30,480
+And here the navigation score is close to perfect.
+
+398
+00:56:30,560 --> 00:56:31,840
+This is 0.96.
+
+399
+00:56:32,080 --> 00:56:34,052
+So yeah, close to perfect.
+
+400
+00:56:34,960 --> 00:56:40,000
+And then completion number three navigates to a wrong object.
+
+401
+00:56:40,720 --> 00:56:48,000
+This while getting closer to the actual target, but yeah, this is still a mediocre reward.
+
+402
+00:56:48,206 --> 00:56:56,160
+And then navigation four, uh completion four, sorry, uh terminates the episode wrongly, uh, for which the VLM is then punished.
+
+403
+00:56:56,240 --> 00:57:11,908
+And with this GRPO uh then uh computes the advantage of all of these four completions and aims to optimize the VLM to push the model towards completion two, the best uh performing action in this rollout.
+
+404
+00:57:13,280 --> 00:57:32,452
+Um and uh yeah, this is uh also chosen as the new starting position for subsequent simulation steps, and this way we can ensure to preserve uh and ground the VLM in its navigation capabilities using this embodied RLVR uh training.
+
+405
+00:57:33,200 --> 00:57:36,640
+Um, and then, um, we've, uh.
+
+406
+00:57:36,800 --> 00:57:39,200
+this has tackled the navigation performance.
+
+407
+00:57:39,310 --> 00:57:45,840
+uh, but we still have the problem of, uh, latency on which, um, VLMs, uh.
+
+408
+00:57:46,400 --> 00:57:54,372
+during this, uh, RL training process, it can tend to start to reason more and more.
+
+409
+00:57:54,798 --> 00:58:03,076
+Uh so actually we want to directly um incentivize or um reduce the verbosity of this output.
+
+410
+00:58:03,502 --> 00:58:15,588
+So here you see two outputs uh which are very different in length uh but in their navigation performance they they uh they they're identical.
+
+411
+00:58:16,000 --> 00:58:28,000
+Uh and um while on uh open AI servers, uh it doesn't really matter uh to output a lot of tokens because you have heavy uh GPUs.
+
+412
+00:58:28,270 --> 00:58:38,852
+If you're doing this on a robot, um the token generation is the part that's the slowest, so the fast uh the the less tokens it needs to generate, the faster it is.
+
+413
+00:58:38,990 --> 00:58:45,572
+So that's why it's important uh to push our model to this brief uh completion uh instead.
+
+414
+00:58:46,400 --> 00:58:58,980
+Um so yeah, on a Jetson Orin, you see that this here uh averages around 32.4 seconds, um while uh this here is uh factor three faster.
+
+415
+00:58:59,760 --> 00:59:12,960
+Uh and um basically by just adding a reward uh to incentivize this brevity, uh we get the good navigation uh capabilities and we get uh something that is um fast.
+
+416
+00:59:14,880 --> 00:59:24,100
+And yeah, for completion, um these here are the training curves where we see the VLM learns over time and the output tokens decrease over time as well.
+
+417
+00:59:25,486 --> 00:59:35,332
+Um then regarding the deployment, here we have a quick look at the different quantization formats such that we can accelerate the token throughput for this embedded inference.
+
+418
+00:59:35,886 --> 00:59:38,000
+We do this by measuring the KLD.
+
+419
+00:59:38,240 --> 00:59:52,484
+This is the Kohlbach-Liber divergence of the VLM while uh quantized, uh comparing to the probability distribution of uh the predicted tokens compared to full precision uh BF16 models.
+
+420
+00:59:53,280 --> 01:00:01,680
+Uh in this case here we see that the IQ4XS quantization format achieves the best performance.
+
+421
+01:00:01,840 --> 01:00:07,428
+This is basically um this is a four-bit uh quantization uh format.
+
+422
+01:00:07,600 --> 01:00:14,240
+Um, and yeah, this performs the best uh performance with respect to uh KLD and token trueput.
+
+423
+01:00:14,480 --> 01:00:20,420
+Uh and yeah, ultimatively, this allows us for roughly 40 tokens uh per second on the Jetson.
+
+424
+01:00:21,760 --> 01:00:38,788
+Uh with this, we can deploy uh the VLM on hardware where we built a neat little uh handheld device that encases a depth camera, Jetson Orin, uh AGX, uh and a monitor, and then we can mount this on a quadruped like a Unitree A2 uh wheeled platform.
+
+425
+01:00:39,760 --> 01:00:42,480
+And uh, this here is a quality oh
+
+426
+01:00:45,998 --> 01:00:46,832
+Here, all right.
+
+427
+01:00:46,912 --> 01:00:52,112
+Yeah, this is a qualitative run actually of my colleague's uh apartment at home.
+
+428
+01:00:52,352 --> 01:00:56,324
+Um we task it to find a sofa.
+
+429
+01:00:56,592 --> 01:01:03,108
+Um, the VLM uh decides to explore uh the room.
+
+430
+01:01:03,952 --> 01:01:18,672
+Um and during this room exploration it sees a glimpse of something uh that or it sees a glimpse of the sofa, um, wants to navigate towards it, next uh finds it, next we target it to find the piano.
+
+431
+01:01:19,152 --> 01:01:37,312
+It sees it hasn't found the piano before, wants to find new rooms in which a piano could be, um, and explores something, sees a suspicious shelf uh in the distance, and upon further uh closer inspection, um it's done.
+
+432
+01:01:37,552 --> 01:01:38,592
+This is the piano.
+
+433
+01:01:38,752 --> 01:01:42,032
+Now we um target the bathtub.
+
+434
+01:01:42,222 --> 01:01:50,244
+Uh and since we've already seen this bathtub before, we have this explicit uh scene graph uh representation, or we have this spatial memory.
+
+435
+01:01:50,574 --> 01:01:54,436
+We don't need to go and explore things, we can directly uh go to it.
+
+436
+01:01:55,118 --> 01:01:59,652
+Next, something a bit more semantic um person sitting at the table.
+
+437
+01:02:00,192 --> 01:02:08,512
+Um, it has seen the sofa before, so table, sofa, that's where people could be, uh, and yeah, finds the person.
+
+438
+01:02:08,992 --> 01:02:15,908
+Uh and this here is uh how it looks like on a on a robot, for example.
+
+439
+01:02:16,192 --> 01:02:23,552
+Um, this explore um functionality uh where it needs to rotate around is quite annoying.
+
+440
+01:02:23,712 --> 01:02:33,220
+Um, but uh if we use the 360 um camera and depth view, then this could be um done way more elegant.
+
+441
+01:02:34,126 --> 01:02:46,660
+Um yeah, this is a neat little figure of my colleague's apartment where we have uh this uh space and time um representation uh of the agent's uh decisions.
+
+442
+01:02:47,152 --> 01:03:02,192
+So yeah, uh wrapping up um with this, uh we have successfully designed a two-level system allowing for decision making and control adaptation through the LLM by leveraging the constraint satisfaction guarantees of an MPC.
+
+443
+01:03:02,432 --> 01:03:10,820
+We showed that it is possible to distill this into locally deployable LLMs for edge inference directly on the robot through SFT and quantization.
+
+444
+01:03:11,472 --> 01:03:25,632
+Uh, then we proposed a novel uh embodied and closed loop learning strategy that goes beyond static next token prediction, uh coined ERLVR, and showing that learning through environment interaction is possible with LLMs.
+
+445
+01:03:25,872 --> 01:03:30,500
+And this can allow us to train even smaller and faster LLMs to perform their task.
+
+446
+01:03:31,118 --> 01:03:41,028
+Uh and then lastly, we showed that uh these concepts uh can be applied to the vision modality and also on a completely different robotic task.
+
+447
+01:03:41,614 --> 01:03:45,632
+And yeah, with this, I'm at the end of uh the presentation.
+
+448
+01:03:45,712 --> 01:03:49,072
+Uh so thank you very much for your attention.
+
+449
+01:03:49,312 --> 01:03:53,508
+Uh and uh yeah, in case there are any questions, please let me know.
+
+450
+01:03:54,992 --> 01:03:56,112
+Thanks, Nick.
+
+451
+01:03:56,272 --> 01:03:57,952
+Uh do you have any questions?
+
+452
+01:04:07,086 --> 01:04:10,340
+Are you able to follow this last part of the extension?
+
+453
+01:04:12,832 --> 01:04:21,604
+So we have a few teams are doing work with uh VLM, VLA for Roboras, so it might be really relevant to have you present your work.
+
+454
+01:04:23,886 --> 01:04:24,496
+Yeah, pleasure.
+
+455
+01:04:24,816 --> 01:04:33,056
+I just want to say I've known uh Nick, I think, since almost the beginning of his PhD, and he's done such incredible work.
+
+456
+01:04:33,216 --> 01:04:41,776
+Uh I mean, I obviously I saw him much more on the track, but then his research has been so interesting and exciting.
+
+457
+01:04:41,936 --> 01:04:55,876
+I was on his uh PhD committee, and he, you know, was such a high throughput researcher in the sense that you know, I think somebody told me that he has such a good friendly personality that everybody wants to collaborate with him.
+
+458
+01:04:56,416 --> 01:05:00,292
+And uh that's a good way, you know, to do a lot of work in that.
+
+459
+01:05:00,590 --> 01:05:05,376
+And now uh Nick, uh maybe you can briefly talk about you're in Flexion now, right?
+
+460
+01:05:05,456 --> 01:05:06,596
+You've moved there.
+
+461
+01:05:07,056 --> 01:05:08,836
+Um yeah, exactly.
+
+462
+01:05:09,136 --> 01:05:12,416
+Um, uh, in Flexion.
+
+463
+01:05:12,496 --> 01:05:16,496
+this is uh, Swiss robotic uh, startup.
+
+464
+01:05:16,576 --> 01:05:18,096
+um, where we do.
+
+465
+01:05:18,416 --> 01:05:20,576
+um humanoids, uh.
+
+466
+01:05:20,736 --> 01:05:21,376
+we do.
+
+467
+01:05:21,376 --> 01:05:31,780
+uh AI and software for for uh humanoids, uh, the entire stack from locomotion to um agent navigation.
+
+468
+01:05:32,496 --> 01:05:50,724
+Uh and yeah, I think my career has uh has taken quite different paths, um, but uh because I started uh very heavily with with uh Robo Racer on very racing specific um things.
+
+469
+01:05:51,456 --> 01:06:05,696
+And uh the things that that uh that I learned uh from this topic, um I really saw that these are uh appliable to all kinds of different uh domains.
+
+470
+01:06:05,856 --> 01:06:16,100
+So going from autonomous racing to humanoids, um on the first glance, uh you might think these are very different uh topics.
+
+471
+01:06:16,736 --> 01:06:29,284
+Um but so many things that you learn from here, um you you can apply them and you can trans or they transfer to um to to completely different modalities.
+
+472
+01:06:29,696 --> 01:06:34,496
+So yeah, this is a great course uh that you guys are following here.
+
+473
+01:06:34,766 --> 01:06:36,132
+Can speak from experience.
+
+474
+01:06:37,966 --> 01:06:41,896
+Let's give uh Nick a big hand and uh
+
+475
+01:06:41,896 --> 01:06:45,656
+we can't
+
+476
+01:06:45,656 --> 01:06:46,656
+show you the class.
+
+477
+01:06:49,294 --> 01:06:50,656
+Nice to see everyone.
+
+478
+01:06:51,982 --> 01:06:53,856
+Cool, all right, yeah.
+
+479
+01:06:53,936 --> 01:07:06,256
+Thank you so much, Nick, and and uh I'll follow up with you, but uh it was a really great talk, and I think it's good to show the whole art of your research and uh but uh we'll be in touch soon.
+
+480
+01:07:06,336 --> 01:07:06,896
+Thank you so much.
+
+481
+01:07:07,456 --> 01:07:08,256
+Pleasure, pleasure.
+
+482
+01:07:08,496 --> 01:07:09,376
+Thank you for having me.
+
+483
+01:07:09,742 --> 01:07:10,468
+Bye everyone.
+
