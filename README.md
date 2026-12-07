@@ -10,6 +10,7 @@
 | [Microsoft Ignite: Opening Keynote 2026](medias/SY10R/) | Microsoft | 2026-12-06 |
 | [AI Accelerators vs. CPUs: Why They Think Differently](medias/S9TNP/) | IBM Technology | 2026-12-06 |
 | [AI BLOWS THROUGH Maths; Who’s Next?!](medias/QP7QR/) | Novara Media | 2026-12-06 |
+| [AI Is Breaking Math. Will It Solve Physics Next?](medias/23B11/) | PBS Space Time | 2026-12-06 |
 | [Maggie Appleton on AI and the End of the Pull Request](medias/QNHWE/) | Joel Hooks | 2026-12-05 |
 | [Gemini 4 Neon Full Tutorial: 4 Real Demos + Benchmarks \| 530](medias/NVZX0/) | Luxmi Shanker | 2026-12-05 |
 | [The Riemann Hypothesis Proof Checks Out. Why Are Mathematicians Angry?](medias/NT3XQ/) | Niloticai | 2026-12-05 |
