@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Responsible AI Governance: Microsoft Principles, COSO ERM & Controls](medias/MRV4A/) | Data & AI with Linda | 2026-12-08 |
 | [Agentic automation: How Copilot Studio blends workflows and agents \| BRK258](medias/N83XX/) | Microsoft Events | 2026-12-07 |
 | [How mathematicians checked Claude's Riemann proof without reading it all](medias/M0C2C/) | The Century Report | 2026-12-07 |
 | [How the Internet Really Works: TCP/IP, DNS & HTTPS Explained From Zero](medias/KTAHE/) | Tattva Lens | 2026-12-07 |
