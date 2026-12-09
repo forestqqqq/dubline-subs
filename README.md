@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Claude AI Full Course 2026 \| Claude Tutorial for Beginners \| Claude Code, Cowork & Artifacts](medias/X6ANJ/) | Great Learning | 2026-12-08 |
 | [Why the Soviet GitHub Failed](medias/WR8XK/) | Asianometry | 2026-12-08 |
 | [How to Run a Design Workshop \| Facilitation, AI Tools & Product Definition](medias/V2HV3/) | Martyn Gooding - AI Product Designer | 2026-12-08 |
 | [Vibe coding an app like a senior engineer \| Opus 5.5 🔴 LIVE](medias/RHW0A/) | Asklog | 2026-12-08 |
