@@ -6,6 +6,7 @@
 |---|---|---|
 | [Why the Soviet GitHub Failed](medias/WR8XK/) | Asianometry | 2026-12-08 |
 | [How to Run a Design Workshop \| Facilitation, AI Tools & Product Definition](medias/V2HV3/) | Martyn Gooding - AI Product Designer | 2026-12-08 |
+| [Vibe coding an app like a senior engineer \| Opus 5.5 🔴 LIVE](medias/RHW0A/) | Asklog | 2026-12-08 |
 | [China's T800 AI Robot Just CROSSED Another Line…](medias/P1DS5/) | NextGen Humanoids | 2026-12-08 |
 | [Responsible AI Governance: Microsoft Principles, COSO ERM & Controls](medias/MRV4A/) | Data & AI with Linda | 2026-12-08 |
 | [Agentic automation: How Copilot Studio blends workflows and agents \| BRK258](medias/N83XX/) | Microsoft Events | 2026-12-07 |
