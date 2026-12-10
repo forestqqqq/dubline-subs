@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [The Human Needs in Augmented Coding: A Conversation with Kent Beck](medias/BGHT3/) | How Many CTOs Podcast | 2026-12-10 |
 | [How Multi-Agent AI Trades Stocks](medias/A19PV/) | Signal Atlas | 2026-12-10 |
 | [2024 Sept ACM SIGGRAPH Digital Arts SPARKS: The Future of Reality](medias/91M3Z/) | ACMSIGGRAPH | 2026-12-10 |
 | [7th Colloquia Roberto Tempo 2026](medias/3A6D7/) | IEEE-CSS Italy Chapter | 2026-12-10 |
