@@ -6,6 +6,7 @@
 |---|---|---|
 | [Master Complete AI Engineering Concepts in 12 Hours!](medias/D0RAV/) | AI & ML with Aayush | 2026-12-09 |
 | [Every GPU Brand Explained in 14 Minutes](medias/1M36M/) | Tech Explained | 2026-12-09 |
+| [ScientistTwo Breakthrough](medias/0PQA0/) | AI RESEARCH TOOOLS | 2026-12-09 |
 | [Claude AI Full Course 2026 \| Claude Tutorial for Beginners \| Claude Code, Cowork & Artifacts](medias/X6ANJ/) | Great Learning | 2026-12-08 |
 | [Why the Soviet GitHub Failed](medias/WR8XK/) | Asianometry | 2026-12-08 |
 | [How to Run a Design Workshop \| Facilitation, AI Tools & Product Definition](medias/V2HV3/) | Martyn Gooding - AI Product Designer | 2026-12-08 |
