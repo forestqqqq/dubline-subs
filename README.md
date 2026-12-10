@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [7th Colloquia Roberto Tempo 2026](medias/3A6D7/) | IEEE-CSS Italy Chapter | 2026-12-10 |
 | [Master Complete AI Engineering Concepts in 12 Hours!](medias/D0RAV/) | AI & ML with Aayush | 2026-12-09 |
 | [AI Harness Engineering - Forward Deployed Engineering Tutorial](medias/1PAEV/) | The Cutting Edge School | 2026-12-09 |
 | [Every GPU Brand Explained in 14 Minutes](medias/1M36M/) | Tech Explained | 2026-12-09 |
