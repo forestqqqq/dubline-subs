@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Master Complete AI Engineering Concepts in 12 Hours!](medias/D0RAV/) | AI & ML with Aayush | 2026-12-09 |
 | [Every GPU Brand Explained in 14 Minutes](medias/1M36M/) | Tech Explained | 2026-12-09 |
 | [Claude AI Full Course 2026 \| Claude Tutorial for Beginners \| Claude Code, Cowork & Artifacts](medias/X6ANJ/) | Great Learning | 2026-12-08 |
 | [Why the Soviet GitHub Failed](medias/WR8XK/) | Asianometry | 2026-12-08 |
