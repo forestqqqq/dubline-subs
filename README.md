@@ -9,6 +9,7 @@
 | [The Human Needs in Augmented Coding: A Conversation with Kent Beck](medias/BGHT3/) | How Many CTOs Podcast | 2026-12-10 |
 | [How Multi-Agent AI Trades Stocks](medias/A19PV/) | Signal Atlas | 2026-12-10 |
 | [2024 Sept ACM SIGGRAPH Digital Arts SPARKS: The Future of Reality](medias/91M3Z/) | ACMSIGGRAPH | 2026-12-10 |
+| [System Design Architecture Patterns Full Course in 2 Hours [FREE]](medias/8D8SZ/) | Cloud X Berry | 2026-12-10 |
 | [7th Colloquia Roberto Tempo 2026](medias/3A6D7/) | IEEE-CSS Italy Chapter | 2026-12-10 |
 | [Master Complete AI Engineering Concepts in 12 Hours!](medias/D0RAV/) | AI & ML with Aayush | 2026-12-09 |
 | [AI Harness Engineering - Forward Deployed Engineering Tutorial](medias/1PAEV/) | The Cutting Edge School | 2026-12-09 |
