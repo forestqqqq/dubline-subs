@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Basics of Low-Noise Amplifiers - Rabia Tugce Yazicigil \| Circuit Insights - ISSCC 2023 (4)](medias/EEFC5/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-11 |
 | [The most hyped AI breakthrough of 2026 is a hack](medias/X8C6E/) | Neural Scope | 2026-12-10 |
 | [Fatima Sabir – Improving the DT Software Systems by identifying key challenges in DT Frameworks](medias/F33X8/) | LATECE UQAM | 2026-12-10 |
 | [Stop Prompting Claude. Start Harness Engineering.](medias/CCZ5X/) | Austin Marchese | 2026-12-10 |
