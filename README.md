@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [The most hyped AI breakthrough of 2026 is a hack](medias/X8C6E/) | Neural Scope | 2026-12-10 |
 | [Fatima Sabir – Improving the DT Software Systems by identifying key challenges in DT Frameworks](medias/F33X8/) | LATECE UQAM | 2026-12-10 |
 | [The Human Needs in Augmented Coding: A Conversation with Kent Beck](medias/BGHT3/) | How Many CTOs Podcast | 2026-12-10 |
 | [How Multi-Agent AI Trades Stocks](medias/A19PV/) | Signal Atlas | 2026-12-10 |
