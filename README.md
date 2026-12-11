@@ -6,6 +6,7 @@
 |---|---|---|
 | [The most hyped AI breakthrough of 2026 is a hack](medias/X8C6E/) | Neural Scope | 2026-12-10 |
 | [Fatima Sabir – Improving the DT Software Systems by identifying key challenges in DT Frameworks](medias/F33X8/) | LATECE UQAM | 2026-12-10 |
+| [Stop Prompting Claude. Start Harness Engineering.](medias/CCZ5X/) | Austin Marchese | 2026-12-10 |
 | [The Human Needs in Augmented Coding: A Conversation with Kent Beck](medias/BGHT3/) | How Many CTOs Podcast | 2026-12-10 |
 | [How Multi-Agent AI Trades Stocks](medias/A19PV/) | Signal Atlas | 2026-12-10 |
 | [2024 Sept ACM SIGGRAPH Digital Arts SPARKS: The Future of Reality](medias/91M3Z/) | ACMSIGGRAPH | 2026-12-10 |
