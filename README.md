@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Harness Engineering: How to Build a Software Factory — Dru Knox, Tessl](medias/WKASX/) | AI Engineer | 2026-12-12 |
 | [How Small Can a Ferroelectric Memory Bit Be? \| Asif Khan, Georgia Tech \| NVMTS 2026, Tokyo, Japan](medias/VD3A9/) | Asif Khan Lab at Georgia Tech | 2026-12-12 |
 | [Agentic AI Full Course for Beginners to Expert \| Agents, LangGraph, MCP & Real Projects](medias/T7RHV/) | AI Hints | 2026-12-12 |
 | [AI Engineering Full Course \| 8+ Hours  \| LLMs, RAG, LangChain, LangGraph, AI Agents](medias/RJX0Z/) | neonlearn | 2026-12-12 |
