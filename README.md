@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [AI Engineering Full Course \| 8+ Hours  \| LLMs, RAG, LangChain, LangGraph, AI Agents](medias/RJX0Z/) | neonlearn | 2026-12-12 |
 | [GROK BOT FULL COURSE: All 7 Levels Explained (2027)](medias/PV1WE/) | Brock Mesarich \| AI for Non Techies | 2026-12-11 |
 | [The 3 Levels of Harness Engineering (Beginner to Pro)](medias/MSD9F/) | Leon van Zyl | 2026-12-11 |
 | [October SIGGRAPH Encore Session Chris Nicolas🎬 THE FUTURE OF FILMMAKING IS HAPPENING NOW!](medias/K5VF8/) | CenterGrid | 2026-12-11 |
