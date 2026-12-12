@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [October SIGGRAPH Encore Session Chris Nicolas🎬 THE FUTURE OF FILMMAKING IS HAPPENING NOW!](medias/K5VF8/) | CenterGrid | 2026-12-11 |
+| [🚀 Day 11: Building AI Products Live \| Vibecoding with Deepseek v4.1 Beast](medias/HD4XR/) | Vipul | 2026-12-11 |
 | [Load Balancing Full Course for System Design Interviews (9 Hours)](medias/H1M96/) | Java Brains | 2026-12-11 |
 | [Basics of Low-Noise Amplifiers - Rabia Tugce Yazicigil \| Circuit Insights - ISSCC 2023 (4)](medias/EEFC5/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-11 |
 | [The most hyped AI breakthrough of 2026 is a hack](medias/X8C6E/) | Neural Scope | 2026-12-10 |
