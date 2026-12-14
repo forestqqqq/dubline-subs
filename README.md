@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Who’s Paying for the AI Boom—and Can It Last? \| WTF is AI?](medias/5CVFG/) | Nikhil Kamath | 2026-12-13 |
 | [The AI & Medical Breakthroughs Reshaping 2026](medias/ZZ3R1/) | Neural Scope | 2026-12-12 |
 | [Harness Engineering: How to Build a Software Factory — Dru Knox, Tessl](medias/WKASX/) | AI Engineer | 2026-12-12 |
 | [How Small Can a Ferroelectric Memory Bit Be? \| Asif Khan, Georgia Tech \| NVMTS 2026, Tokyo, Japan](medias/VD3A9/) | Asif Khan Lab at Georgia Tech | 2026-12-12 |
