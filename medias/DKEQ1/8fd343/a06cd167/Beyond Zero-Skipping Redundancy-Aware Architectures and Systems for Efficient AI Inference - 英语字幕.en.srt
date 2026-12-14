@@ -1,0 +1,1972 @@
+1
+00:00:02,222 --> 00:00:04,960
+Okay, so hello everyone.
+
+2
+00:00:05,120 --> 00:00:09,840
+Welcome to the I think this is the second talk this semester.
+
+3
+00:00:10,190 --> 00:00:13,200
+So today we have uh Tri away from Duke.
+
+4
+00:00:14,000 --> 00:00:22,320
+And uh uh Tri is a PhD candidate in ECE at Duke University, advised by Professor Yi Lan Chen.
+
+5
+00:00:22,880 --> 00:00:29,600
+his research focuses on computer architecture for efficient AI inference with an emphasis on hardware software co-design.
+
+6
+00:00:29,760 --> 00:00:38,000
+He has 10 papers published or accepted to leading computer architecture conferences, including ESCA, Micro, HPCA, and ASPAS.
+
+7
+00:00:38,480 --> 00:00:43,840
+His work received the best paper nomination at HPCA 2026.
+
+8
+00:00:44,000 --> 00:00:51,040
+He has held internships at Nvidia Meta, working on AI inference software and accelerator architectures.
+
+9
+00:00:51,200 --> 00:00:57,280
+He received his uh bachelor's degree in EE from Tsinghua University in 2023.
+
+10
+00:00:57,520 --> 00:00:59,652
+Okay, Tri, so the mic is yours.
+
+11
+00:01:00,494 --> 00:01:00,880
+Thank you.
+
+12
+00:01:01,040 --> 00:01:07,300
+Thank you, T, for the kind introduction and for inviting me to give this talk.
+
+13
+00:01:07,822 --> 00:01:08,800
+So, hi everyone.
+
+14
+00:01:09,120 --> 00:01:15,524
+it's a pleasure to join you at UCF today, and I really appreciate you taking the time to be here.
+
+15
+00:01:16,560 --> 00:01:21,680
+So, I'm really excited to share some of the work we've been doing at Duke.
+
+16
+00:01:22,254 --> 00:01:34,628
+Today I'll be talking about efficient AI inference with a focus on how we can design architectures and systems that recognize and take advantage of redundancy in inference.
+
+17
+00:01:35,040 --> 00:01:37,040
+And let me start with some background.
+
+18
+00:01:41,280 --> 00:01:49,604
+So we all use AI in our daily lives now to answer questions, write code, or help us get things done.
+
+19
+00:01:49,998 --> 00:01:58,884
+So I won't spend too much time on what these models can do, but I like to focus on is the computation behind all of this.
+
+20
+00:01:59,374 --> 00:02:09,764
+Every time when we use a model, it has to run an inference, and as we use AI more and more, making the inference efficient becomes increasingly important.
+
+21
+00:02:13,360 --> 00:02:19,812
+And that's becoming more challenging as both the models and the way we use them are growing more demanding.
+
+22
+00:02:20,270 --> 00:02:30,052
+We're using larger models, giving them longer context, and adding images and video, which can mean many more tokens to process.
+
+23
+00:02:30,606 --> 00:02:35,556
+And at the same time, we're asking more requests to an AI serving system at once.
+
+24
+00:02:36,480 --> 00:02:40,612
+So all of this puts more pressure on computation and memory.
+
+25
+00:02:41,102 --> 00:02:47,556
+We have more model ways to move, more key value states to store, and more operations to execute.
+
+26
+00:02:48,560 --> 00:02:55,044
+One way to keep up is to build bigger and faster hardware, but there's another way to approach this.
+
+27
+00:02:55,694 --> 00:03:01,188
+Can we identify work that can be skipped and design hardware to take advantage of that?
+
+28
+00:03:04,800 --> 00:03:09,796
+So sparsity and zero skipping actually gives us a familiar starting point.
+
+29
+00:03:10,240 --> 00:03:13,040
+There are mainly three familiar examples here.
+
+30
+00:03:13,440 --> 00:03:19,280
+where activation sparsity and weight sparsity and attention sparsity.
+
+31
+00:03:19,440 --> 00:03:29,444
+And in each case, some of the values are zero or close to zero, so we can skip those contributions to save the computation and memory access.
+
+32
+00:03:30,240 --> 00:03:38,468
+And there's a lot of great research on hardware software co design to turn these opportunities into real efficiency gains.
+
+33
+00:03:38,720 --> 00:03:41,828
+And this is also the starting point of our work as well.
+
+34
+00:03:44,942 --> 00:03:49,124
+But the question is, can we go beyond skipping zeros?
+
+35
+00:03:49,646 --> 00:03:51,332
+And we think the answer is yes.
+
+36
+00:03:51,904 --> 00:03:58,704
+Because even after we skip the zeros, there might there might still be some redundant work and the opportunities to avoid it.
+
+37
+00:03:58,944 --> 00:04:05,764
+So let's start with a simple example: a network where the activations are just zeros and ones.
+
+38
+00:04:07,470 --> 00:04:11,716
+So this will bring us to spiking neural networks or SNs.
+
+39
+00:04:12,144 --> 00:04:20,100
+These are actually networks that are inspired by the biological neurons and have the potential to be very energy efficient.
+
+40
+00:04:20,589 --> 00:04:24,068
+And for today we will focus on the computation on the right.
+
+41
+00:04:24,624 --> 00:04:32,068
+So just like normal deep neural networks, we still have some activation matrix, weight matrix, and output.
+
+42
+00:04:32,464 --> 00:04:36,004
+But here the activations will just be zeros and ones.
+
+43
+00:04:36,462 --> 00:04:42,244
+And a zero means we will do nothing, and a one means we will add the corresponding weight.
+
+44
+00:04:42,704 --> 00:04:48,996
+So instead of some general multiplications, we're actually selectively adding weights together.
+
+45
+00:04:49,390 --> 00:04:53,444
+And the zeros will give us what we call a bit sparsity.
+
+46
+00:04:54,224 --> 00:04:58,724
+But only having zeros and ones also gives us something else to look at.
+
+47
+00:04:59,118 --> 00:05:02,532
+So how the patterns in the different rows relate to each other.
+
+48
+00:05:06,158 --> 00:05:08,064
+So let's look at this example.
+
+49
+00:05:08,304 --> 00:05:11,524
+We have two activation rows using the same weights.
+
+50
+00:05:11,886 --> 00:05:20,464
+So if we just skip the zeros, row one will add two weights, and row four will add three, and that's five operations in total.
+
+51
+00:05:20,846 --> 00:05:26,020
+But notice that row four actually includes both of the weights used by row one.
+
+52
+00:05:26,944 --> 00:05:29,572
+So we're doing some of the same work twice.
+
+53
+00:05:30,544 --> 00:05:32,384
+Let me bring out the laser.
+
+54
+00:05:35,118 --> 00:05:43,908
+So we can actually reuse the results from row one, and then to get the row four's results, we just add one extra weight.
+
+55
+00:05:44,718 --> 00:05:48,132
+And this will bring us from five operations down to three.
+
+56
+00:05:48,750 --> 00:05:53,744
+And we call this product sparsity or pro sparsity.
+
+57
+00:05:53,824 --> 00:06:00,708
+And the idea is very simple: besides skipping zeros, we can also save work by reusing a result we already computed.
+
+58
+00:06:04,064 --> 00:06:06,784
+And we can use this idea in two cases.
+
+59
+00:06:06,944 --> 00:06:13,184
+We call two types of spatial relationships, partial match and exact match.
+
+60
+00:06:13,504 --> 00:06:28,100
+the example we just saw is a partial match, where row one has positions, uh has ones at position zeros and position three, and row four has ones in both of these positions and plus one more.
+
+61
+00:06:28,590 --> 00:06:35,012
+So we reuse one row's results and just add the extra weight, and this will save us two operations.
+
+62
+00:06:36,224 --> 00:06:47,876
+And uh exact match is even simpler, so row five is exactly the same as row four, so we can reuse the whole result, and that will save us all three operations for row five.
+
+63
+00:06:48,624 --> 00:06:56,864
+And in both cases, we'll get exactly the same answer, so there's no approximation, we're just avoiding work we've already done.
+
+64
+00:07:01,198 --> 00:07:06,500
+But to make the reuse work, we need to compute the rows in the right temporal order.
+
+65
+00:07:06,990 --> 00:07:12,676
+We will call the row providing the results the prefix and the row reusing it the suffix.
+
+66
+00:07:13,134 --> 00:07:18,820
+And for a partial match, the subset row will be the prefix, so it must be computed first.
+
+67
+00:07:19,374 --> 00:07:22,430
+And for an exact match, the either row can provide the results.
+
+68
+00:07:22,624 --> 00:07:28,068
+We will use the row index to break the tie and choose the earlier row as the prefix.
+
+69
+00:07:29,806 --> 00:07:42,692
+And we can actually represent these dependencies as a forest where each node will be a row, and each edge will go from a prefix to a suffix, and each row has at most one prefix.
+
+70
+00:07:43,278 --> 00:07:50,628
+We will then follow a topological order of that forest to compute each prefix before its suffix.
+
+71
+00:07:51,104 --> 00:07:53,444
+So the result will be ready when we need it.
+
+72
+00:07:56,512 --> 00:08:00,592
+And here we show how pro sparsity can reduce the ops.
+
+73
+00:08:00,912 --> 00:08:05,412
+And here's an animation demonstrating the computation process for pro sparsity.
+
+74
+00:08:06,286 --> 00:08:16,644
+When we apply our pro sparsity on ResNet 18, we can actually reduce 3.6x operations compared with simple bit sparsity.
+
+75
+00:08:19,392 --> 00:08:21,924
+But here also come some challenges.
+
+76
+00:08:22,512 --> 00:08:25,712
+So these dependencies aren't actually not fixed.
+
+77
+00:08:25,872 --> 00:08:28,836
+The spike activation can change at the runtime.
+
+78
+00:08:29,390 --> 00:08:33,092
+So it depends on the input and the network's activity.
+
+79
+00:08:33,712 --> 00:08:38,912
+So we can't find these relationships offline and use the same schedule every time.
+
+80
+00:08:38,991 --> 00:08:40,996
+We need to find them on the fly.
+
+81
+00:08:41,453 --> 00:08:46,788
+And that means we have to do something at runtime.
+
+82
+00:08:47,086 --> 00:08:48,272
+There are mainly two things.
+
+83
+00:08:48,432 --> 00:09:00,932
+The first one is we need to find the spatial and temporal relationship where we use between the rows, and also we need to determine an execution order that will respect those dependencies.
+
+84
+00:09:04,046 --> 00:09:07,588
+We mainly use two observations to make this efficient.
+
+85
+00:09:08,526 --> 00:09:15,780
+The first one is for finding matches, we use a ternary content addressable memory or TCAM.
+
+86
+00:09:16,112 --> 00:09:25,700
+So it will search the stored entry by the content, and this don't care bit will allow us to find both the subset and the exact match.
+
+87
+00:09:26,254 --> 00:09:30,404
+And this let us check multiple candidate prefix in parallel.
+
+88
+00:09:30,958 --> 00:09:40,068
+And second, for scheduling, we can simply sort the rows by the pop count, which is the number of ones in each row.
+
+89
+00:09:40,718 --> 00:09:46,832
+And for a partial match, the prefix has fewer ones than the suffix, so it naturally comes first.
+
+90
+00:09:46,912 --> 00:09:52,388
+And for exact match, we put the row with the smaller index first, following the rule we just discussed.
+
+91
+00:09:53,006 --> 00:10:02,308
+So together these two roles give us an execution order that respects all the dependencies without having to explicitly traverse the forest.
+
+92
+00:10:05,872 --> 00:10:09,956
+And all these ideas come together in our proposed architecture.
+
+93
+00:10:10,350 --> 00:10:12,032
+We call it prosperity.
+
+94
+00:10:12,432 --> 00:10:17,892
+So the core building block is the pro-sparsity processing unit or PPU.
+
+95
+00:10:18,350 --> 00:10:21,152
+This PPU has four main components.
+
+96
+00:10:21,312 --> 00:10:29,988
+The detector will find the prefix that that each row can reuse, and the pruner will remove the works.
+
+97
+00:10:30,798 --> 00:10:35,588
+The pruner will remove the works that already covered by the prefix.
+
+98
+00:10:36,686 --> 00:10:46,244
+And the dispatcher will put the rows in the right execution order, and the processor will combine the reuse results with the remaining contributions.
+
+99
+00:10:46,574 --> 00:10:53,444
+And together these components will turn the reuse opportunities into the computation savings in the hardware.
+
+100
+00:10:53,792 --> 00:10:56,292
+So let's walk through each component.
+
+101
+00:10:57,792 --> 00:10:59,748
+First, about the detector.
+
+102
+00:11:00,512 --> 00:11:12,580
+the detector will actually find the prefix for each row, and the TCAM will search for the subset matches, and we choose the candidate with the largest pop count to maximize the reuse.
+
+103
+00:11:13,166 --> 00:11:16,644
+And for exact match, we only allow one early row to be the prefix.
+
+104
+00:11:17,262 --> 00:11:26,596
+And in this example, row one is selected as the prefix for row two, and then we pass this relationship to the next stages.
+
+105
+00:11:30,064 --> 00:11:31,664
+So next will be the pruner.
+
+106
+00:11:31,744 --> 00:11:34,404
+The pruner just identify the remaining work.
+
+107
+00:11:34,926 --> 00:11:41,380
+Because the prefix is a subset of the suffix, we can simply do a XOR of between the two rows.
+
+108
+00:11:41,998 --> 00:11:45,572
+Here the XOR will get a row with only one non-zero.
+
+109
+00:11:47,184 --> 00:11:53,028
+And so the only additional weight needs to be added will be this position.
+
+110
+00:11:53,838 --> 00:11:55,904
+And the rest will come from the prefix result.
+
+111
+00:11:59,822 --> 00:12:10,628
+And then about the dispatcher, the dispatcher just puts the rows into correct execution order using a bitonic sorter to sort by pop count and then by the row index.
+
+112
+00:12:11,344 --> 00:12:19,076
+We use the original pop count value before the pruning, so ensure that every prefix will come before the rows that reuse it.
+
+113
+00:12:19,502 --> 00:12:21,412
+So the result is ready when we need it.
+
+114
+00:12:25,198 --> 00:12:26,864
+And finally, the processor.
+
+115
+00:12:27,024 --> 00:12:33,252
+The processor will load the prefix results and adds only the weights selected by the prune pattern.
+
+116
+00:12:33,744 --> 00:12:38,436
+And it will write the output back to the buffer so later rows can reuse it.
+
+117
+00:12:39,342 --> 00:12:42,596
+And if a row has no prefix, we just start from zero.
+
+118
+00:12:44,060 --> 00:12:49,160
+So for the four models we work together to make sure we compute only what's still needed.
+
+119
+00:12:49,870 --> 00:12:57,540
+And these four modules will work in a pipeline manner to overlap the work to keep the processor always busy and sustain a high throughput.
+
+120
+00:13:01,902 --> 00:13:19,172
+And we compare prosperity with some baseline accelerators and A100 GPU and across the evaluated workloads, Prosperity can achieve a 7.4 times speed up and eight times improvement in the energy efficiency over a baseline accelerator.
+
+121
+00:13:19,904 --> 00:13:26,244
+And the key takeaway here is that after skipping zeros, there's still many work we can save through reuse.
+
+122
+00:13:30,478 --> 00:13:37,424
+So far we've seen how prosperity can exploit the redundancy in the binary activations.
+
+123
+00:13:37,584 --> 00:13:44,836
+And the next step is to ask whether we can extend this idea to some richer multi-bit representations.
+
+124
+00:13:45,294 --> 00:13:56,132
+Here we also like to move from some irregular element-wise reuse to some more structured reuse so we can make the execution more efficient on the hardware.
+
+125
+00:13:57,358 --> 00:14:04,068
+And as we'll see next, vision language models or VLMs actually give us this opportunity.
+
+126
+00:14:07,030 --> 00:14:12,790
+So to see why, let's first look at how a vision language model process an image or video.
+
+127
+00:14:13,910 --> 00:14:29,610
+So a vision encoder will turn the image patches into the visual tokens, and then it will project it into the language modeling embedding space and process along with the text.
+
+128
+00:14:34,650 --> 00:14:42,690
+And the text prompt might be only a few dozen tokens, but an image video can also contain thousands of tokens.
+
+129
+00:14:44,078 --> 00:14:50,970
+So all of those tokens will then pass through the language model, accounting for a large share of the inference work.
+
+130
+00:14:52,046 --> 00:14:58,810
+So if we can reduce the redundancy in those visual tokens, there's a really large opportunity to save computation.
+
+131
+00:15:01,902 --> 00:15:07,000
+And the first kind of redundancy we observe is semantic redundancy.
+
+132
+00:15:08,064 --> 00:15:13,504
+It means that not all visual tokens are equally relevant to the question that is asked.
+
+133
+00:15:13,774 --> 00:15:19,332
+If we ask what breed is the dog, the model just focuses on this terrier.
+
+134
+00:15:20,526 --> 00:15:26,704
+And if we ask what color is the flower, the attention will shift to the flower in the background.
+
+135
+00:15:27,406 --> 00:15:33,664
+And it's the same image, but the tokens will but different tokens will matter for each different question.
+
+136
+00:15:33,998 --> 00:15:37,184
+So others' tokens may receive just a little attention.
+
+137
+00:15:37,424 --> 00:15:48,516
+And this will give us some opportunity to keep the information most relevant to the task, and we need to identify which tokens matter based on the prompt as the model is doing inference.
+
+138
+00:15:52,720 --> 00:15:56,452
+And our second observation is visual redundancy.
+
+139
+00:15:58,286 --> 00:16:03,812
+We can see here nearby patches within an image often contain some similar information.
+
+140
+00:16:04,302 --> 00:16:09,796
+And in a video, the similarity will also extend across neighboring frames.
+
+141
+00:16:10,320 --> 00:16:16,320
+And the camera may move slightly or an object may shift, but much of the visual content remains similar.
+
+142
+00:16:16,480 --> 00:16:23,360
+So the colored region here will illustrate these local relationships.
+
+143
+00:16:23,982 --> 00:16:33,284
+Instead of searching for matches across the entire sequence, we can compare within some small blocks that span both the space and time.
+
+144
+00:16:34,320 --> 00:16:40,772
+And local matching makes the search more manageable and gives us some structure that the hardware can exploit.
+
+145
+00:16:42,382 --> 00:16:48,964
+But there is still some important choice to make at what granularity should we do this compare of information.
+
+146
+00:16:51,182 --> 00:17:01,700
+So usually uh usually we do a comparison within a block and we will compare the to uh compare the information in some token level.
+
+147
+00:17:02,880 --> 00:17:10,788
+But however, due to the slight motion or the deformation of the video, two corresponding tokens are rarely identical.
+
+148
+00:17:11,342 --> 00:17:19,844
+We can see these tokens are not very similar, only has a cosine similarity of 0.5 because it is a coarse matching.
+
+149
+00:17:22,670 --> 00:17:33,284
+So instead of comparing the whole tokens, we will divide each token into some smaller vectors and look for the matches within the same local block.
+
+150
+00:17:34,080 --> 00:17:40,932
+And one part of the token can then match one neighbor, and another part will match a different neighbor.
+
+151
+00:17:41,440 --> 00:17:44,548
+So we don't need the whole token to match the same reference.
+
+152
+00:17:46,720 --> 00:17:50,660
+And here the distribution on the left shows the difference.
+
+153
+00:17:51,520 --> 00:18:02,084
+For whole tokens, each with about 3,000 elements, 94% of the tokens will have a similarity below 0.9.
+
+154
+00:18:02,734 --> 00:18:12,228
+But if we use vectors of just eight elements, about 64% of vectors can find a match above 0.9.
+
+155
+00:18:13,360 --> 00:18:16,880
+So a finer grain matching will review more redundancy.
+
+156
+00:18:17,120 --> 00:18:22,788
+And now we need to choose a vector size that also works well with the hardware.
+
+157
+00:18:25,678 --> 00:18:29,988
+So this is where the algorithm and the hardware will come together.
+
+158
+00:18:30,670 --> 00:18:33,040
+Usually we use a systolic array.
+
+159
+00:18:33,262 --> 00:18:37,828
+The systolic array will process matrix multiplication one tile at a time.
+
+160
+00:18:38,720 --> 00:18:49,732
+And if the matching requires a complete token, we will need to write the intermediate results back to DRAM first and then read them back before we can remove the redundancy.
+
+161
+00:18:50,640 --> 00:18:54,020
+But in our design, we call it focus.
+
+162
+00:18:54,574 --> 00:18:59,204
+We will use the small local vectors that will align with the tile size.
+
+163
+00:18:59,918 --> 00:19:06,852
+So in this way, we can check for the similarity as each tile is produced and when the data is still on chip.
+
+164
+00:19:07,534 --> 00:19:15,140
+So it makes the compression part of the existing data flow and saving both computation and DRAM traffic.
+
+165
+00:19:16,080 --> 00:19:24,036
+So it's not just about finding more similarity, we have to find it at a granularity that hardware can use efficiently.
+
+166
+00:19:27,086 --> 00:19:33,348
+So, focus is a streaming concentration architecture that will put the idea into practice.
+
+167
+00:19:34,080 --> 00:19:45,668
+It will add a modular unit into a systolic array accelerator, reducing the redundant visual information as it flows through the inputs and outputs of gem operations.
+
+168
+00:19:46,286 --> 00:19:55,652
+And it has two main components: the semantic concentrator, it will select information based on its relevance to the prompt.
+
+169
+00:19:56,560 --> 00:20:02,404
+And a similarity concentrator will find the local matches between the small vectors.
+
+170
+00:20:03,280 --> 00:20:14,948
+And in our evaluated design, the components will only add about 2.7% of area and 0.9% of power on top of a systolic array accelerator.
+
+171
+00:20:15,840 --> 00:20:23,524
+So with this very small overhead, we can help the existing compute array to do less redundant work.
+
+172
+00:20:25,038 --> 00:20:27,428
+And we'll look at how each component works.
+
+173
+00:20:30,030 --> 00:20:36,708
+So first for the semantic concentrator, it mainly works at token level and working in the attention layers.
+
+174
+00:20:37,390 --> 00:20:50,320
+It will use the attention from the text to identify the visual tokens matter most for the current questions and keeping those tokens and pruning the less relevant ones.
+
+175
+00:20:53,198 --> 00:20:59,280
+And here we keep roughly 40% of the visual tokens and remove the remaining 60%.
+
+176
+00:21:02,190 --> 00:21:08,452
+And to decide which tokens to keep, we will use the text to image attention score highlighted here.
+
+177
+00:21:09,440 --> 00:21:14,436
+And this will show that how much attention each visual token received from the text.
+
+178
+00:21:15,118 --> 00:21:22,436
+We will combine the scores into an important score for each visual token and only keep those high-scoring ones.
+
+179
+00:21:23,360 --> 00:21:26,800
+And we will also keep track of their original positions.
+
+180
+00:21:27,086 --> 00:21:33,316
+So the next stage can still identify the neighboring tokens for the local similarity matching.
+
+181
+00:21:36,814 --> 00:21:40,240
+And the second component is the similarity concentrator.
+
+182
+00:21:40,462 --> 00:21:45,412
+It will target the matrix multiplication mainly in the fully connected layers.
+
+183
+00:21:46,480 --> 00:21:56,036
+So instead of moving an entire token on the relevance, we will scan local neighborhoods at the granularity of small vectors.
+
+184
+00:21:56,686 --> 00:22:03,012
+And we will look for informations, look for the similar informations across both the space and time.
+
+185
+00:22:04,080 --> 00:22:08,388
+And this is complementary to the semantic concentration.
+
+186
+00:22:13,294 --> 00:22:24,356
+And when we find some similar vectors, we will represent them into a concentrated form and compute on a smaller set of vectors.
+
+187
+00:22:25,520 --> 00:22:29,860
+This will leave about only 20% of the original computation.
+
+188
+00:22:30,862 --> 00:22:32,320
+But there's another question.
+
+189
+00:22:32,400 --> 00:22:38,468
+So where should we place the concentration step in the pipeline so that we can save the memory traffic?
+
+190
+00:22:39,920 --> 00:22:43,236
+So let's look at a straightforward approach.
+
+191
+00:22:44,960 --> 00:22:56,772
+So right before we're doing the JAM, a similarity gather will compress the input tile, and then the compute array will process this smaller representation.
+
+192
+00:22:57,486 --> 00:23:04,420
+And a similarity scatter will map the result back to their original position and then accumulates the output.
+
+193
+00:23:05,120 --> 00:23:14,212
+This can indeed save some computation, but the previous layer will have already written the uncompressed data to the DRAM.
+
+194
+00:23:15,662 --> 00:23:28,228
+So we are still moving the full amount of data between layers, but to save that traffic, uh to save the memory traffic as well, we need to move the uh the gather step earlier.
+
+195
+00:23:30,254 --> 00:23:34,080
+So we move this scatter to the output of the preceding gem.
+
+196
+00:23:34,894 --> 00:23:43,040
+So once each output tile is produced, we will compress it on our chip before we write it back to the DRAM.
+
+197
+00:23:43,440 --> 00:23:49,060
+And the next operation will then read and compute on this compact representation.
+
+198
+00:23:50,080 --> 00:23:55,780
+And after the scatter and accumulation, we gather the output again for the following operation.
+
+199
+00:23:56,398 --> 00:24:03,780
+So now the data will stay compressed when it's moving between the layers, so we can save both computation and memory traffic.
+
+200
+00:24:05,200 --> 00:24:07,280
+So this is the idea of focus.
+
+201
+00:24:07,360 --> 00:24:12,324
+We are making the redundant reduction part of the streaming data flow.
+
+202
+00:24:16,430 --> 00:24:18,512
+And here are some main results.
+
+203
+00:24:18,832 --> 00:24:31,172
+So compared with some state-of-the-art baselines, focus will achieve about uh 2.4 times speed up and 3.3 times improvement in energy efficiency.
+
+204
+00:24:31,952 --> 00:24:39,236
+And when we compare with some plain systolic array, the gains will be 4.5 and 4.7 times.
+
+205
+00:24:39,950 --> 00:24:57,188
+So here the takeaway is that the multi-bit representation can also contain uh very large redundancy, and by exposing it at a granularity that can fits the hardware, we can save both computation and the data movement.
+
+206
+00:25:02,192 --> 00:25:07,236
+So so far, we've focused on some single execution.
+
+207
+00:25:07,694 --> 00:25:11,620
+We're reducing work and fitting them to the hardware's data flow.
+
+208
+00:25:12,192 --> 00:25:23,332
+And then we will move to a system level view, where in a serving system there will be many requests that share the same GPU and the load will change over time.
+
+209
+00:25:24,752 --> 00:25:31,460
+So here, less work actually doesn't always mean faster LLM decoding.
+
+210
+00:25:32,142 --> 00:25:38,884
+The extra computation can expose some more parallelism and help us use the GPU more effectively.
+
+211
+00:25:39,872 --> 00:25:50,148
+So our focus will also expand from minimizing the latency of one request to maximizing the throughput across the whole serving system.
+
+212
+00:25:53,006 --> 00:25:56,548
+And we'll start with some typical LLM decoding.
+
+213
+00:25:57,454 --> 00:26:01,700
+It will generate tokens in some auto-regressive manner or AR.
+
+214
+00:26:02,510 --> 00:26:05,632
+So each request will generate one token per forward pass.
+
+215
+00:26:06,352 --> 00:26:16,432
+And for a single request, the fully connected layers here will essentially be a matrix vector operations, which is a gem V.
+
+216
+00:26:17,232 --> 00:26:25,316
+and at very small batch size, we need to read a lot of weights, but we do relatively little computation with them.
+
+217
+00:26:25,742 --> 00:26:32,352
+So it makes the execution a memory bound, leaving most of the GPU's compute capacity unused.
+
+218
+00:26:33,712 --> 00:26:35,268
+excuse me, let me drink some water.
+
+219
+00:26:41,792 --> 00:26:49,552
+And therefore the diffusion uh LLMs will come out, it generates token in a block diffusion manner.
+
+220
+00:26:49,998 --> 00:26:51,552
+We call it BD.
+
+221
+00:26:52,366 --> 00:26:55,140
+It will add the parallelism within each request.
+
+222
+00:26:55,918 --> 00:27:06,276
+So each pass it will predict multiple positions in a whole block, and it will commit the tokens that meet a certain confidence threshold.
+
+223
+00:27:06,702 --> 00:27:10,948
+So we potentially can produce several tokens at one forward pass.
+
+224
+00:27:12,032 --> 00:27:25,540
+And those positions will share the same weights reads, so at uh even at a low load, we can do more computation without making the forward pass much slower and get more output tokens from it.
+
+225
+00:27:30,222 --> 00:27:36,420
+But for the block diffusion, not every position we evaluate will become a committed token.
+
+226
+00:27:36,832 --> 00:27:40,324
+So the gaps will matter when the load is increasing.
+
+227
+00:27:40,832 --> 00:27:49,348
+here this plot shows how the forward pass latency and the token throughput will change as the batch size is growing.
+
+228
+00:27:49,966 --> 00:27:57,892
+When we have a small batch size, the block diffusion will as parallel work with only a modest increase in the latency.
+
+229
+00:27:58,432 --> 00:28:08,516
+So here a block of 32, uh block of 32 tokens will produce about 3.8 committed tokens for each step on average.
+
+230
+00:28:09,792 --> 00:28:15,940
+And as the batch size is growing, the GPUs will become more compute bound.
+
+231
+00:28:16,686 --> 00:28:24,612
+And now the autoregressive decoding will have enough parallelism across the request to use the GPU effectively.
+
+232
+00:28:25,198 --> 00:28:36,672
+But the extra work in the fixed block diffusion is no longer cheap, so it will take more time without producing enough additional tokens to make up for it.
+
+233
+00:28:36,752 --> 00:28:40,580
+So the throughput will now suffer when the batch size is large.
+
+234
+00:28:44,014 --> 00:28:48,004
+And we can actually describe this trade-off with two metrics.
+
+235
+00:28:48,814 --> 00:28:51,428
+The first one we call it token utilization.
+
+236
+00:28:51,744 --> 00:28:57,988
+It will be the fraction of the evaluated positions that becomes the committed tokens.
+
+237
+00:28:58,624 --> 00:29:02,628
+That's actually 100% for the autoregressive decoding.
+
+238
+00:29:03,344 --> 00:29:10,788
+And in our block of 32 block diffusion example, we commit about 3.8 tokens per step.
+
+239
+00:29:11,104 --> 00:29:15,524
+It will give us about roughly 12% of token utilization.
+
+240
+00:29:16,544 --> 00:29:24,196
+And the GPU utilization will measure the compute rate we achieve relative to the peaks of the GPUs.
+
+241
+00:29:24,864 --> 00:29:31,332
+So the plot shows here larger blocks will generally increase the GPU utilization.
+
+242
+00:29:36,494 --> 00:29:43,972
+And when we keep the GPU busier, the more of the work will go towards the position that we don't commit.
+
+243
+00:29:44,704 --> 00:29:47,904
+So neither the metric alone is enough.
+
+244
+00:29:48,174 --> 00:29:52,804
+We need to consider both of the metrics together for the overall throughput.
+
+245
+00:29:53,710 --> 00:29:57,156
+And therefore we need to balance these two utilization.
+
+246
+00:30:02,624 --> 00:30:06,116
+And the batch size will also shift this kind of balance.
+
+247
+00:30:14,304 --> 00:30:17,476
+So we need less parallelism within each request.
+
+248
+00:30:18,464 --> 00:30:23,104
+So eventually the GPU utilization will saturate as the batch size increase.
+
+249
+00:30:23,424 --> 00:30:25,188
+So the curves will be flattened.
+
+250
+00:30:26,224 --> 00:30:35,364
+And the larger blocks will work well at some very low load, but the smaller blocks become more attractive when the load is increasing.
+
+251
+00:30:36,304 --> 00:30:45,348
+And ideally, we're going to follow this pareto frontier of those curves and choosing the best granularity for each load.
+
+252
+00:30:46,798 --> 00:30:53,764
+But these kind of fixed block baselines actually use different models, configuration, and weights.
+
+253
+00:30:53,984 --> 00:30:58,116
+So it means that we cannot just simply switch between them during online serving.
+
+254
+00:30:59,374 --> 00:31:05,584
+So to approach this frontier with a single deployed model, we actually need two things.
+
+255
+00:31:39,584 --> 00:31:41,956
+So we propose chunked decoding.
+
+256
+00:31:42,600 --> 00:31:51,980
+It will give us this flexibility to separate the execution window from the block size that is used during the training.
+
+257
+00:31:53,504 --> 00:31:58,464
+And second, we need to choose the right window size during the runtime.
+
+258
+00:31:58,766 --> 00:32:04,708
+So that actually depends on both the current load and how many tokens we expect to commit.
+
+259
+00:32:05,744 --> 00:32:15,588
+And our Elastic Scheduler will make this choice based on the predicted token utilization and as well as the execution time.
+
+260
+00:32:16,384 --> 00:32:22,464
+And also together these two pieces is our work optimus.
+
+261
+00:32:22,944 --> 00:32:31,908
+The chunked decoding will give us the ability to adjust the work, and the elastic scheduling will decide how much work to do.
+
+262
+00:32:41,326 --> 00:32:45,504
+So now we will walk through how chunky decoding is work.
+
+263
+00:32:46,350 --> 00:32:52,384
+We'll start from ordinary block diffusion, as we show in this diagram.
+
+264
+00:32:52,654 --> 00:33:00,100
+The horizontal axis will show the tokens position, and the vertical axis shows the decoding steps.
+
+265
+00:33:00,622 --> 00:33:16,356
+And the yellow means the tokens masked that we are trying to predict it, and the red will shows that that is the newly predicted tokens, and the blues uh shows the updates to the KV states of the already committed tokens.
+
+266
+00:33:17,344 --> 00:33:32,304
+And at each step, we will predict tokens and commit some of them, but a committed token will still need another pass to produce its key value states because the prediction will come from a masked input.
+
+267
+00:33:32,654 --> 00:33:43,744
+and also because the attention within the block is a bidirectional attention, so those KV states will keep changing as the more tokens becomes.
+
+268
+00:33:43,824 --> 00:33:45,636
+uh becomes uh known.
+
+269
+00:33:46,990 --> 00:33:55,984
+So this baseline actually we're repeatedly computing the whole blocks, including some some of the position that we already decoded.
+
+270
+00:33:56,144 --> 00:33:59,460
+So this is some of the redundant work we want to reduce.
+
+271
+00:34:01,984 --> 00:34:05,732
+So the first step is we call it prefix caching.
+
+272
+00:34:06,030 --> 00:34:10,148
+This is some preparation work we do before we introduce the chunking.
+
+273
+00:34:11,904 --> 00:34:18,371
+here, we're going to cache a token once itself and all the tokens to the left has been committed.
+
+274
+00:34:18,958 --> 00:34:26,148
+So we will then update the key value states using the committed tokens and cache the states for later steps.
+
+275
+00:34:28,333 --> 00:34:30,116
+And these states will tend to be.
+
+276
+00:34:30,574 --> 00:34:37,060
+This is because the the states will tend to be stabilized once all of the tokens to the left are committed.
+
+277
+00:34:37,581 --> 00:34:43,108
+So the further updates will often have very little benefit to the accuracy.
+
+278
+00:34:45,024 --> 00:34:54,275
+And the white region will show the computation we removed, and now we can only compute only the remaining suffix using the cached prefix for attention.
+
+279
+00:34:55,790 --> 00:35:04,292
+And this will save us works and gives us a starting point for controlling how much of the remaining region we want to process at each step.
+
+280
+00:35:07,374 --> 00:35:11,012
+So with this prefix cache, we can now introduce some chunking.
+
+281
+00:35:12,464 --> 00:35:19,716
+we will limit the decoding to a smaller region and only try to decode the tokens within that small chunk.
+
+282
+00:35:19,984 --> 00:35:26,692
+And the tokens outside it will wait until the current chunk is finished, and then we move to the next one.
+
+283
+00:35:27,744 --> 00:35:33,504
+This actually gives us some control over the amount of work in each forward pass.
+
+284
+00:35:34,446 --> 00:35:42,244
+We will compute at most the chosen chunk size, and but rather than the whole remaining suffix.
+
+285
+00:35:45,166 --> 00:35:50,852
+And we can take this even one step further by making these chunks in a streaming manner.
+
+286
+00:35:51,630 --> 00:35:59,344
+When the tokens are cached, they leave some active window, and we will bring the we will bring in the later tokens to fill this space.
+
+287
+00:35:59,744 --> 00:36:08,164
+And the window is uh is sliding forwards, so it letting us maintain the target chunk size at each iteration.
+
+288
+00:36:09,104 --> 00:36:12,784
+And we can also change that target at every step.
+
+289
+00:36:12,974 --> 00:36:19,428
+So each forward pass we can use a different chunk size depending on how much work we want to expose.
+
+290
+00:36:20,302 --> 00:36:24,612
+So this gives us the full chunky decoding mechanism.
+
+291
+00:36:30,510 --> 00:36:34,852
+And now that we can vary the chunk size, how do we choose it?
+
+292
+00:36:35,264 --> 00:36:39,140
+This is our design of elastic scheduling.
+
+293
+00:36:40,238 --> 00:36:42,544
+So we will mainly estimate two things.
+
+294
+00:36:42,784 --> 00:36:48,356
+On the left is it will be the execution time related to the GPU utilization.
+
+295
+00:36:48,704 --> 00:37:00,164
+We will do some offline profiling to the model and the GPU to predict uh that uh how long a forward pass will take given a chunk size and a batch size.
+
+296
+00:37:00,704 --> 00:37:07,940
+We can see that as the number of tokens increasing, we're moving from a memory bound region to a compute bound region.
+
+297
+00:37:09,742 --> 00:37:18,052
+And on the right is about the token utilization, means that how many tokens we expect to commit given each chunk size.
+
+298
+00:37:19,264 --> 00:37:23,824
+this is actually a dynamic behavior and it will depend on the input.
+
+299
+00:37:23,984 --> 00:37:32,324
+So we will go into estimate this one online and we need to update it, uh update the estimation as the decoding is proceeding.
+
+300
+00:37:34,030 --> 00:37:40,708
+And also the larger chunk will produce more tokens, but this gain will become to diminish.
+
+301
+00:37:42,510 --> 00:37:54,276
+And for uh during online scheduling for each candidate size, we're going to divide the expected committed tokens across the batch by the predicted execution time.
+
+302
+00:37:56,462 --> 00:38:03,844
+And then we will choose the size with the highest throughput, and we will repeat this decision at each step as the load changes.
+
+303
+00:38:04,846 --> 00:38:11,984
+And the goal is to set the highest decode tokens to get the highest decode tokens per second.
+
+304
+00:38:17,326 --> 00:38:22,852
+And here's a simple example shows how this works during serving.
+
+305
+00:38:23,598 --> 00:38:27,504
+At the top left, it will be the ultra-aggressive AR decoding.
+
+306
+00:38:27,904 --> 00:38:33,984
+it has high token utilization, but it will leave the GPU underloaded on some times.
+
+307
+00:38:34,224 --> 00:38:38,084
+So each request will take many sequential steps to finish.
+
+308
+00:38:38,958 --> 00:38:43,104
+And at the right, it will be a fixed block diffusion.
+
+309
+00:38:43,424 --> 00:38:54,788
+it exposes more parallel work, but when the requests are overlapping, there will be some extra work that putting the pressure on the GPU will make the will make each step slower.
+
+310
+00:38:56,064 --> 00:38:58,224
+And at the bottom will be Optimus.
+
+311
+00:38:59,104 --> 00:39:04,260
+our Optimus will adjust the chunk size as the number of active requests is changing.
+
+312
+00:39:05,070 --> 00:39:13,060
+So it uses larger chunks when there are few requests, and smaller chunks when there are more requests to share the GPU.
+
+313
+00:39:14,384 --> 00:39:28,772
+And in this example, the throughput goes from like 2.4 tokens per second for AR and 3.4 for a fixed block diffusion to our 4.8 for Optimus.
+
+314
+00:39:29,584 --> 00:39:38,308
+And the main point is how adapting the chunk size can help us use the use the available capacity of GPU.
+
+315
+00:39:42,062 --> 00:39:44,708
+And now we'll look at the results on the real GPUs.
+
+316
+00:39:45,166 --> 00:39:56,772
+So here, different chunk size actually works best at different batch size, and by adapting the bear size, uh adapting the chunk size, the optimus will track the Pareto frontier.
+
+317
+00:39:58,464 --> 00:40:11,140
+And with our elastic scheduling, we're going to choose those points on the frontier, and in this way we're able to outperform most of the fixed baselines using the same model weights.
+
+318
+00:40:12,750 --> 00:40:19,428
+And then we're going to see how we translate this into the online serving with a latency requirement.
+
+319
+00:40:20,974 --> 00:40:29,636
+So here we do some real evaluation on 8 billion parameter models on a shared GPT conversation traces.
+
+320
+00:40:31,184 --> 00:40:44,548
+here the plot will show how the P90 of the time per output token TPOT is increasing as we're letting more requests to arrive in given one second.
+
+321
+00:40:46,224 --> 00:40:58,784
+So with 50 milliseconds of the latency target, our Optimus can support about uh 5.6 of requests per second.
+
+322
+00:40:59,342 --> 00:41:13,956
+So this comparing with 2.6 requests per second for an autoregressive baseline, it means actually we are more than twice the serving capacity under the same latency requirement.
+
+323
+00:41:19,312 --> 00:41:22,308
+And this brings us to the end of the three works.
+
+324
+00:41:23,214 --> 00:41:28,964
+So together, they show how we can build redundancy aware architectures and systems.
+
+325
+00:41:29,806 --> 00:41:37,892
+The prosperity will identify the redundant computation in the shared sums and design the hardware to schedule this reuse efficiently.
+
+326
+00:41:38,670 --> 00:41:51,312
+And focus will identify redundancy in visual information and reduce it at a granularity that fits the hardware data flow and saving both computation and memory traffic.
+
+327
+00:41:51,792 --> 00:42:08,388
+While Optimus brings us to the awareness to the serving system, it recognizes that extra computation can sometimes help expose parallelism at a low load, but becomes costly redundancy at a high load.
+
+328
+00:42:09,166 --> 00:42:11,076
+We have to adapt the work accordingly.
+
+329
+00:42:12,110 --> 00:42:19,332
+So the common theme here is that understanding redundancy will guide both what we compute and how we execute it.
+
+330
+00:42:20,366 --> 00:42:26,340
+And that's how the redundancy aware design turns those opportunities into the practical efficiency gains.
+
+331
+00:42:31,278 --> 00:42:35,012
+And looking ahead, we can see a few broader questions.
+
+332
+00:42:37,232 --> 00:42:40,804
+First, it's about where else we can use those computations.
+
+333
+00:42:41,486 --> 00:42:46,692
+We can actually look across modalities, the reasoning steps and requests.
+
+334
+00:42:47,350 --> 00:42:51,090
+I believe there are way more redundancy opportunities to explore.
+
+335
+00:42:52,432 --> 00:42:57,476
+And also, second, we can design the models to make the reuse easier.
+
+336
+00:42:58,254 --> 00:43:03,876
+It means that we're thinking about the model representation and the hardware architectures together.
+
+337
+00:43:05,552 --> 00:43:13,060
+And third, uh it's about how we can extend this redundancy aware design beyond a single chip.
+
+338
+00:43:14,094 --> 00:43:28,260
+So the work I've shown mainly focuses on a single accelerator or a single GPU, but as the model is growing, we need to look across multiple dice, multiple chips, even multiple racks.
+
+339
+00:43:28,750 --> 00:43:36,832
+So at that scale, we need to examine the redundancy in a broader scope in both the computation and the communication.
+
+340
+00:43:37,998 --> 00:43:48,932
+And this question will extend the focus from the efficient execution on one device to a redundancy-aware design across an entire system.
+
+341
+00:43:52,832 --> 00:43:58,992
+And if you like to explore or build on any of these ideas, uh three projects are open source.
+
+342
+00:43:59,086 --> 00:44:02,212
+So here are some the papers and the code links.
+
+343
+00:44:02,862 --> 00:44:07,716
+And each QR code will take you directly to the corresponding GitHub REPL.
+
+344
+00:44:08,398 --> 00:44:15,652
+So please feel free to try them out, and we'll be happy to hear your feedback and discuss some opportunities to collaborate.
+
+345
+00:44:18,830 --> 00:44:23,396
+And before I finish, I'd like to thank the people who made these projects possible.
+
+346
+00:44:24,174 --> 00:44:28,672
+First, my advisor, Professor Ian Chen, for his guidance and support.
+
+347
+00:44:28,752 --> 00:44:40,612
+And I also like to thank Professor Haili for her collaboration, and also Dr. Sung Guo, postdoc in our group, for his mentorship and all the times he spent working with me.
+
+348
+00:44:41,552 --> 00:44:47,712
+And also thank you to all the co authors shown here for their ideas, discussions, and contributions.
+
+349
+00:44:51,072 --> 00:44:53,792
+So, return to the theme of this talk.
+
+350
+00:44:54,010 --> 00:44:57,732
+there is much more efficient inference than skipping zeros.
+
+351
+00:44:58,512 --> 00:45:07,492
+So, by understanding the redundancy, we can find opportunities to reduce the results, reduce data movement, and adapt computation to the workload.
+
+352
+00:45:08,432 --> 00:45:16,032
+And turning these opportunities into real gains is what redundancy aware architectures and systems are about.
+
+353
+00:45:17,392 --> 00:45:21,232
+And that's all from my today's presentation.
+
+354
+00:45:21,312 --> 00:45:22,724
+And thank you for your time.
+
+355
+00:45:23,246 --> 00:45:25,700
+And I'm also happy to take any questions.
+
+356
+00:45:27,632 --> 00:45:28,112
+Cool.
+
+357
+00:45:28,494 --> 00:45:38,112
+Yeah, thanks for the very interesting talk covering a broad range of topics, you know, but everything centered around redundancy.
+
+358
+00:45:38,272 --> 00:45:42,592
+And uh, we do have two questions from the chat.
+
+359
+00:45:42,958 --> 00:45:43,232
+Sure.
+
+360
+00:45:43,712 --> 00:45:47,472
+yeah, so I can read it for you if you want.
+
+361
+00:45:47,872 --> 00:45:51,072
+Uh oh, I think I can I think I think I noticed the question.
+
+362
+00:45:51,472 --> 00:45:52,672
+I can read it.
+
+363
+00:45:53,198 --> 00:46:07,972
+So I think Yang asked in prosperity, the understanding is that sorting the input spikes roles requires defining a tile size, particularly the M and K dimensional process at the time.
+
+364
+00:46:08,782 --> 00:46:15,844
+How does the choice of the tile dimensions across M K and T affect memory traffic?
+
+365
+00:46:19,072 --> 00:46:29,348
+okay, I'll first answer the first question of Yang about how does the choice of tile dimension affect memory traffic.
+
+366
+00:46:31,952 --> 00:46:39,712
+indeed the tiling size will influence how we are reusing the data.
+
+367
+00:46:39,918 --> 00:46:44,512
+So it will influence some DRAM traffic between the buffer and memory.
+
+368
+00:46:44,814 --> 00:46:56,432
+But here in prosperity, I think the most important thing is that the choice of tiling size is influencing our sparsity that we can find.
+
+369
+00:46:57,552 --> 00:47:01,872
+I would move to page with prosperity.
+
+370
+00:47:15,152 --> 00:47:24,192
+for example here for an activation tile, it's corresponding to the tile size on m dimension and k dimension.
+
+371
+00:47:24,462 --> 00:47:33,712
+So if we have a larger m dimension on a tile size, it means that we can uh we have a larger scope to search for the similarity relationship.
+
+372
+00:47:33,872 --> 00:47:37,956
+So usually larger m will lead to higher sparsity.
+
+373
+00:47:38,832 --> 00:47:44,992
+And the k dimension means at the granularity that we are examining the similarity.
+
+374
+00:47:45,152 --> 00:48:00,804
+So usually a smaller k will lead to will lead to some fine and grain similarity, but we need to carefully design it because when a k is too small, uh it's actually that didn't fit with the hardware.
+
+375
+00:48:01,678 --> 00:48:09,472
+And for the n dimension, so here it doesn't relate it to the sparsity, it just related to the memory.
+
+376
+00:48:09,632 --> 00:48:13,988
+Of course, a larger n dimension is going to lead to smaller memory traffic.
+
+377
+00:48:14,752 --> 00:48:21,232
+And regarding the t dimension, here we're actually fusing the t dimension along with the m dimension together.
+
+378
+00:48:21,392 --> 00:48:24,004
+So t is also part of the m dimension.
+
+379
+00:48:24,992 --> 00:48:27,140
+this is about the first question.
+
+380
+00:48:29,040 --> 00:48:31,440
+And about the second one.
+
+381
+00:48:33,390 --> 00:48:39,780
+When designing prosperity, did you evaluate how different data flows affect memory traffic, especially off-chip memory traffic?
+
+382
+00:48:40,750 --> 00:48:56,080
+Yeah, I would like to add some like uh more explanation on my questions because like uh if uh because uh the k dimension is actually very important uh in the like uh in uh for for the like uh deciding the like uh execution order, right?
+
+383
+00:48:56,400 --> 00:49:11,920
+Because like, I, I, uh, I read your paper, and if you actually, like, in like, in the, uh, tile, in the, in the tile, uh, in the tile level, if you have a, like, uh, a K that is, uh, uh, smaller than the.
+
+384
+00:49:11,920 --> 00:49:13,200
+like, workloads.
+
+385
+00:49:13,360 --> 00:49:22,080
+it seems like you need to, like, back and forth load and store the, like, partial sum or the, like, outputs.
+
+386
+00:49:22,400 --> 00:49:24,240
+I don't know if my understanding is correct.
+
+387
+00:49:24,640 --> 00:49:35,840
+Like comparing with the other spiking neural networks, architecture, they usually like keep the uh, like, uh, output spike or output neurons.
+
+388
+00:49:35,920 --> 00:49:41,920
+uh in, uh, like, uh, like on chip or like, uh, in the compute, uh, in the computing, uh, in the computing unit.
+
+389
+00:49:42,080 --> 00:49:46,880
+and they, uh, they fit like, uh, till the the whole K dimension is done.
+
+390
+00:49:47,040 --> 00:49:54,020
+This is something that I feel it's uh very different from the the other uh work or what the other works is doing.
+
+391
+00:49:54,542 --> 00:49:54,960
+Yeah.
+
+392
+00:49:55,470 --> 00:49:57,508
+Yeah, I think that's an interesting question.
+
+393
+00:49:58,400 --> 00:50:07,556
+I think one main important thing about the memory traffic is how we're organizing the order between tiles.
+
+394
+00:50:08,160 --> 00:50:11,120
+And this is really a design choice.
+
+395
+00:50:11,360 --> 00:50:20,080
+We can choose to traverse the k dimension first, we can choose to traverse the M dimension first, and we can choose to traverse the N dimension first.
+
+396
+00:50:20,320 --> 00:50:35,840
+And all those different choices will lead to the saving of one of the tensor in the jam, but it will lead to the back and forth transfer of other two tensors.
+
+397
+00:50:36,320 --> 00:50:43,200
+So here we're actually doing some simple strategy.
+
+398
+00:50:43,840 --> 00:50:45,840
+we traverse the k dimension first.
+
+399
+00:50:45,920 --> 00:50:54,080
+I think this is the most ordinary way when we're doing a gem, uh, for example on a GPU or other accelerator.
+
+400
+00:50:54,320 --> 00:50:57,120
+So uh between tiles,
+
+401
+00:51:00,240 --> 00:51:02,320
+we're going to traverse the k dimension.
+
+402
+00:51:02,800 --> 00:51:07,200
+I can I can show you a graph of tiling here.
+
+403
+00:51:09,040 --> 00:51:12,480
+Uh yeah, so here is a gem.
+
+404
+00:51:12,960 --> 00:51:18,400
+we're also having the same gem tiling strategy when we're doing prosperity.
+
+405
+00:51:19,280 --> 00:51:29,840
+So of course we compute in tiles, but after the first tile is compute, we're going to directly move to the next tile along the k dimension.
+
+406
+00:51:30,126 --> 00:51:43,840
+And in this way we can save the read and write of the output tile because this output is keeping stationary in the buffer, but at the same time, some of the input and output will need to be loaded for many times.
+
+407
+00:51:44,000 --> 00:51:49,060
+This is kind of inevitable if we have only limited buffer size.
+
+408
+00:51:50,160 --> 00:51:51,040
+Okay, okay, yeah.
+
+409
+00:51:51,200 --> 00:51:54,400
+I think I understand what you mean right now.
+
+410
+00:51:54,800 --> 00:51:59,040
+this is kind of like the output stationary data flows, uh or what you
+
+411
+00:51:59,040 --> 00:51:59,440
+just do.
+
+412
+00:51:59,920 --> 00:52:01,120
+Okay, yeah, thank you.
+
+413
+00:52:01,200 --> 00:52:01,840
+Yeah,
+
+414
+00:52:01,840 --> 00:52:03,652
+yeah, yeah, no problem.
+
+415
+00:52:04,718 --> 00:52:05,120
+Cool.
+
+416
+00:52:05,600 --> 00:52:07,428
+then another question is from me.
+
+417
+00:52:07,680 --> 00:52:13,440
+So I saw for the chunked decoding.
+
+418
+00:52:13,680 --> 00:52:21,680
+So I mean, my understanding of the auto regression is that you have to utilize all the past KV caches, right?
+
+419
+00:52:22,000 --> 00:52:28,240
+But it seems in the chunk decoding, you are limiting the size of the decoding window.
+
+420
+00:52:28,320 --> 00:52:32,240
+Does that mean you have to drop some of the previous KV cache?
+
+421
+00:52:36,368 --> 00:52:38,116
+Yeah, that's a that's a good question.
+
+422
+00:52:38,368 --> 00:52:57,808
+So for chunk decoding, we're actually still like keeping all the KV cache stored, but it's just we are not recomputing the KV states because in traditional block diffusion, for every token we produced, we're not going to directly cache it.
+
+423
+00:52:57,968 --> 00:53:01,408
+We're going to recompute it for every forward pass.
+
+424
+00:53:01,728 --> 00:53:16,036
+But for chunk decode, we just cache it and uh we're going to compute it in uh we're not going to compute it in fully connected layers, but we're going to keep it in the attention layers where the queue will attend to all the history KV cache.
+
+425
+00:53:16,814 --> 00:53:17,168
+I see.
+
+426
+00:53:17,328 --> 00:53:28,208
+So that sounds like here is trading of the memory needed to store the partial results versus compute them on the fly, right?
+
+427
+00:53:29,008 --> 00:53:41,568
+Uh I would say uh the storing of KV cache is always like uh necessary as we are progressing the the diffusion block.
+
+428
+00:53:41,808 --> 00:53:48,128
+Uh for example, when we proceed from the first block to the second block, all those tokens will need to be cached.
+
+429
+00:53:48,448 --> 00:54:13,572
+So the the extra added KV cache, uh, the the added caching of our chunky decoding actually only leads to some small adding of a memory capacity temporarily, but eventually it has the same memory capacity as both the traditional block diffusion and also the autoregressive decoding.
+
+430
+00:54:14,094 --> 00:54:14,448
+I see.
+
+431
+00:54:14,608 --> 00:54:18,128
+So that means the peak memory usage won't change.
+
+432
+00:54:18,382 --> 00:54:23,248
+It's just saying temporarily during the compute, you don't need to recompute them.
+
+433
+00:54:23,328 --> 00:54:26,980
+So the saving is more on the compute side.
+
+434
+00:54:27,502 --> 00:54:28,288
+Yes, exactly.
+
+435
+00:54:28,448 --> 00:54:30,084
+We're saving the compute.
+
+436
+00:54:30,702 --> 00:54:30,928
+Okay.
+
+437
+00:54:31,168 --> 00:54:45,328
+Then another follow-up question becomes if it's saving the compute, how your uh does that mean your memory bandwidth becomes the bottleneck because now you have fewer computation.
+
+438
+00:54:45,582 --> 00:54:55,364
+And uh that will won't that further move your design into the memory bonded region instead of the compute bound region?
+
+439
+00:54:56,110 --> 00:55:03,808
+Yeah, so if the batch size is very low, it will definitely fall into a memory bound region.
+
+440
+00:55:04,048 --> 00:55:14,528
+And that's actually what we are trying to avoid because we have the ability to dynamically adjust the chunk size.
+
+441
+00:55:14,688 --> 00:55:18,928
+So when the batch size is very low, we're going to avoid a smaller chunk size.
+
+442
+00:55:19,408 --> 00:55:23,648
+our scheduling will tend to allocate a larger chunk size.
+
+443
+00:55:23,808 --> 00:55:26,084
+So we're better utilizing the compute.
+
+444
+00:55:26,608 --> 00:55:27,808
+I see, I see, I see.
+
+445
+00:55:27,888 --> 00:55:32,208
+So it's a trade-off together with the the the batch size, I see I see.
+
+446
+00:55:32,448 --> 00:55:33,008
+Yes, yes.
+
+447
+00:55:33,088 --> 00:55:37,008
+As the batch size is changing, we're going to change our scheduling policy.
+
+448
+00:55:37,168 --> 00:55:42,340
+Only when the batch size is large, we're going to schedule a smaller chunk size.
+
+449
+00:55:42,768 --> 00:55:44,196
+Okay, cool, cool.
+
+450
+00:55:44,974 --> 00:55:46,368
+Yeah, that's very interesting.
+
+451
+00:55:46,608 --> 00:55:51,044
+Um yeah, probably we have time for a last question, if any.
+
+452
+00:55:52,782 --> 00:55:56,528
+Uh I have a follow-up question about what I asked before.
+
+453
+00:55:56,768 --> 00:56:10,768
+Um like uh for example, like uh for like I think on my first part of my questions, uh you said that uh uh like the T dimension is kind of like fused with the N dimension in the like input, right?
+
+454
+00:56:10,928 --> 00:56:11,844
+In your input.
+
+455
+00:56:12,288 --> 00:56:15,808
+Uh T is actually fused with the M dimension.
+
+456
+00:56:17,168 --> 00:56:20,128
+Fused with the activation M dimension.
+
+457
+00:56:20,448 --> 00:56:35,648
+Okay, so like because this is like a spiking neural network, because I'm also focusing on spiking neural network, um, I would like to ask like what you are uh are working on is like what you are focusing on is just like the accumulation side, right?
+
+458
+00:56:35,808 --> 00:56:51,076
+Yes, like uh uh so like uh also shown in your architecture, the leaf or like uh uh uh leakage uh integrated and fire process is done in a further stage, right?
+
+459
+00:56:51,408 --> 00:56:51,728
+Mm-hmm.
+
+460
+00:56:51,888 --> 00:56:52,288
+Yeah.
+
+461
+00:56:52,590 --> 00:56:53,968
+Okay, okay, okay, yeah, yeah.
+
+462
+00:56:54,048 --> 00:56:56,288
+Uh uh, that's what yeah, thank you very much.
+
+463
+00:56:56,750 --> 00:56:57,408
+Yeah, no problem.
+
+464
+00:56:57,488 --> 00:56:57,808
+I think
+
+465
+00:57:06,734 --> 00:57:07,184
+Hello?
+
+466
+00:57:08,384 --> 00:57:09,732
+Is it me dropped?
+
+467
+00:57:10,638 --> 00:57:12,944
+I think, yeah, it's that,
+
+468
+00:57:12,944 --> 00:57:13,904
+oh, okay.
+
+469
+00:57:14,094 --> 00:57:15,876
+So, I think he's on Shriya's side.
+
+470
+00:57:21,230 --> 00:57:28,228
+Okay, I'm not sure what's going on there, but, uh, let's wait for a while, maybe.
+
+471
+00:57:42,574 --> 00:57:47,264
+Oh, I think, let me email him, maybe internet.
+
+472
+00:57:49,264 --> 00:57:50,544
+Oh yeah, you're back, that's nice.
+
+473
+00:57:55,182 --> 00:57:57,664
+Yeah, so do you have some last words?
+
+474
+00:57:58,864 --> 00:58:01,544
+You got discontinued previously,
+
+475
+00:58:01,544 --> 00:58:05,104
+I think I finished all I want to share.
+
+476
+00:58:05,264 --> 00:58:07,744
+Yeah I really appreciate you inviting me.
+
+477
+00:58:07,904 --> 00:58:11,984
+This is actually my first time presenting in a university.
+
+478
+00:58:12,430 --> 00:58:13,264
+Okay, cool, cool.
+
+479
+00:58:13,424 --> 00:58:14,064
+Yeah, yeah, yeah.
+
+480
+00:58:14,304 --> 00:58:14,784
+No problem.
+
+481
+00:58:14,864 --> 00:58:16,624
+Yeah, it's very very interesting.
+
+482
+00:58:16,784 --> 00:58:22,244
+And uh you know it's a lot of very interesting insights and uh you know different scope of the work.
+
+483
+00:58:22,702 --> 00:58:25,892
+Yeah, I think you know, student life we are definitely love your talk.
+
+484
+00:58:26,224 --> 00:58:29,904
+And uh yeah, thank you for giving us this talk.
+
+485
+00:58:29,984 --> 00:58:33,264
+And uh yeah, then I think that should be everything for today.
+
+486
+00:58:33,424 --> 00:58:37,424
+And uh look forward to you know future interactions.
+
+487
+00:58:37,934 --> 00:58:38,784
+Cool, cool.
+
+488
+00:58:38,864 --> 00:58:39,584
+Thank you, everyone.
+
+489
+00:58:39,744 --> 00:58:40,864
+Thank you, Professor.
+
+490
+00:58:41,744 --> 00:58:42,544
+Yeah, no problem.
+
+491
+00:58:42,624 --> 00:58:43,824
+Yeah, see you, take care.
+
+492
+00:58:44,142 --> 00:58:45,104
+I'll see you guys next time.
+
+493
+00:58:46,224 --> 00:58:46,692
+Bye.
+
