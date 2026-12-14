@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Proving and Improving the Platonic Representation Hypothesis with JEPAs (Oct 2026)](medias/6G63D/) | AI Paper Slop | 2026-12-13 |
 | [How Google Research Is Accelerating Scientific Discovery \| The Google Research Podcast](medias/5KYBD/) | Google Research | 2026-12-13 |
 | [Who’s Paying for the AI Boom—and Can It Last? \| WTF is AI?](medias/5CVFG/) | Nikhil Kamath | 2026-12-13 |
 | [The AI & Medical Breakthroughs Reshaping 2026](medias/ZZ3R1/) | Neural Scope | 2026-12-12 |
