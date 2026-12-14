@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [COLM 2026 in SF \| LLM Judges Can’t Spot AI Slop. Humans Can.](medias/CYCBK/) | Women in AI Research WiAIR | 2026-12-14 |
 | [Building Your First AI Agent: A Complete Workflow Guide for PMOs](medias/ARTG3/) | Workflow Intelligence | 2026-12-14 |
 | [AI Memorized the Internet. That's Not Intelligence. \| Yann LeCun](medias/ANF03/) | Futurology | 2026-12-14 |
 | [Proving and Improving the Platonic Representation Hypothesis with JEPAs (Oct 2026)](medias/6G63D/) | AI Paper Slop | 2026-12-13 |
