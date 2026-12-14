@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How Google Research Is Accelerating Scientific Discovery \| The Google Research Podcast](medias/5KYBD/) | Google Research | 2026-12-13 |
 | [Who’s Paying for the AI Boom—and Can It Last? \| WTF is AI?](medias/5CVFG/) | Nikhil Kamath | 2026-12-13 |
 | [The AI & Medical Breakthroughs Reshaping 2026](medias/ZZ3R1/) | Neural Scope | 2026-12-12 |
 | [Harness Engineering: How to Build a Software Factory — Dru Knox, Tessl](medias/WKASX/) | AI Engineer | 2026-12-12 |
