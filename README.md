@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [COLM 2026 in San Francisco. Can AI Safety Tools Detect Manipulation? 1,000 People Say No](medias/GW33Q/) | Women in AI Research WiAIR | 2026-12-14 |
 | [Is AI Already Conscious? Google’s Blaise Agüera y Arcas Explains](medias/GSGQ9/) | Infotech | 2026-12-14 |
 | [Beyond Zero-Skipping: Redundancy-Aware Architectures and Systems for Efficient AI Inference](medias/DKEQ1/) | UCFCompArch | 2026-12-14 |
 | [COLM 2026 in SF \| LLM Judges Can’t Spot AI Slop. Humans Can.](medias/CYCBK/) | Women in AI Research WiAIR | 2026-12-14 |
