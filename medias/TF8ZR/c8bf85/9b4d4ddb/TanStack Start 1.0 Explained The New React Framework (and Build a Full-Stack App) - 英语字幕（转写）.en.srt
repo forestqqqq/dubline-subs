@@ -1,0 +1,588 @@
+1
+00:00:00,302 --> 00:00:05,280
+For days ago, on October 13th, Tanstack Start hit version 1.0.
+
+2
+00:00:05,582 --> 00:00:14,560
+It's the full stack React framework from the team behind Tanstack Query and Tanstack Router, and it's probably the most talked-about JavaScript release this month.
+
+3
+00:00:14,894 --> 00:00:23,600
+In this video, we'll cover what it is and why it matters, walk through its key ideas with diagrams, and compare it with Next.js and the rest.
+
+4
+00:00:23,918 --> 00:00:30,212
+Then we'll build a small nodes app from an empty folder with routing, data loading, and server functions.
+
+5
+00:00:30,990 --> 00:00:35,920
+To follow along, you'll need node 20 or newer, npm, and a code editor.
+
+6
+00:00:36,238 --> 00:00:40,800
+Some React and TypeScript basics help, but I'll explain each piece as we go.
+
+7
+00:00:41,070 --> 00:00:50,340
+All versions in this video were checked against npm today, so the code matches the stable 1.0 release, not the old betas or release candidates.
+
+8
+00:00:51,118 --> 00:00:52,400
+So what is Tanstack Start?
+
+9
+00:00:52,782 --> 00:00:55,920
+Basically, it's Tanstack router with a server attached.
+
+10
+00:00:56,270 --> 00:01:01,040
+The router handles type safe routes, search perms, and data loading in the browser.
+
+11
+00:01:01,358 --> 00:01:08,720
+Start adds server-side rendering, streaming, server functions, and a production build, and it all runs as a VeeP plugin.
+
+12
+00:01:09,006 --> 00:01:11,200
+You write ordinary React components.
+
+13
+00:01:11,534 --> 00:01:16,000
+There's no special server component model to learn, and nothing gets hidden from you.
+
+14
+00:01:16,270 --> 00:01:21,764
+The core idea is that your app is a client app first, and the server is something you call when you need it.
+
+15
+00:01:22,542 --> 00:01:23,760
+Why does it matter right now?
+
+16
+00:01:24,110 --> 00:01:27,200
+Look at the state of JavaScript 2025 survey.
+
+17
+00:01:27,566 --> 00:01:36,240
+Next.js is still the most used meta framework, at about 59%, but its satisfaction dropped from 68 to 55%.
+
+18
+00:01:37,006 --> 00:01:42,320
+TanStack Start wasn't even on the list, because it was still in beta when the survey launched.
+
+19
+00:01:42,606 --> 00:01:47,840
+Even so, it got 235 write in mentions, more than anything else.
+
+20
+00:01:48,174 --> 00:01:54,276
+Lots of React developers want a framework that feels explicit and predictable, and now there's a stable one.
+
+21
+00:01:54,894 --> 00:01:59,200
+Let's start with the first key concept: file-based routes that are fully typed.
+
+22
+00:01:59,502 --> 00:02:01,892
+Each file in the routes folder becomes a route.
+
+23
+00:02:02,160 --> 00:02:11,520
+Index.tsx is the home page, about is slash about, and notes that $NOTE ID becomes slash notes slash a dynamic parameter.
+
+24
+00:02:11,790 --> 00:02:15,200
+While you work, the plugin writes a generated route tree file.
+
+25
+00:02:15,502 --> 00:02:26,244
+Because of that file, TypeScript knows every valid path in your app, linked to a route that doesn't exist, or forget a parameter, and you get a compile error instead of a broken link.
+
+26
+00:02:26,990 --> 00:02:28,800
+The second concept is loaders.
+
+27
+00:02:29,102 --> 00:02:33,280
+Each route can have a loader function that fetches its data before the route renders.
+
+28
+00:02:33,678 --> 00:02:41,120
+On the first visit, the server matches the route, runs the loaders, renders the HTML, and streams it to the browser.
+
+29
+00:02:41,422 --> 00:02:46,400
+React then hydrates that page, and from then on navigation happens on the client.
+
+30
+00:02:46,734 --> 00:02:53,120
+When you click a link, the router runs the next route's loaders and swaps in the new page, with no full reload.
+
+31
+00:02:53,422 --> 00:02:56,740
+The data is typed all the way from the loader to the component.
+
+32
+00:02:57,518 --> 00:03:01,440
+The third concept is server functions, and this is the heart of start.
+
+33
+00:03:01,710 --> 00:03:13,188
+You define a function with createServerFN, give it a validator and a handler, and the handler only ever runs on the server, so it can read files, query a database, or use secrets.
+
+34
+00:03:13,486 --> 00:03:17,840
+Your component simply imports it and calls it like a normal async function.
+
+35
+00:03:18,126 --> 00:03:26,560
+At build time, the client copy is replaced with a small network call, a fetch request to the server, and the result comes back fully typed.
+
+36
+00:03:26,830 --> 00:03:29,156
+There's no separate API layer to write.
+
+37
+00:03:29,934 --> 00:03:32,960
+The fourth concept is search perms as typed state.
+
+38
+00:03:33,230 --> 00:03:36,480
+Most routers treat the query string as loose text.
+
+39
+00:03:36,878 --> 00:03:43,120
+Tanstack router validates it, so a route can declare that it expects, say, a string called Q.
+
+40
+00:03:43,470 --> 00:03:49,988
+That value flows into the loader through loader depths, so changing the search reruns the loader and the page updates.
+
+41
+00:03:50,286 --> 00:03:56,100
+The URL becomes the single source of truth, which makes the page easy to share and bookmark.
+
+42
+00:03:56,366 --> 00:04:01,956
+On top of that, links can preload their data when you hover them, so navigation feels instant.
+
+43
+00:04:02,638 --> 00:04:04,960
+The last concept is where your code runs.
+
+44
+00:04:05,262 --> 00:04:14,480
+By default, route code in start is isomorphic, meaning the same loader can run on the server for the first request and in the browser for later navigations.
+
+45
+00:04:14,830 --> 00:04:22,948
+Code that has to stay on the server goes and server functions, or in server only helpers that fail the build if they get imported into the client bundle.
+
+46
+00:04:23,214 --> 00:04:32,080
+For deployment, Start builds a standard server bundle and the hosting adapters target Node, Netlify, Versal, Cloudflare, and others.
+
+47
+00:04:32,462 --> 00:04:35,684
+Netlify announced 1.0 support on launch day.
+
+48
+00:04:36,430 --> 00:04:38,352
+Let's put it all together in one picture.
+
+49
+00:04:38,670 --> 00:04:39,712
+A request comes in.
+
+50
+00:04:40,014 --> 00:04:44,752
+The router matches the URL against the typed route tree and validates the search perms.
+
+51
+00:04:45,166 --> 00:04:47,712
+The loaders run and call server functions.
+
+52
+00:04:48,046 --> 00:04:51,232
+The page renders on the server and streams to the browser.
+
+53
+00:04:51,502 --> 00:04:59,072
+React hydrates, and after that, every click is a client-side navigation that only fetches data, never a whole new page.
+
+54
+00:04:59,374 --> 00:05:03,588
+Keep this flow in mind, because every step of the build maps onto it.
+
+55
+00:05:04,366 --> 00:05:05,392
+So how does it compare?
+
+56
+00:05:05,710 --> 00:05:12,512
+Next.js, now at 16.4, is built around React server components and the app router.
+
+57
+00:05:12,910 --> 00:05:16,512
+It's powerful but has a lot of conventions and caching rules.
+
+58
+00:05:16,846 --> 00:05:24,832
+React Router version 7, which is what Remix became, is the closest cousin, with loaders and actions in a mature ecosystem.
+
+59
+00:05:25,230 --> 00:05:30,680
+Tanstack Start strengths are end-to-end type safety, typed searchproms, and plain Vite.
+
+60
+00:05:30,992 --> 00:05:37,312
+Outside React, Astro Lead Satisfaction for Content Sites, and SvelteKit just shipped version 3.
+
+61
+00:05:37,614 --> 00:05:41,072
+Start fits interactive, app-like React projects best.
+
+62
+00:05:41,870 --> 00:05:43,472
+Enough theory, let's build.
+
+63
+00:05:43,758 --> 00:05:54,040
+We create a folder, set up a package.json with a dev script, and install Tanstack React Start, Tanstack React Router, React, React DOM, and Vite.
+
+64
+00:05:54,414 --> 00:05:59,360
+Version 1.169 is the first stable release, and it needs Vite 8.
+
+65
+00:05:59,790 --> 00:06:01,152
+Then the Vite config.
+
+66
+00:06:01,390 --> 00:06:06,180
+We add the Tanstack Start plugin, then the React plugin, and set the Dev port.
+
+67
+00:06:06,446 --> 00:06:07,652
+That's the whole build setup.
+
+68
+00:06:08,494 --> 00:06:10,592
+Here's what the install looks like in the terminal.
+
+69
+00:06:10,926 --> 00:06:17,632
+npm pulls in the router, the start plugin and V8, and TypeScript 7 goes in as a dev dependency.
+
+70
+00:06:17,902 --> 00:06:20,672
+Note that there's no separate server framework to install.
+
+71
+00:06:21,038 --> 00:06:27,460
+The dev server VT gives us also serves our server functions, and the same code becomes the production server later.
+
+72
+00:06:28,110 --> 00:06:29,472
+Next comes the router file.
+
+73
+00:06:29,806 --> 00:06:38,512
+GetRouter creates the router from the generated route tree, and we turn on default preload set to intent, so hovering a link preloads its data.
+
+74
+00:06:38,766 --> 00:06:39,780
+Then the root route.
+
+75
+00:06:40,046 --> 00:06:51,524
+It renders the HTML shell, the head with the title and style sheet, a NAV bar with two links, the outlet where child routes appear, and the scripts component that hydrates the page.
+
+76
+00:06:52,302 --> 00:06:53,552
+A quick note on styling.
+
+77
+00:06:53,838 --> 00:06:56,832
+Start doesn't force any CSS solution on you.
+
+78
+00:06:57,134 --> 00:07:08,752
+Here I import a plain CSS file with the question mark URL suffix, and the root route links it in the head, so it's part of the server-rendered HTML and there's no flash of unstyled content.
+
+79
+00:07:09,070 --> 00:07:13,892
+Tailwind or CSS modules work just as well through the normal V plugins.
+
+80
+00:07:14,670 --> 00:07:15,712
+Now the server side.
+
+81
+00:07:16,014 --> 00:07:20,352
+In server slash notes.ts we write three server functions.
+
+82
+00:07:20,654 --> 00:07:23,952
+To keep this simple, the data lives in a JSON file.
+
+83
+00:07:24,270 --> 00:07:26,020
+GitNotes is a get function.
+
+84
+00:07:26,286 --> 00:07:31,872
+Its validator takes a search string and the handler reads the file and filters the notes by title.
+
+85
+00:07:32,400 --> 00:07:36,832
+GetNote takes a numeric ID and throws not found if the note doesn't exist.
+
+86
+00:07:37,166 --> 00:07:41,792
+It also returns the node version, just to prove this code really runs on the server.
+
+87
+00:07:42,158 --> 00:07:46,432
+AddNote is a post that validates a title and body and saves the new note.
+
+88
+00:07:47,214 --> 00:07:48,192
+Here's the home route.
+
+89
+00:07:48,462 --> 00:07:54,912
+Validate search declares a typed QPerm, Loader Depths passes it on, and the loader calls getNotes with it.
+
+90
+00:07:55,214 --> 00:07:59,152
+In the component, UseLoader Data gives us the notes, already typed.
+
+91
+00:07:59,470 --> 00:08:02,672
+Typing in the search box navigates with a new search value.
+
+92
+00:08:02,990 --> 00:08:09,220
+Each note is a link to slash /notes slash dollar note ID, with the perm passed as an object.
+
+93
+00:08:09,518 --> 00:08:15,780
+The form calls addNote, then router.invalidate, which reruns the loaders and refreshes the list.
+
+94
+00:08:16,462 --> 00:08:19,392
+Let's run npm rundev and open the app.
+
+95
+00:08:19,694 --> 00:08:22,912
+The home page is server rendered with our two seed notes.
+
+96
+00:08:23,214 --> 00:08:29,472
+When I type in the search box, the URL changes to question mark q equals shop and the list filters.
+
+97
+00:08:29,742 --> 00:08:33,072
+That's the loader rerunning on the server through a server function.
+
+98
+00:08:33,358 --> 00:08:35,392
+If I clear it, everything comes back.
+
+99
+00:08:35,758 --> 00:08:40,612
+Because the state lives in the URL, a refresh keeps the exact same view.
+
+100
+00:08:41,326 --> 00:08:42,592
+Now the detail page.
+
+101
+00:08:42,926 --> 00:08:44,112
+The file is named notes.
+
+102
+00:08:45,518 --> 00:08:48,112
+So perm'snoteid is typed for us.
+
+103
+00:08:48,494 --> 00:08:51,232
+The loader converts it to a number and calls get note.
+
+104
+00:08:51,662 --> 00:08:56,644
+If that throws not found, the not found component renders instead of an error screen.
+
+105
+00:08:56,910 --> 00:09:02,948
+The page shows the title, the date, the body, and the line that says which node version loaded it.
+
+106
+00:09:03,758 --> 00:09:06,304
+The about page is the simplest route possible.
+
+107
+00:09:06,606 --> 00:09:08,544
+Create file route with a component.
+
+108
+00:09:08,814 --> 00:09:11,204
+Notice the string in create file route.
+
+109
+00:09:11,502 --> 00:09:17,024
+The plugin writes and maintains it for you, and if you rename the file, it updates automatically.
+
+110
+00:09:17,326 --> 00:09:23,140
+The root nav uses active props, so whichever link matches the current route gets highlighted.
+
+111
+00:09:23,886 --> 00:09:27,824
+Back in the browser, hovering a note already preloads its data.
+
+112
+00:09:28,110 --> 00:09:35,236
+Clicking it opens the detail page right away, and at the bottom we can see it was loaded by a server function running on node 20.
+
+113
+00:09:35,502 --> 00:09:40,784
+The back link and the browser's back button both work, and the about page is just another route.
+
+114
+00:09:41,102 --> 00:09:46,500
+If I type an ID that doesn't exist into the address bar, we get our friendly not found page.
+
+115
+00:09:47,182 --> 00:09:48,144
+Now let's add a note.
+
+116
+00:09:48,430 --> 00:09:50,784
+I'll type a title and a body and click add.
+
+117
+00:09:51,278 --> 00:09:56,292
+The browser calls the Add Note Server function, which is just a post request under the hood.
+
+118
+00:09:56,558 --> 00:10:01,184
+Then invalidate reruns the loader, and the new note appears at the top of the list.
+
+119
+00:10:01,486 --> 00:10:05,744
+There's no client side state management and no handwritten API route.
+
+120
+00:10:06,062 --> 00:10:08,740
+Clicking the new note shows it was saved on the server.
+
+121
+00:10:09,518 --> 00:10:12,944
+One more thing I want to show you, because it happened while I built this.
+
+122
+00:10:13,294 --> 00:10:17,664
+In the root NAV, I first wrote a link to slash without any search perms.
+
+123
+00:10:18,126 --> 00:10:22,224
+TypeScript refused to compile it because the home route requires queue.
+
+124
+00:10:22,510 --> 00:10:27,504
+The router knew, from the route tree, that this link would produce an invalid URL.
+
+125
+00:10:27,854 --> 00:10:30,052
+Adding search with an empty queue fixed it.
+
+126
+00:10:30,318 --> 00:10:34,244
+That kind of check is exactly why people are excited about this framework.
+
+127
+00:10:34,990 --> 00:10:36,624
+Finally, the production build.
+
+128
+00:10:36,942 --> 00:10:40,224
+Running npm run build makes two bundles with V8.
+
+129
+00:10:40,750 --> 00:10:46,784
+The client bundle is split per route, so the about page and the detail page are separate small chunks.
+
+130
+00:10:47,086 --> 00:10:51,344
+The server bundle contains the renderer and all the server function handlers.
+
+131
+00:10:51,662 --> 00:10:52,704
+Look at the sizes.
+
+132
+00:10:53,038 --> 00:10:55,584
+Each route chunk is under a few kilobytes.
+
+133
+00:10:55,854 --> 00:10:58,532
+The server functions never ship to the browser.
+
+134
+00:10:58,798 --> 00:11:01,508
+Only a tiny stub that knows how to call them does.
+
+135
+00:11:02,286 --> 00:11:03,344
+So when should you choose it?
+
+136
+00:11:03,726 --> 00:11:13,664
+Pick TanStack start if you're building a dashboard, a SaaS app, or an internal tool, where most of the work is interactive and you care about type safety and URL state.
+
+137
+00:11:13,934 --> 00:11:18,052
+If your app is mostly static content, Astro is still hard to beat.
+
+138
+00:11:18,318 --> 00:11:25,504
+And if your team is invested in React server components and the Versal platform, Next.js remains a safe choice.
+
+139
+00:11:25,870 --> 00:11:32,580
+Moving from React router is usually painless, since the mental model of Routes Plus loaders is very similar.
+
+140
+00:11:33,230 --> 00:11:33,904
+Let's recap.
+
+141
+00:11:34,318 --> 00:11:45,984
+Tanstack Start 1.0 gives you file-based routes that are fully typed, loaders that work on both the server and the client, server functions you call like regular functions, and search perms you can trust.
+
+142
+00:11:46,254 --> 00:11:47,940
+It all runs on standard VT.
+
+143
+00:11:48,238 --> 00:11:54,212
+If you're starting a new interactive React app, or you're tired of fighting framework magic, it's well worth a weekend.
+
+144
+00:11:54,478 --> 00:11:55,972
+Just remember it's brand new.
+
+145
+00:11:56,144 --> 00:12:00,516
+So the ecosystem and hosting guides are still catching up with older frameworks.
+
+146
+00:12:01,262 --> 00:12:05,104
+Everything I used for this video is on screen and in the description.
+
+147
+00:12:05,294 --> 00:12:18,084
+The official 1.0 announcement, the release candidate migration guide, the state of JavaScript 2025 results, and the release notes for Next.js, React Router, Astro, and SvelteKit.
+
