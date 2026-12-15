@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Use Grok Bot Better Than 99% of People (Full Course)](medias/XN2Q7/) | Greg Isenberg | 2026-12-15 |
 | [The Coordination Tax: Why AI Is Burning Out Your Best People \| Dan O'Connell, Front](medias/TKC25/) | Eye on AI | 2026-12-15 |
 | [TanStack Start 1.0 Explained: The New React Framework (and Build a Full-Stack App)](medias/TF8ZR/) | Back To Code | 2026-12-15 |
 | [ICRA 2026 Keynote 6 - Human-Robot Interaction](medias/TDWZT/) | IEEE Robotics and Automation Society | 2026-12-15 |
