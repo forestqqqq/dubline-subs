@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [2024 Oct ACM SIGGRAPH Digital Arts SPARKS: Expanded Animation](medias/M54Z3/) | ACMSIGGRAPH | 2026-12-14 |
 | [Robots et IA : ce qu'ils savent vraiment faire, vu du fond des mers](medias/K1CZX/) | Renaud Varoqueaux | 2026-12-14 |
 | [AI Crisis in Math: Navier-Stokes, Riemann Hypothesis & Complexity Theory \| Lex Fridman Podcast #503](medias/HT1D8/) | Lex Fridman | 2026-12-14 |
 | [Proving and Improving the Platonic Representation Hypothesis with JEPAs](medias/HPT65/) | マヤ先生と学ぶAI・ロボティクス Learn AI  with MAYA Sensei | 2026-12-14 |
