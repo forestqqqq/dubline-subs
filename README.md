@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Introduction - Ali Sheikholeslami, Eugenio Cantatore, John Long \| Circuit Insights - ISSCC 2023 (1)](medias/SZ0ND/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-15 |
 | [Gemini 4 Argon: What’s new and what’s next](medias/S31HK/) | Google for Developers | 2026-12-15 |
 | [Where Gemini 4 Argon Fits](medias/MC4Z4/) | The AI Daily Brief: Artificial Intelligence News | 2026-12-14 |
 | [2024 Oct ACM SIGGRAPH Digital Arts SPARKS: Expanded Animation](medias/M54Z3/) | ACMSIGGRAPH | 2026-12-14 |
