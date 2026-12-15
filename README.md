@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [AI Crisis in Math: Navier-Stokes, Riemann Hypothesis & Complexity Theory \| Lex Fridman Podcast #503](medias/HT1D8/) | Lex Fridman | 2026-12-14 |
 | [Proving and Improving the Platonic Representation Hypothesis with JEPAs](medias/HPT65/) | マヤ先生と学ぶAI・ロボティクス Learn AI  with MAYA Sensei | 2026-12-14 |
 | [COLM 2026 in San Francisco. Can AI Safety Tools Detect Manipulation? 1,000 People Say No](medias/GW33Q/) | Women in AI Research WiAIR | 2026-12-14 |
 | [Is AI Already Conscious? Google’s Blaise Agüera y Arcas Explains](medias/GSGQ9/) | Infotech | 2026-12-14 |
