@@ -1,0 +1,740 @@
+1
+00:00:12,622 --> 00:00:20,996
+So I'm going to be talking today about software factories and specifically like an infrastructure approach to software factories.
+
+2
+00:00:22,670 --> 00:00:24,560
+A little bit about me though before we start.
+
+3
+00:00:24,640 --> 00:00:25,412
+So I'm Zach.
+
+4
+00:00:26,080 --> 00:00:29,840
+I've been an engineer for a long time at this point.
+
+5
+00:00:29,920 --> 00:00:31,440
+I was a principal engineer at Google.
+
+6
+00:00:31,520 --> 00:00:38,852
+I used to lead engineering on the Google Docs Suite, helped scale that up to hundreds of millions, and I think maybe now over a billion people who use it.
+
+7
+00:00:39,280 --> 00:00:42,080
+I'm currently the founder and CEO at Warp.
+
+8
+00:00:42,640 --> 00:00:45,360
+Warp is a company in the agentic development space.
+
+9
+00:00:45,520 --> 00:00:50,948
+Our current focus is on helping companies build their own internal software factories.
+
+10
+00:00:51,118 --> 00:00:54,596
+So we have a platform called Warp Factories, which we do that with.
+
+11
+00:00:55,054 --> 00:00:59,600
+We're also pretty well known for Warp Terminal, which is an Agentic terminal.
+
+12
+00:00:59,680 --> 00:01:04,164
+It's open source, around 65,000 GitHub stars, almost a million active developers.
+
+13
+00:01:05,262 --> 00:01:10,916
+Our focus as a company has always been helping developers ship better software more quickly.
+
+14
+00:01:12,238 --> 00:01:18,240
+Just to set some context on where we're at in terms of agentic development.
+
+15
+00:01:18,510 --> 00:01:25,520
+So most companies that I speak with are at this like phase of what I think of as interactive prompting.
+
+16
+00:01:25,934 --> 00:01:30,240
+And so they've deployed tools like Cloud Code or Codex to their engineers.
+
+17
+00:01:30,560 --> 00:01:32,320
+Engineers are working on their laptops.
+
+18
+00:01:33,166 --> 00:01:39,140
+They might have a bunch of these going, but generally they're interactively prompting agents to build features and fix bugs.
+
+19
+00:01:40,080 --> 00:01:46,884
+And where most companies I speak with want to get to is something that is more like automated development.
+
+20
+00:01:47,200 --> 00:01:52,320
+So the reason for that is really, there's this.
+
+21
+00:01:53,134 --> 00:02:08,004
+you know, they want to get to a world where they are deploying this transformational technology, which is agents and LLMs, to get the most possible business value at the lowest possible cost in a way that is governed and secure.
+
+22
+00:02:08,366 --> 00:02:15,108
+And they're running up against the limits of interactive agents, which are like you're bottlenecked by a person running them.
+
+23
+00:02:16,430 --> 00:02:20,068
+It's hard to control costs if everyone has their own setup and it's hard to govern.
+
+24
+00:02:21,166 --> 00:02:39,652
+And so just to double-click on that, I think for this audience, local agents have this security problem where if there is a problem or compromise of a local agent, then it basically has the ability to take over whatever the user who signed in on their laptop is, and so that's not a good thing.
+
+25
+00:02:40,320 --> 00:02:52,004
+Local agents are also hard to govern, so right now we're in this situation where you know everyone is kind of configuring their own MCPs, their own skills, their own tools, and it's like you can't see what's going on, you can't audit it.
+
+26
+00:02:52,400 --> 00:02:59,172
+And so the solution to both these problems is to sandbox your agents and move them to the cloud.
+
+27
+00:02:59,790 --> 00:03:07,108
+And the product category that is emerging to support this is what you know we call a cloud software factory.
+
+28
+00:03:07,886 --> 00:03:23,680
+And so this term is kind of overloaded, but what it means to me is basically every company is going to set up a loop in the cloud where a combination of humans and agents do work.
+
+29
+00:03:23,760 --> 00:03:27,652
+And so humans are responsible for putting work in.
+
+30
+00:03:27,920 --> 00:03:31,520
+Agents will do different parts of the software lifecycle.
+
+31
+00:03:31,630 --> 00:03:39,236
+So triage, they'll work with a human on a spec, they'll do implementation, they will do computer use verification.
+
+32
+00:03:39,680 --> 00:03:54,320
+And as a business, what you're going to want to do is set these up internally, define all the rules for how humans and agents interact, and then get to a spot where you can really, really measure and improve over time.
+
+33
+00:03:54,480 --> 00:04:00,868
+Because getting this concept right is going to be the key driver to how your organization ships software.
+
+34
+00:04:02,976 --> 00:04:14,532
+At Warplake, our belief is that you should think of this as infrastructure, so not as like a product or an AI teammate, but really like an infrastructure stack that you can build on top of and scale.
+
+35
+00:04:15,150 --> 00:04:23,588
+And the key aspects of this are like it should be open, it should be adaptable, and you should think of your factories as something that you define in code.
+
+36
+00:04:24,366 --> 00:04:33,316
+And so by open, I mean you want a factory model that can support different models, whether it's open weight or frontier.
+
+37
+00:04:33,678 --> 00:04:35,812
+You want one that can support different harnesses.
+
+38
+00:04:36,334 --> 00:04:40,484
+And the reason is just like the best models and harnesses are constantly changing.
+
+39
+00:04:41,038 --> 00:04:45,316
+You want adaptable, means like the factory should work with your existing infrastructure.
+
+40
+00:04:45,774 --> 00:04:54,576
+And then finally, defined in code means like your factory should be a thing that has like a strict definition.
+
+41
+00:04:54,656 --> 00:05:01,056
+And that definition should include like what are the workflows, what are the skills, what are the MCPs, where do these run?
+
+42
+00:05:01,422 --> 00:05:08,096
+And when you define it in code and version control it, then you get the ability to like test different versions of your factory.
+
+43
+00:05:08,256 --> 00:05:11,376
+You get the ability for coding agents to update your factory.
+
+44
+00:05:11,470 --> 00:05:12,804
+So these are some key characteristics.
+
+45
+00:05:14,336 --> 00:05:20,292
+I'll say another thing that I'm hearing from businesses is like AI sovereignty matters.
+
+46
+00:05:20,750 --> 00:05:31,044
+And so the concept here is like as you think about factories, you should think about owning all the data that goes in and all the data that comes out as well.
+
+47
+00:05:32,302 --> 00:05:36,976
+You should think about how do you have these agents running on your own infrastructure and own compute.
+
+48
+00:05:37,296 --> 00:05:40,612
+this is what most larger enterprises that we work with want.
+
+49
+00:05:41,774 --> 00:05:43,524
+How do you provide your own inference?
+
+50
+00:05:44,462 --> 00:05:46,816
+And then finally, like I said, any model, any harness.
+
+51
+00:05:46,976 --> 00:05:59,908
+And so really preserve optionality and treat um treat these software factories as something that's very key to your business and that you want to mostly take ownership of the core ingredients of.
+
+52
+00:06:01,678 --> 00:06:13,223
+Another really important point here is like as you think about building your software factory, like if you were to look on Twitter on any given day, you would probably see different model.
+
+53
+00:06:13,223 --> 00:06:22,308
+like someone would say like Pi is the best, or someone would say Grok, or like there's all these different things in the world around like what is best, and you might even see benchmarks like Suite Bench or Terminal Bench.
+
+54
+00:06:22,702 --> 00:06:30,980
+But the world that you want to get to as you automate more development is actually being measurement first on your own data.
+
+55
+00:06:31,310 --> 00:06:53,936
+And so you should, whatever factory model, you approach, have the ability to score, meaning like eval, how your coding agents are doing, feed those scores into agents that can improve your factory, and then also create your own benchmarks, meaning like be able to take all of your real coding agent tasks and try them against different models and measure how it goes.
+
+56
+00:06:55,918 --> 00:07:01,924
+So I'll also talk a little bit about like how engineering changes in this factory world.
+
+57
+00:07:02,416 --> 00:07:12,452
+And so the way that I conceive of this and talk about it is you will still have engineers who are very much responsible for building useful things for your customers.
+
+58
+00:07:12,846 --> 00:07:19,216
+And so they'll be building the features, they'll be fixing bugs, they'll be doing product engineering, and they'll be doing it like through the factory.
+
+59
+00:07:19,342 --> 00:07:20,772
+So they put work into the factory.
+
+60
+00:07:21,358 --> 00:07:36,420
+But there's a second kind of engineering, which I call factory engineering, which is either your platform team or just your general engineers will have to get good at like trying to make the factory better.
+
+61
+00:07:36,750 --> 00:07:50,180
+So improving the skills, setting the context, changing the model mix, all of these things are going to become more important as engineers are building and improving the system that actually builds the software.
+
+62
+00:07:51,662 --> 00:07:54,496
+So I'm going to show what some of this looks like in practice.
+
+63
+00:07:54,576 --> 00:08:04,516
+And again, this is going to be in the context of our own product warp factories, but these general concepts I think will translate to however you're thinking about building your factories.
+
+64
+00:08:06,158 --> 00:08:08,900
+I'll try to leave a little bit of time for questions at the end if I can.
+
+65
+00:08:10,096 --> 00:08:20,740
+So I'm going to start with the view of the factory that the factory engineer or the manager has.
+
+66
+00:08:21,166 --> 00:08:38,432
+And so this is like if you are someone who is trying to get better productivity across your team, you're going to want some view of like what is happening from a productivity standpoint, like how automated is my factory.
+
+67
+00:08:38,672 --> 00:08:42,672
+You're going to want a view of what's the cycle time.
+
+68
+00:08:42,752 --> 00:08:44,452
+So like a dorametric view.
+
+69
+00:08:44,814 --> 00:08:46,752
+You're going to want a view of spending.
+
+70
+00:08:46,912 --> 00:08:48,324
+This might take a second to load.
+
+71
+00:08:49,312 --> 00:08:51,588
+But basically, you want all this data tracked.
+
+72
+00:08:52,352 --> 00:09:02,116
+And the way that you get these views is by having a system where everything that your team is doing.
+
+73
+00:09:02,830 --> 00:09:18,532
+I don't know if you all can see this, but everything that's happening on our team, and this is Warp's internal software development that I'm leaking here, but it's like I can see what I can see what every engineer on our team is doing, and I can see what all the automations that we're running are doing.
+
+74
+00:09:18,992 --> 00:09:25,092
+And not just can I see them, like I can see all the artifacts that they're creating, but all of this is getting stored.
+
+75
+00:09:25,486 --> 00:09:31,552
+And so all of these agent traces, you know, I could actually go in, I could see what this one is doing.
+
+76
+00:09:31,712 --> 00:09:35,072
+I could go in and like see the actual conversation that someone is doing.
+
+77
+00:09:35,502 --> 00:09:44,912
+But the important thing here is that all this data is getting stored, and what your coding agents are doing is the raw material for improving that.
+
+78
+00:09:45,166 --> 00:09:50,032
+And so you might be wondering, well, how do engineers actually do this work?
+
+79
+00:09:50,126 --> 00:09:51,556
+Like, how are they putting stuff in?
+
+80
+00:09:52,272 --> 00:09:57,152
+and the answer on this is that they put it in through the tools that they're already using.
+
+81
+00:09:57,312 --> 00:10:01,380
+So on our team, they're using Slack to do a lot of the work.
+
+82
+00:10:01,952 --> 00:10:07,232
+they put in agentic work through our task tracker, which we use linear, but it could be Jira.
+
+83
+00:10:07,758 --> 00:10:12,676
+They have the same context whether they're responding to a GitHub PR comment.
+
+84
+00:10:12,912 --> 00:10:24,100
+And so the idea here is like the product engineers are using the tools that they're already using, but all the work goes into this centralized location where you get a centralized view, and all of this stuff gets recorded over time.
+
+85
+00:10:24,942 --> 00:10:30,052
+By recording everything, just to go back to this dashboard for a second.
+
+86
+00:10:31,598 --> 00:10:33,392
+actually, let me not do that for one second.
+
+87
+00:10:33,472 --> 00:10:40,676
+The other thing that's important here that I talked about earlier is like the factory workflow itself, defining it as code.
+
+88
+00:10:41,102 --> 00:10:57,952
+And so this is our kind of like default factory workflow, where think of it as like workflows in, we have this orchestrator agent that will figure out okay, should this next go to a triage step, should it go to a spec step, an implementation step, code review?
+
+89
+00:10:58,254 --> 00:11:01,552
+The actual details of this need to be very, very flexible.
+
+90
+00:11:02,112 --> 00:11:15,396
+if you click into one of these, you can see like essentially you are providing an agent definition, which is like what are all the secrets, the MCPs, the agent prompt, the model, all this stuff.
+
+91
+00:11:16,590 --> 00:11:36,004
+the cool thing though that I would emphasize that however you're approaching this, you probably want to do is that there's an actual code repo that sits behind this, where if you go and look in that repo, you can see, like I said earlier, a definition of the entire factory at any given point in time.
+
+92
+00:11:36,366 --> 00:11:42,532
+And so that definition includes think of it as like everything that goes into the process of automating development.
+
+93
+00:11:43,790 --> 00:11:51,364
+it's your agent definitions, it's your automations, your benchmarks, it's where these agents run, the skills, the webhooks, everything.
+
+94
+00:11:51,472 --> 00:11:55,876
+So everything gets stored in in a repo that it allows for automation.
+
+95
+00:11:56,512 --> 00:12:00,740
+Um I'll show a little more why that matters in a second.
+
+96
+00:12:01,358 --> 00:12:16,644
+The other thing, just to return to this view for a second, because I think it's interesting, you get these metrics around productivity and spend, but you also want to set up something where there are like, we call them scores, you could think of it as like online evals.
+
+97
+00:12:17,230 --> 00:12:26,852
+And what you're looking at here is basically we have a set of agents that are looking at all of these runs that are going through our system.
+
+98
+00:12:27,342 --> 00:12:30,756
+So remember, I go back here, it's like you can see everything that everyone's doing on our team.
+
+99
+00:12:31,342 --> 00:12:45,232
+You then have a scoring mechanism that goes and looks at those runs and sort of figures out by using LLM as a judge whether or not those runs are good or not.
+
+100
+00:12:45,518 --> 00:12:54,180
+And so, for instance, we have a Score here that is looking for agents that are writing redundant tests, which is a common failure mode with these coding agents.
+
+101
+00:12:54,638 --> 00:12:57,860
+And so for the most part, our agents seem to be doing pretty well here.
+
+102
+00:12:58,190 --> 00:13:05,860
+But if you look back in time, you'll see there's some set of them where an agent is deciding, okay, this was this thing wrote tests that didn't need to be written.
+
+103
+00:13:06,606 --> 00:13:12,932
+And so every one of these failures is an opportunity for improving how your system works.
+
+104
+00:13:13,454 --> 00:13:21,284
+And so as you gather this information, and you know, you you could go look at this as a person and grade it, but it's much more efficient to have agents do it.
+
+105
+00:13:21,728 --> 00:13:28,100
+As you gather this information, you can then use it to feed what we call a self-improvement loop.
+
+106
+00:13:28,462 --> 00:13:35,108
+And so, the idea behind a self-improvement loop is that agents will go and they'll look at all these failure modes.
+
+107
+00:13:35,648 --> 00:13:45,476
+they'll aggregate them, they will look for patterns, and then they will come up with ideas for how do you improve the underlying factory definition?
+
+108
+00:13:45,870 --> 00:13:48,768
+so that going forward, you don't have this same failure.
+
+109
+00:13:48,768 --> 00:13:49,168
+mode.
+
+110
+00:13:49,422 --> 00:13:54,788
+And so, you know, for instance, um, I don't know, I'm gonna pick a random one here.
+
+111
+00:13:55,328 --> 00:14:01,156
+Um this is like read match and repository skills before implementing.
+
+112
+00:14:01,614 --> 00:14:20,688
+The key thing here is like it's saying I saw this fail 37 times, and then it's saying, okay, we can actually um we can actually fix this with a PR to the factory definition.
+
+113
+00:14:21,614 --> 00:14:29,924
+So this is like closing the loop where the agent has identified a problem, then it's suggesting a change to actually drive a better result in the factory.
+
+114
+00:14:30,222 --> 00:14:36,128
+So this is like a core concept, I think, as you think of like how do you really improve development?
+
+115
+00:14:36,208 --> 00:14:41,092
+It's about creating these loops where agents can identify problems and then fix them.
+
+116
+00:14:42,030 --> 00:14:45,860
+There's one more thing that I want to show, and then maybe I'll take a couple questions.
+
+117
+00:14:48,014 --> 00:14:58,692
+I mentioned early on like you can't really trust the public benchmarks as like a way of understanding how good a certain model or harness is going to be on your own workflows.
+
+118
+00:14:59,214 --> 00:15:05,956
+And so what you want to get to a point where you can do is basically take any past run.
+
+119
+00:15:06,606 --> 00:15:16,100
+So we can do this like with any anything that we've done in our system, I could go into it here, and I have the sorry, I picked a bad example.
+
+120
+00:15:20,928 --> 00:15:22,288
+maybe I'm picking a bad example.
+
+121
+00:15:22,608 --> 00:15:25,568
+the idea here is like you can basically take past runs.
+
+122
+00:15:25,710 --> 00:15:32,356
+I don't know why I can't do this here, and say, okay, I want to add this to a benchmark suite.
+
+123
+00:15:33,006 --> 00:15:42,692
+And what this is doing is okay, this is like a representative thing that I did in my factory that could be useful to measure by testing it with different model configurations.
+
+124
+00:15:43,086 --> 00:15:46,276
+And so think of like building up a suite of like front-end tasks.
+
+125
+00:15:46,766 --> 00:15:51,808
+And the question that you're trying to answer is like, what's the best model for me to use for front-end tasks?
+
+126
+00:15:51,888 --> 00:15:56,608
+And like you might look on Twitter, but you might also just be like, let me actually test.
+
+127
+00:15:57,422 --> 00:16:02,368
+And so, what you can do, or to try to set up for your own system, —and.
+
+128
+00:16:02,368 --> 00:16:03,888
+this is built into Warp Factories.
+
+129
+00:16:03,968 --> 00:16:04,932
+so I'll show it here.
+
+130
+00:16:05,262 --> 00:16:08,324
+—is, basically curate one of these benchmarks.
+
+131
+00:16:09,248 --> 00:16:23,268
+and what it does is it will replay your real past coding agent tasks and then generate for you what looks like basically a cost versus quality trade-off graph.
+
+132
+00:16:23,822 --> 00:16:29,700
+And so this is something you'll see when the public benchmarks come out, but this is on your own data.
+
+133
+00:16:30,094 --> 00:16:46,212
+And so in this case, for example, like we could see GLM 5.3 Flash was 93% correct on these tasks at a cost of $2, GPT 5.6 SOL was like 95% correct, but it costs three times as much.
+
+134
+00:16:46,542 --> 00:17:00,964
+And so you can take this information and then build a model routing strategy that you have real confidence is not just a generic one, but for your actual code, your stack is actually providing value.
+
+135
+00:17:01,248 --> 00:17:07,460
+And so this is like I think a good example of like closing the loop.
+
+136
+00:17:07,568 --> 00:17:11,396
+And then just to go back, I'm gonna finish up here in a second.
+
+137
+00:17:12,688 --> 00:17:21,284
+The The sort of like way that we think about this is like at the bottom of your stack, it's defined in code.
+
+138
+00:17:22,126 --> 00:17:24,740
+Let's think of a data layer, what's the data going in and out?
+
+139
+00:17:25,294 --> 00:17:26,448
+Where do these agents run?
+
+140
+00:17:26,608 --> 00:17:31,076
+You really want a sandbox that you want inference that's flexible.
+
+141
+00:17:31,918 --> 00:17:36,324
+You want a self-improvement layer that gives you something like benchmark scoring.
+
+142
+00:17:36,782 --> 00:17:41,764
+You want orchestration so you can have multi-step workflows, and then you want access from all these existing tools.
+
+143
+00:17:42,350 --> 00:17:51,300
+And so that's like the infrastructure that I think is gonna look it's gonna look something like this, no matter how you approach this problem.
+
+144
+00:17:51,728 --> 00:17:55,568
+if you're interested in our approach, obviously we would love to talk to you.
+
+145
+00:17:56,110 --> 00:17:57,648
+But let me pause there.
+
+146
+00:17:58,126 --> 00:18:02,276
+Hopefully, this was interesting to folks, and I might have time for one question.
+
+147
+00:18:02,368 --> 00:18:03,844
+I don't know, or I might have to go.
+
+148
+00:18:06,030 --> 00:18:06,308
+Yes?
+
+149
+00:18:12,848 --> 00:18:13,648
+Awesome question.
+
+150
+00:18:13,808 --> 00:18:19,968
+So the you know, one thing that could happen if you do this approach is you get like a pile up of PRs, right?
+
+151
+00:18:20,048 --> 00:18:22,308
+And so you want some way of like getting them through.
+
+152
+00:18:22,670 --> 00:18:31,364
+The big things that I advise are spec-driven development, so you can actually test, make sure that the changes are adherent to a spec.
+
+153
+00:18:31,790 --> 00:18:35,108
+And the other thing is computer use verification, which I didn't show.
+
+154
+00:18:35,438 --> 00:18:46,692
+But actually, you know, if you can have agents that verify or produce evidence from the user standpoint that the thing works, that can go a long way in terms of like lessening the code review burden.
+
+155
+00:18:46,848 --> 00:18:49,092
+So those are the those are the two things that I recommend.
+
+156
+00:18:50,400 --> 00:18:50,804
+Yes?
+
+157
+00:18:50,894 --> 00:18:55,300
+So, how do you plan the budgets when we are starting a project?
+
+158
+00:18:56,046 --> 00:18:59,008
+How do you plan these verification costs?
+
+159
+00:18:59,534 --> 00:19:11,328
+Yeah, so the the way that we do this is like we give people the tools to measure like what's your cost per PR, and then what percent of the cost is going towards like scoring or benchmarking or stuff like that.
+
+160
+00:19:11,808 --> 00:19:17,568
+and then you can kind of extrapolate out, like, are you willing to spend X amount on a project or whatever?
+
+161
+00:19:18,158 --> 00:19:26,212
+But the the key the key thing um like that I want people to leave if there's one idea, is like really set up something that you can measure and improve.
+
+162
+00:19:26,574 --> 00:19:33,412
+And once you can truly measure in a closed loop system, you can you can do all of these things in a way that's just never been possible before.
+
+163
+00:19:36,686 --> 00:19:37,328
+Any other questions?
+
+164
+00:19:38,940 --> 00:19:39,020
+Yep.
+
+165
+00:19:49,008 --> 00:19:53,008
+Yeah, so the question was around how do we do cost per PR.
+
+166
+00:19:53,088 --> 00:19:56,848
+So this is the data curation.
+
+167
+00:19:59,022 --> 00:20:00,688
+So I just want to make sure we're talking about the same thing.
+
+168
+00:20:00,814 --> 00:20:06,340
+So you're talking about like when I for the the benchmarking or for like our general
+
+169
+00:20:10,288 --> 00:20:10,688
+okay, yeah.
+
+170
+00:20:10,768 --> 00:20:17,168
+So the way that we we do this is like you can either build up a benchmark set by hand, which a lot of people will do.
+
+171
+00:20:17,328 --> 00:20:19,716
+They'll, you know, and that's kind of what we recommend to start.
+
+172
+00:20:20,528 --> 00:20:28,388
+we will pick like for ours, we pick like a set of sort of small, medium, hard tasks, whatever you want to be representative.
+
+173
+00:20:29,008 --> 00:20:36,868
+Or you can actually ask the factory to do it, because the factory is aware of all the past sessions, and so and everything is stored in code.
+
+174
+00:20:37,262 --> 00:20:45,488
+So it's possible to have the factory itself look at prior sessions and identify interesting ones for a benchmark set, which is pretty cool.
+
+175
+00:20:47,662 --> 00:20:50,128
+How is correctness evaluated on this chart?
+
+176
+00:20:50,606 --> 00:20:59,488
+Yeah, so everything in this chart is driven by LLM as a judge, which we may I think another way of doing it is human grading, which makes total sense.
+
+177
+00:20:59,648 --> 00:21:02,288
+We just haven't added that yet, so I would suggest that as well.
+
+178
+00:21:02,542 --> 00:21:14,916
+But basically, anything that is defined in the system as a scorer, so you define these scores, which basically grade how well something is doing, can be used as a benchmark evaluation criteria.
+
+179
+00:21:23,888 --> 00:21:26,884
+So it is not open source.
+
+180
+00:21:27,118 --> 00:21:33,540
+It's very flexible, and like the idea is to make it open so you can bring any existing tools into it.
+
+181
+00:21:33,902 --> 00:21:35,556
+It's not only for enterprise.
+
+182
+00:21:36,048 --> 00:21:39,428
+this is for small teams, and you can try it out on your personal project.
+
+183
+00:21:39,918 --> 00:21:46,528
+It is best for teams though, I will say, because like if you're um if you're an in it's just overkill for an individual.
+
+184
+00:21:46,702 --> 00:21:49,488
+Like you're probably gonna want to use like your cloud code sub or something.
+
+185
+00:21:49,678 --> 00:21:54,084
+But once you have a team of like maybe 10 or more engineers, having a system like this is very valuable.
+

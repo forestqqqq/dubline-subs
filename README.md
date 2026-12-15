@@ -8,6 +8,7 @@
 | [ICRA 2026 Keynote 6 - Human-Robot Interaction](medias/TDWZT/) | IEEE Robotics and Automation Society | 2026-12-15 |
 | [Introduction - Ali Sheikholeslami, Eugenio Cantatore, John Long \| Circuit Insights - ISSCC 2023 (1)](medias/SZ0ND/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-15 |
 | [Gemini 4 Argon: What’s new and what’s next](medias/S31HK/) | Google for Developers | 2026-12-15 |
+| [How to Build a Software Factory That Improves Itself - Zach Lloyd, Warp](medias/MQ8X3/) | AI Engineer | 2026-12-15 |
 | [Where Gemini 4 Argon Fits](medias/MC4Z4/) | The AI Daily Brief: Artificial Intelligence News | 2026-12-14 |
 | [2024 Oct ACM SIGGRAPH Digital Arts SPARKS: Expanded Animation](medias/M54Z3/) | ACMSIGGRAPH | 2026-12-14 |
 | [Robots et IA : ce qu'ils savent vraiment faire, vu du fond des mers](medias/K1CZX/) | Renaud Varoqueaux | 2026-12-14 |
