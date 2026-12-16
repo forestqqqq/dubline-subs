@@ -12,6 +12,7 @@
 | [Introduction - Ali Sheikholeslami, Eugenio Cantatore, John Long \| Circuit Insights - ISSCC 2023 (1)](medias/SZ0ND/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-15 |
 | [Gemini 4 Argon: What’s new and what’s next](medias/S31HK/) | Google for Developers | 2026-12-15 |
 | [How to Build a Software Factory That Improves Itself - Zach Lloyd, Warp](medias/MQ8X3/) | AI Engineer | 2026-12-15 |
+| [RAG Explained: From BM25 to Agentic RAG \| Stanford CS329Z Lecture 3 with Diyi Yang](medias/3XX5D/) | Stanford Online | 2026-12-15 |
 | [Google Antigravity Explained for Normal People (Full Tutorial)](medias/1TADX/) | Paul J Lipsky | 2026-12-15 |
 | [RF Mixer Design Fundamentals - Mark Oude Alink \| Circuit Insights - ESSERC 2026 (6)](medias/1A236/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-15 |
 | [AI Memory, RAG & Prompt Injection Explained \| Stanford CS193T Lecture 3 with Cynthia Bailey](medias/0W65D/) | Stanford Online | 2026-12-15 |
