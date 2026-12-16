@@ -1,0 +1,1280 @@
+1
+00:00:00,270 --> 00:00:06,320
+每当你向 AI 模型发送长提示词时，某些东西就在后台疯狂爆炸。
+Every time you send a long prompt to an AI model, something quietly explodes.
+
+2
+00:00:06,640 --> 00:00:12,320
+如果你把文本长度翻倍，模型内部的工作量并不会翻倍。
+Double the length of your text and the work inside the model doesn't double.
+
+3
+00:00:13,390 --> 00:00:14,180
+而是翻了四倍。
+It quadruples.
+
+4
+00:00:16,142 --> 00:00:18,720
+这一事实塑造了现代 AI。
+That single fact shapes modern AI.
+
+5
+00:00:19,200 --> 00:00:27,588
+它影响了每个答案的成本、模型一次能读取多少内容，以及你等待第一个字产生的时间。
+The price of every answer, how much a model can read at once, and how long you wait for the first word.
+
+6
+00:00:28,800 --> 00:00:41,284
+上海人工智能实验室和七所大学发布的一篇名为《Speed Always Wins》的新综述论文，
+整理了 449 篇旨在解决这一问题的论文。
+A new survey from Shanghai AI Laboratory and seven universities called
+Speed Always Wins organizes 449 papers that attack this problem.
+
+7
+00:00:43,118 --> 00:00:46,820
+在今天的视频中，我们将好好梳理整张路线图。
+In this video, we'll go through the whole map properly.
+
+8
+00:00:47,440 --> 00:01:00,560
+包括线性注意力和状态空间模型、稀疏注意力、
+FlashAttention、混合专家模型、混合模型以及扩散语言模型。
+Linear attention and state space models, sparse attention, flash attention,
+mixture of experts, hybrid models, and diffusion language models.
+
+9
+00:01:01,678 --> 00:01:09,120
+到最后，你将理解当今最快的 LLM 究竟是如何构建的，以及为什么。
+By the end, you'll understand how the fastest LLMs of today are actually built and why.
+
+10
+00:01:12,080 --> 00:01:14,640
+让我们先从注意力机制的工作原理开始。
+Let's start with how attention works.
+
+11
+00:01:15,150 --> 00:01:19,588
+每个 token 都会产生三个向量：查询（query）、键（key）和值（value）。
+Each token produces three vectors: a query, a key, and a value.
+
+12
+00:01:20,240 --> 00:01:23,280
+查询在问：我在找什么？
+The query asks, What am I looking for?
+
+13
+00:01:23,630 --> 00:01:26,720
+每个键在回答：这是我包含的内容。
+Each key answers, here's what I contain.
+
+14
+00:01:27,040 --> 00:01:39,520
+模型计算一个查询与每个键的点积，通过 softmax 将这些分数转化为权重，
+然后用这些权重对值进行加权平均。
+The model takes the dot product of one query with every key, turns those
+scores into weights with a softmax, and averages the values with those weights.
+
+15
+00:01:40,320 --> 00:01:45,188
+如果有 n 个 token，每个 token 都会与所有其他 token 进行比较。
+With n tokens, every token compares itself with every other token.
+
+16
+00:01:45,840 --> 00:01:48,160
+这就是 n 乘以 n 次比较。
+That's n times n comparisons.
+
+17
+00:01:48,590 --> 00:01:55,920
+如果存储完整的得分表，时间复杂度是 n 的平方，内存复杂度也是 n 的平方。
+Order n squared in time and order n squared in memory if you store the full score table.
+
+18
+00:01:56,960 --> 00:01:59,280
+生成过程又增加了一项成本。
+Generation adds a second cost.
+
+19
+00:02:00,206 --> 00:02:07,844
+为了避免重复计算过去的内容，模型会将生成的每一个键和值存储在 KV cache 中。
+So that it doesn't recompute the past, the model stores every key and value it has produced in the KV cache.
+
+20
+00:02:08,479 --> 00:02:17,600
+这个缓存随着每个 token 的增加而增长，在长文本情况下，
+仅仅是从内存中读取它就会占据大部分的每 token 处理时间。
+That cache grows with every token, and at long lengths, simply reading it from memory dominates the time per token.
+
+21
+00:02:18,862 --> 00:02:23,120
+而且我们的提示词正从四个不同的维度变得越来越长。
+And our prompts are getting longer in four distinct ways.
+
+22
+00:02:23,566 --> 00:02:28,720
+检索增强生成（RAG）会将长文档塞进提示词中。
+Retrieval augmented generation stuffs long documents into the prompt.
+
+23
+00:02:28,960 --> 00:02:34,000
+智能体（Agents）会交替处理用户对话、工具调用和输出，持续数小时。
+Agents interleave user turns, tool calls, and outputs for hours.
+
+24
+00:02:34,510 --> 00:02:40,000
+推理模型会交替进行思考和生成，处理数千个 token。
+Reasoning models alternate thinking and generating for thousands of tokens.
+
+25
+00:02:40,320 --> 00:02:45,760
+多模态模型将文本、图像、视频和音频混合在同一个序列中。
+And multimodal models mix text images, video and audio in one sequence.
+
+26
+00:02:46,960 --> 00:02:50,276
+因此，这篇综述对每种方法提出了一个问题。
+So the survey asks one question of every method.
+
+27
+00:02:51,040 --> 00:02:54,960
+它降低了 Transformer 的哪一部分成本？
+Which part of the transformer does it make cheaper?
+
+28
+00:02:55,566 --> 00:02:58,000
+它又牺牲了什么作为回报？
+And what does it give up in return?
+
+29
+00:03:00,640 --> 00:03:02,820
+这就是综述绘制的路线图。
+Here's the map the survey draws.
+
+30
+00:03:04,622 --> 00:03:10,980
+大部分内容是关于注意力部分和序列建模的，它有三条主要路线。
+Most of it is about the attention part, sequence modeling, and it has three main roads.
+
+31
+00:03:12,078 --> 00:03:17,200
+线性序列建模用固定大小的内存取代注意力机制。
+Linear sequence modeling replaces attention with a fixed size memory.
+
+32
+00:03:17,680 --> 00:03:22,880
+稀疏序列建模保留注意力，但跳过大部分 token 对。
+Sparse sequence modeling keeps attention but skips most token pairs.
+
+33
+00:03:23,310 --> 00:03:30,720
+高效全注意力保留精确注意力，但在硬件上运行得更聪明。
+And efficient full attention keeps exact attention but runs it much more cleverly on the hardware.
+
+34
+00:03:31,520 --> 00:03:40,960
+在下方，稀疏混合专家模型通过每个 token 只激活少数专家，降低前馈层的成本。
+Below that, sparse mixture of experts makes the feed forward part cheaper by activating only a few experts per token.
+
+35
+00:03:42,222 --> 00:03:56,676
+侧边是混合架构，结合了这些思想；还有扩散语言模型，它不
+再逐个生成 token；以及在视觉、音频和多模态模型中的应用。
+To the side are hybrid architectures, which combine these ideas, diffusion LL aims, which stop generating one token at a time,
+and applications to vision, audio, and multimodal models.
+
+36
+00:03:58,414 --> 00:04:01,252
+在整个视频中，请记住一个权衡。
+Keep one trade-off in mind for the whole video.
+
+37
+00:04:01,920 --> 00:04:08,560
+精确注意力记得所有内容，但其成本随长度的平方增长。
+Exact attention remembers everything, but its cost grows with the square of the length.
+
+38
+00:04:08,910 --> 00:04:14,000
+压缩内存速度快且大小固定，但它必须遗忘。
+A compressed memory is fast and fixed in size, but it has to forget.
+
+39
+00:04:14,382 --> 00:04:18,880
+这里的每种方法都是在这两者之间不同的折中。
+Every method here is a different bargain between those two.
+
+40
+00:04:21,519 --> 00:04:23,920
+路线 1：线性注意力。
+Road 1 linear attention.
+
+41
+00:04:24,782 --> 00:04:33,840
+Softmax 是迫使我们构建整个 n 乘 n 表的原因，因为它对每个 key 进行行归一化。
+The softmax is what forces us to build the whole n by n table because it normalizes each row across every key.
+
+42
+00:04:34,080 --> 00:04:36,560
+所以线性注意力取代了它。
+So linear attention replaces it.
+
+43
+00:04:36,800 --> 00:04:43,460
+它将 query 和 key 之间的相似度写成两个特征图的普通点积。
+It writes the similarity between a query and a key as a plain dot product of two feature maps.
+
+44
+00:04:44,494 --> 00:04:47,504
+query 的 phi 和 key 的 phi。
+phi of the query and phi of the key.
+
+45
+00:04:48,590 --> 00:04:50,224
+现在看看形状。
+Now look at the shapes.
+
+46
+00:04:50,544 --> 00:04:52,224
+Queries 是 n 乘 d。
+Queries are n by d.
+
+47
+00:04:52,544 --> 00:04:54,468
+转置后的 Keys 是 d 乘 n。
+Keys transposed are d by n.
+
+48
+00:04:55,024 --> 00:04:56,452
+Values 是 m 乘 d。
+Values are m by d.
+
+49
+00:04:57,240 --> 00:05:03,428
+Softmax 注意力先将 queries 与 keys 相乘，从而创建 m 乘 n 的表。
+Softmax attention multiplies queries by keys first, which creates the m by n table.
+
+50
+00:05:03,918 --> 00:05:08,384
+但如果没有 softmax，矩阵乘法就是结合律的。
+But without the softmax matrix multiplication is associative.
+
+51
+00:05:08,784 --> 00:05:11,620
+所以我们可以先将 keys 与 values 相乘。
+So we can multiply keys by values first.
+
+52
+00:05:12,302 --> 00:05:29,508
+无论序列多长，那个乘积都只是 d 乘 d。成本从 n 平方乘以 d 降到 n 乘以 d 平方。
+还有一个额外的好处：按因果关系读，它是一个递归。
+That product is only d by d however long the sequence is the cost falls from order n squared times d to order n times e squared and
+there's a second gift read causally it's a recurrence.
+
+53
+00:05:30,224 --> 00:05:38,544
+为每个新 token 保留一个运行内存矩阵 S，加上其 key 和 value 的外积。
+Keep a running memory matrix S for each new token add the outer product of its key and its value.
+
+54
+00:05:38,864 --> 00:05:52,384
+为了产生输出，将 query 与内存相乘。这是 RNN，内存恒
+定，每个 token 的工作量恒定，且没有增长的 KV cache。
+To produce an output multiply the query by the memory that's an RNN constant memory constant work per token and no growing KV cache.
+
+55
+00:05:53,664 --> 00:06:02,468
+质量取决于特征图。早期工作使用 ELU 加 1 或随机特征来近似 softmax。
+The quality depends on the feature map early work used ELU plus one or random features that approximate softmax.
+
+56
+00:06:03,470 --> 00:06:21,264
+后来的工作，如 Hedgehog 和 rebased，学习了特征图，以恢复 softmax 擅长的尖锐、
+聚焦的注意力，但那种内存有一个问题：纯线性注意力只会不断增加内容。
+Later work like Hedgehog and rebased learned feature maps that recover the sharp,
+focused attention softmax is good at but that memory has a problem plain linear attention only ever adds to it.
+
+57
+00:06:21,614 --> 00:06:23,268
+没有任何内容被移除。
+Nothing is ever removed.
+
+58
+00:06:24,078 --> 00:06:29,904
+因此，随着序列变旧，旧的关联会堆积并干扰新的关联。
+So as the sequence grows old associations pile up and interfere with new ones.
+
+59
+00:06:30,224 --> 00:06:33,424
+研究人员称之为内存冲突。
+Researchers call this memory conflict.
+
+60
+00:06:34,478 --> 00:06:42,464
+第一个修复是在每次写入前进行门控：将内存乘以一个衰减因子，这样旧内容就会淡出。
+The first fix is gating before each write multiply the memory by a decay factor so old content fades.
+
+61
+00:06:42,784 --> 00:06:46,864
+RetNet 和 lightning attention 使用固定的衰减。
+RetNet and lightning attention use a fixed decay.
+
+62
+00:06:47,184 --> 00:07:00,784
+门控线性注意力让衰减取决于输入，模型可以逐个 token 决定遗忘多少，第二个修复方案更优雅。
+Gated linear attention makes the decay depend on the input so the model
+decides token by token how much to forget the second fix is more elegant.
+
+63
+00:07:01,024 --> 00:07:03,344
+它被称为 delta 规则。
+It's called the delta rule.
+
+64
+00:07:03,598 --> 00:07:11,904
+在写入新的键和值之前，模型会问：我的记忆目前对这个键返回什么？
+Before writing a new key and value the model asks What does my memory currently return for this key?
+
+65
+00:07:12,334 --> 00:07:22,052
+它计算该预测值与真实值之间的误差，并仅写入按学习率 beta 缩放后的修正值。
+It computes the error between that prediction and the true value and writes only the correction scaled by a learning rate beta.
+
+66
+00:07:23,662 --> 00:07:24,548
+这就是 delta net。
+That's delta net.
+
+67
+00:07:25,518 --> 00:07:39,184
+在上面再加上门控，就得到了门控 delta net。差异变得重要了：普通的线性注意力一直在累加，
+而 delta 规则则是替换掉它为该键存储的内容。
+Add gating on top and you get gated delta net the difference matters plain linear
+attention keeps adding while the delta rule replaces what it stored for that key.
+
+68
+00:07:39,694 --> 00:07:48,944
+这让关联召回变得精确得多，甚至在固定记忆和增长记忆之间还有一个折中方案。
+That makes associative recall far more precise there's even a middle ground between fixed and growing memory.
+
+69
+00:07:49,344 --> 00:07:56,144
+对数线性注意力保留一组记忆，其增长仅随长度呈对数级增长。
+Log linear attention keeps a set of memories that grows only logarithmically with length.
+
+70
+00:07:58,958 --> 00:08:03,584
+同样的终点是从一个完全不同的方向到达的。
+The same destination was reached from a completely different direction.
+
+71
+00:08:03,824 --> 00:08:14,884
+循环网络，经典的 RNN 意味着在每一步应用非线性，所以步骤 2 必须等到步骤 1 完成才能开始。
+Recurrent networks, classic R8 means apply a nonlinearity at every step, so step 2 can't start until step one is finished.
+
+72
+00:08:15,534 --> 00:08:19,744
+这使得在 GPU 上进行训练变得极其缓慢且具有顺序性。
+That makes training on GP use painfully sequential.
+
+73
+00:08:20,064 --> 00:08:28,464
+去掉非线性，循环就变成了线性，这意味着它可以并行计算。
+Remove the non-linearity, and the recurrence becomes linear, which means it can be computed in parallel.
+
+74
+00:08:29,614 --> 00:08:47,024
+像 HgrN 和 RWKV 这样的模型使用门控来决定保留什么以及覆盖什么，
+它们的新版本将隐藏状态从向量扩展到完整的矩阵，这与线性注意力中的记忆完全一致。
+Models like HgrN and RWKV use gates to decide what to keep and what to overwrite,
+and their newer versions expand the hidden state from a vector into a full matrix, exactly like the memory in linear attention.
+
+75
+00:08:47,984 --> 00:08:52,388
+第三个家族来自控制理论：状态空间模型。
+The third family comes from control theory state space models.
+
+76
+00:08:53,184 --> 00:09:04,132
+一个连续系统接收输入 U，通过矩阵 A 和 B 更新隐藏状态 X，并通过矩阵 C 读取输出 Y。
+A continuous system takes an input U, updates a hidden state X through matrices A and B, and reads out an output Y through matrix C.
+
+77
+00:09:04,814 --> 00:09:09,156
+为了在 token 上使用它，我们用步长 delta 对其进行离散化。
+To use it on tokens, we discretize it with a step size delta.
+
+78
+00:09:10,624 --> 00:09:18,500
+S4 利用来自 HiPPO 记忆理论的巧妙 A 结构，使其能在极长序列上运行。
+S4 made this work on very long sequences using a clever structure for A from the hippo theory of memory.
+
+79
+00:09:19,184 --> 00:09:26,624
+因为系统是线性且时不变的，它甚至可以作为一个长卷积来计算。
+Because the system is linear and time invariant, it can even be computed as one long convolution.
+
+80
+00:09:27,790 --> 00:09:29,024
+接着 Mamba 出现了。
+Then came Mamba.
+
+81
+00:09:29,486 --> 00:09:33,664
+Mamba 让 delta、B 和 C 取决于当前的输入。
+Mamba makes delta, B and C depend on the current input.
+
+82
+00:09:34,030 --> 00:09:35,984
+这被称为选择性。
+That's called selectivity.
+
+83
+00:09:36,462 --> 00:09:41,984
+模型可以为重要的 token 打开记忆，为噪声关闭记忆。
+The model can open its memory for important tokens and close it for noise.
+
+84
+00:09:42,350 --> 00:09:52,864
+Mamba 2 将状态转移简化为每步一个数字，这让整个计算能像快速矩阵乘法一样运行。
+Mamba 2 simplified the state transition to a single number per step,
+which let the whole computation run as fast matrix multiplications.
+
+85
+00:09:55,744 --> 00:10:00,004
+最新的家族将 delta 规则推向了逻辑终点。
+The newest family takes the delta rule to its logical end.
+
+86
+00:10:00,944 --> 00:10:14,064
+如果写入记忆意味着修正误差，那为什么不把记忆视为一个小型的神经网络，
+并在模型读取时用梯度下降来训练它呢？
+If writing to memory means correcting an error, why not treat the memory as a
+small neural network and train it with gradient descent while the model is reading?
+
+87
+00:10:14,944 --> 00:10:17,412
+这就是测试时训练 RNN。
+That's a test time training RNN.
+
+88
+00:10:18,224 --> 00:10:26,784
+对于每个 token，它计算当前键和值的损失，并对记忆进行一次梯度更新。
+For every token, it computes a loss on the current key and value and takes one gradient step on the memory.
+
+89
+00:10:27,104 --> 00:10:30,864
+TTT 使用一个两层的 MLP 作为它的记忆。
+TTT uses a two-layer MLP as its memory.
+
+90
+00:10:31,278 --> 00:10:37,744
+Titans 加入了动量，因此一个令人惊讶的 token 会在接下来的几个步骤中持续影响记忆。
+Titans adds momentum, so a surprising token keeps influencing memory for several steps.
+
+91
+00:10:38,190 --> 00:10:51,664
+Atlas 和镜像将设计简化为四个选择：内存是什么、它被训
+练去预测什么、它如何遗忘，以及用哪个优化器来更新它。
+And Atlas and mirrors turn the design into four choices: what the memory is,
+what it is trained to predict, how it forgets, and which optimizer updates it.
+
+92
+00:10:52,464 --> 00:10:55,524
+现在来看这篇综述中最精妙的见解。
+Now the survey's most beautiful insight.
+
+93
+00:10:56,334 --> 00:11:05,124
+线性注意力、线性 RNN、状态空间模型和测试时训练，全都收敛到了同一个图景上。
+Linear attention, linear RNNs, state space models, and test time training have all converged to the same picture.
+
+94
+00:11:05,742 --> 00:11:13,664
+一个内存 S，一个由键和值驱动的写入步骤，以及一个由查询驱动的读取步骤。
+A memory S, a write step driven by a key and a value, and a read step driven by a query.
+
+95
+00:11:14,704 --> 00:11:19,344
+如果从优化的角度来看，它们唯一的区别就在于目标函数。
+Seen as optimization, they differ only in their objective.
+
+96
+00:11:19,664 --> 00:11:23,424
+普通的线性注意力采取的是无界的步骤。
+Plain linear attention takes an unbounded step.
+
+97
+00:11:23,664 --> 00:11:26,916
+Delta 规则最小化局部平方误差。
+The Delta rule minimizes a local squared error.
+
+98
+00:11:27,694 --> 00:11:31,664
+Delta 乘积每个 token 需要进行多次修正步骤。
+Delta product takes several correction steps per token.
+
+99
+00:11:31,904 --> 00:11:36,740
+而 Mesonet 用闭式解解决了整个最小二乘问题。
+And Mesonet solves the whole least squares problem in closed form.
+
+100
+00:11:38,384 --> 00:11:41,504
+甚至 Softmax 注意力也加入了这个图景。
+Even softmax attention joins the picture.
+
+101
+00:11:41,966 --> 00:11:46,384
+通过线性化，它可以被转换成同样的形式。
+With linearization, it can be converted into the same form.
+
+102
+00:11:48,878 --> 00:11:52,836
+从零开始训练一个新的架构成本极高。
+Training a new architecture from scratch costs millions.
+
+103
+00:11:53,998 --> 00:11:57,188
+那么我们能不能把现有的 Transformer 转换过来呢？
+So can we convert a transformer we already have?
+
+104
+00:11:58,222 --> 00:12:01,504
+这就是线性化，它有两种方案。
+That's linearization, and there are two recipes.
+
+105
+00:12:02,544 --> 00:12:16,816
+在基于微调的线性化中，你把每个 Softmax 注意力替换成线性内存块，保留其他权重，
+并继续用普通的下一个 token 预测进行训练。
+In fine tuning based linearization, You swap each softmax attention for a linear memory block,
+keep the other weights and continue training with ordinary next token prediction.
+
+106
+00:12:17,056 --> 00:12:22,336
+既然猫喜欢吃东西，模型就会重新学会预测鱼。
+Given the cats like to eat, the model learns to predict fish again.
+
+107
+00:12:23,758 --> 00:12:29,696
+在基于蒸馏的线性化中，原始的 Softmax 模型变成了教师模型。
+In distillation-based linearization, the original softmax model becomes a teacher.
+
+108
+00:12:30,222 --> 00:12:38,096
+线性学生模型阅读相同的文本，并被训练去逐层匹配教师模型的输出。
+The linear student reads the same text and is trained to match the teacher's outputs layer by layer.
+
+109
+00:12:38,820 --> 00:12:42,016
+LOLCATS 利用 LoRa 适配器廉价地实现了这一点。
+LOLCATS does this cheaply with LoRa adapters.
+
+110
+00:12:42,542 --> 00:12:46,656
+Mamba in Lama 将 Lama 蒸馏成一个混合 Mamba 模型。
+Mamba in Lama distills Lama into a hybrid Mamba model.
+
+111
+00:12:47,296 --> 00:12:54,016
+最近的研究甚至在蒸馏推理模型，保留它们长链条的思维能力。
+And recent work even distills reasoning models, keeping their long chain of thought ability.
+
+112
+00:12:56,656 --> 00:13:02,256
+递归本质上是顺序的，而 GPU 讨厌顺序工作。
+A recurrence is sequential by nature, and GP use hate sequential work.
+
+113
+00:13:02,830 --> 00:13:05,028
+那么这些模型是怎么快速训练的呢？
+So how do these models train fast?
+
+114
+00:13:05,776 --> 00:13:08,656
+这篇综述强调了三个技巧。
+The survey highlights three tricks.
+
+115
+00:13:09,616 --> 00:13:11,300
+首先是并行扫描。
+First, the parallel scan.
+
+116
+00:13:12,206 --> 00:13:19,616
+因为每一步只是加法和乘法，块扫描通过树状结构将邻居结合起来。
+Because each step only adds and multiplies, the block scan combines neighbors in a tree.
+
+117
+00:13:19,982 --> 00:13:32,388
+向上扫描计算部分结果，向下扫描填补其余部分，所需的步骤数仅随长度的对数增长。
+An upward sweep computes partial results, and a downward sweep fills in the
+rest in a number of steps that grows only with the logarithm of the length.
+
+118
+00:13:33,550 --> 00:13:38,656
+其次是分块并行，这也是现代内核实际使用的技术。
+Second, chunkwise parallelism, which is what modern kernels actually use.
+
+119
+00:13:39,136 --> 00:13:41,776
+序列被切分成不同的块。
+The sequence is cut into chunks.
+
+120
+00:13:42,016 --> 00:13:49,764
+在每个块内部，模型使用普通的注意力风格矩阵乘法，这是 Tensor Core 最喜欢的。
+Inside each chunk, the model uses ordinary attention style matrix multiplications which tensor cores love.
+
+121
+00:13:50,510 --> 00:13:54,976
+在块与块之间，它只传递紧凑的内存状态。
+Between chunks, it passes only the compact memory state.
+
+122
+00:13:55,856 --> 00:14:00,256
+第三，在推理时，它切换到纯递归模式。
+Third, at inference, it switches to the pure recurrence.
+
+123
+00:14:00,814 --> 00:14:03,684
+一个固定大小的状态，每个 token 更新一次。
+One fixed size state updated once per token.
+
+124
+00:14:04,846 --> 00:14:08,256
+每一步的内存占用和计算量都是恒定的。
+With constant memory and constant work per step.
+
+125
+00:14:09,216 --> 00:14:14,416
+像 Flash Linear Attention 这样的库已经发布，这些内核可以直接使用。
+Libraries like Flash Linear Attention ship, these kernels ready to use.
+
+126
+00:14:17,262 --> 00:14:23,056
+路线 2 保留了精确的 softmax 注意力，但拒绝计算全部内容。
+Road 2 keeps exact softmax attention but refuses to compute all of it.
+
+127
+00:14:24,302 --> 00:14:28,576
+静态稀疏注意力在训练前就固定好模式。
+Static sparse attention fixes the pattern before training.
+
+128
+00:14:28,896 --> 00:14:33,444
+全局注意力让少数特殊 token 能看到全局信息。
+Global attention gives a few special tokens a view of everything.
+
+129
+00:14:34,158 --> 00:14:38,468
+窗口注意力让每个 token 只能看到它的邻居。
+Window attention lets each token see only its neighbors.
+
+130
+00:14:38,896 --> 00:14:44,096
+空洞注意力通过步长跳跃，以同样的成本看到更远的内容。
+Dilated attention skips with a stride to see farther for the same cost.
+
+131
+00:14:44,656 --> 00:14:48,736
+而随机注意力增加了几个长程快捷路径。
+And random attention adds a few long-range shortcuts.
+
+132
+00:14:49,262 --> 00:14:53,252
+ETC 和 BigBird 将窗口链接和随机链接结合得很好。
+ETC and BigBird combine well window and random links.
+
+133
+00:14:54,254 --> 00:14:59,536
+BigBird 证明了这种混合方式仍能近似任何完整的 Transformer。
+And BigBird proof this mix can still approximate any full transformer.
+
+134
+00:14:59,856 --> 00:15:03,844
+LongNet 将空洞注意力推向了十亿 token 的规模。
+LongNet push dilated attention to a billion tokens.
+
+135
+00:15:05,422 --> 00:15:09,892
+动态传递注意力让内容决定谁该关注谁。
+Dynamics pass attention lets the content decide who attends to whom.
+
+136
+00:15:10,496 --> 00:15:15,296
+Reformer 将相似的查询和键哈希到同一个桶里。
+Reformer hashes similar queries and keys into the same bucket.
+
+137
+00:15:15,936 --> 00:15:18,816
+路由 Transformer 对它们进行聚类。
+The routing transformer clusters them.
+
+138
+00:15:19,374 --> 00:15:26,436
+记忆 Transformer 像模型内部的搜索引擎一样检索最相关的历史 token。
+Memorizing transformers retrieve the most relevant pass tokens like a search engine inside the model.
+
+139
+00:15:27,950 --> 00:15:32,016
+无需训练的方法可以在你现有的模型上运行。
+Training free methods work on models you already have.
+
+140
+00:15:32,416 --> 00:15:35,856
+StreamingLLM 发现了注意力汇聚点。
+Streaming LLM discovered attention sinks.
+
+141
+00:15:36,590 --> 00:15:42,308
+前几个 token 吸收了大量的注意力，所以你要保留它们，再加上最近的窗口。
+The first few tokens soak up attention, so you keep them, plus a recent window.
+
+142
+00:15:42,734 --> 00:15:51,776
+H2O 保留最重要的 token，即那些获得最多注意力的 token，并剔除其余的 KV cache。
+H2O keeps the heavy hitters, the tokens that receive the most attention, and evicts the rest of the KV cache.
+
+143
+00:15:52,976 --> 00:15:56,816
+而最新的设计是为硬件量身定制的。
+And the newest designs are built for the hardware.
+
+144
+00:15:57,326 --> 00:16:14,976
+原生稀疏注意力 NSA 结合了远端块的压缩视图、最重要的块选择以及滑动窗口，
+在 64,000 token 时报告前向传播速度提升了 9 倍。
+Native Sparse Attention NSA combines a compressed view of distant blocks, a selection of the most important blocks,
+and a sliding window, and reports a 9x faster forward pass at 64,000 tokens.
+
+145
+00:16:15,296 --> 00:16:25,136
+MOBA 让每个查询块选择要读取哪些键块，在 1,000 万 token 时报告速度提升了 16 倍。
+MOBA lets each block of queries choose which key blocks to read and reports a 16x speed up at 10 million tokens.
+
+146
+00:16:28,014 --> 00:16:30,496
+路线 3 是最令人惊讶的。
+Road 3 is the most surprising.
+
+147
+00:16:30,990 --> 00:16:37,616
+如果注意力变慢不是因为数学计算，而是因为数据移动呢？
+What if attention is slow, not because of the maths, but because of moving data?
+
+148
+00:16:38,416 --> 00:16:40,964
+GPU 有两种类型的内存。
+A GPU has two kinds of memory.
+
+149
+00:16:41,728 --> 00:16:46,244
+高带宽内存 HBM 容量大但相对较慢。
+High bandwidth memory HBM is large but relatively slow.
+
+150
+00:16:46,768 --> 00:16:49,968
+片上 SRAM 容量极小但速度极快。
+On Chip S RAM is tiny but extremely fast.
+
+151
+00:16:50,688 --> 00:17:05,808
+标准注意力机制会计算完整的 n 乘 n 评分表，将其写入 HBM，为了做 softmax 再读出来，
+然后再写入一次，最后为了与数值相乘再次读取。
+Standard attention computes the full n by n score table, writes it out to HBM, reads it back for the softmax, writes it again,
+and reads it again to multiply by the values.
+
+152
+00:17:06,382 --> 00:17:09,646
+大部分时间都花在了等待内存上。
+Most of the time is spent waiting for memory.
+
+153
+00:17:10,798 --> 00:17:13,808
+Flash attention 根本不会构建那个表。
+Flash attention never builds that table.
+
+154
+00:17:14,048 --> 00:17:19,108
+它把查询、键和值分成足够小的块，放入 SRAM 中。
+It splits queries, keys and values into tiles small enough for SRAM.
+
+155
+00:17:19,968 --> 00:17:30,052
+对于每一块查询，它流式处理键和值的块，并利用在线技巧实时计算 softmax。
+For each tile of queries, it streams through the tiles of keys and values and computes the softmax on the fly using an online trick.
+
+156
+00:17:30,574 --> 00:17:39,248
+它记录运行中的最大值和运行总和，每当出现更大的评分时，就重新缩放部分结果。
+It keeps a running maximum and a running sum and rescales the partial result whenever a larger score appears.
+
+157
+00:17:39,888 --> 00:17:42,768
+只有最终输出会被写回。
+Only the final output is written back.
+
+158
+00:17:43,008 --> 00:17:53,328
+在反向传播中，它不存储表而是重新计算，因为重新计算比从内存读取要便宜。
+In the backward pass, instead of storing the table, it recomputes it because recomputing is cheaper than reading it from memory.
+
+159
+00:17:54,368 --> 00:18:02,368
+结果是精确的注意力机制，且内存线性增长，数据传输量大大减少。
+The result is exact attention with memory that grows linearly and much less data traffic.
+
+160
+00:18:03,408 --> 00:18:09,888
+Flash attention 通过重组循环，让更多的 GPU 单元并行工作。
+Flash attention to reorganize the loops, so more of the GPU works in parallel.
+
+161
+00:18:10,368 --> 00:18:13,540
+对于因果注意力，它将工作分为两部分。
+For causal attention, it splits the work in two.
+
+162
+00:18:14,478 --> 00:18:23,684
+完全位于对角线下方的块不需要任何掩码，只有对角线上的块在第二次传递中被掩码。
+Blocks that sit fully below the diagonal need no mask at all, and only the blocks on the diagonal are masked in a second pass.
+
+163
+00:18:24,368 --> 00:18:27,728
+Flash attention 3 针对 Hopper GPU 使用。
+Flash attention 3 targets hopper GP use.
+
+164
+00:18:28,622 --> 00:18:31,680
+专门的线程束负责加载数据，而其他的负责计算。
+Dedicated warps load data while others compute.
+
+165
+00:18:32,718 --> 00:18:36,932
+一个块的 softmax 与下一个块的矩阵乘法重叠。
+The softmax of one block overlaps the matrix multiply of the next.
+
+166
+00:18:37,080 --> 00:18:40,620
+而且它可以以 FP8 精度运行。
+and it can run in FP8 precision.
+
+167
+00:18:44,250 --> 00:18:46,532
+Flash attention 解决了训练端的问题。
+Flash attention fixes the training side.
+
+168
+00:18:47,438 --> 00:18:50,660
+在推理时，瓶颈是 KV cache。
+At inference, the bottleneck is the KV cache.
+
+169
+00:18:51,534 --> 00:18:55,408
+所以下一个思路是存储更少的键和值。
+So the next idea is to store fewer keys and values.
+
+170
+00:18:56,288 --> 00:19:02,928
+在标准多头注意力中，每个查询头都有自己的键头和值头。
+In standard multi-head attention, every query head has its own key head and value head.
+
+171
+00:19:03,168 --> 00:19:07,328
+多查询注意力 MQA 则走到了极端。
+Multiquery attention MQA goes to the extreme.
+
+172
+00:19:07,790 --> 00:19:11,088
+所有的查询头共享一个键和一个值。
+All query heads share one key and one value.
+
+173
+00:19:11,566 --> 00:19:15,408
+缓存大幅缩小，但质量可能会下降。
+The cache shrinks dramatically, but quality can drop.
+
+174
+00:19:15,728 --> 00:19:19,492
+分组查询注意力就是一种折中方案。
+Grouped query attention is the compromise.
+
+175
+00:19:20,208 --> 00:19:25,348
+查询头被分组，每个组共享一个键和值头。
+Query heads are grouped and each group shares one key and value head.
+
+176
+00:19:26,062 --> 00:19:29,088
+这是目前大多数开源模型所采用的方法。
+It's what most open models use today.
+
+177
+00:19:29,888 --> 00:19:35,648
+DeepSeek 的多头潜在注意力采取了不同的路线。
+Deep Seek's multi-head latent attention takes a different route.
+
+178
+00:19:36,014 --> 00:19:43,524
+它将键和值压缩到一个小型的潜在向量中，并在需要时将其投影回去。
+It compresses keys and values into one small latent vector and projects them back up when needed.
+
+179
+00:19:44,430 --> 00:19:50,688
+更新的变体将键和值捆绑在一起，或者在其他分组中共享头。
+Newer variants tie keys and values together or share heads in other groupings.
+
+180
+00:19:52,238 --> 00:19:55,248
+而混合头注意力则增加了一个路由器。
+And mixture of head attention adds a router.
+
+181
+00:19:55,808 --> 00:19:59,972
+所以每个 token 只激活它真正需要的那些头。
+So each token activates only the heads it actually needs.
+
+182
+00:20:00,288 --> 00:20:09,808
+最后，量化注意力本身就在 8 位甚至 4 位下运行注意力计算，就像 SAG 注意力系列那样。
+Finally, quantized attention runs the attention maths itself in eight or even four bits, as in the SAG attention family.
+
+183
+00:20:12,688 --> 00:20:18,288
+现在来看 Transformer 层的另一半，也就是前馈网络。
+Now the other half of every transformer layer, the feedforward network.
+
+184
+00:20:18,608 --> 00:20:22,768
+随着模型规模扩大，大部分参数都集中在这里。
+As models scale, this is where most parameters live.
+
+185
+00:20:23,568 --> 00:20:32,010
+稀疏 MoE 用多个专家网络加上一个小型路由器，取代了一个大型前馈网络。
+Sparse mixture of experts replaces one large feedforward network with many expert networks plus a small router.
+
+186
+00:20:32,782 --> 00:20:40,048
+对于每个 token，路由器会对每个专家打分，并将 token 发送到排名前几位的专家那里。
+For each token, the router scores every expert and sends the token to only the top few.
+
+187
+00:20:40,590 --> 00:20:46,768
+这样模型的总知识量在增长，而每个 token 的计算量保持在较低水平。
+So the model's total knowledge grows while the compute per token stays small.
+
+188
+00:20:48,206 --> 00:20:50,688
+这里有两种经典的路由风格。
+There are two classic routing styles.
+
+189
+00:20:50,928 --> 00:20:56,420
+在 token 选择中，每个 token 选择它最顶尖的专家，比如前两个。
+In token choice, each token picks its top experts, for example, its top two.
+
+190
+00:20:57,230 --> 00:21:03,888
+在专家选择中，每个专家挑选它想要的 token，这在设计上实现了负载均衡。
+In expert choice, each expert picks the tokens it wants, which balances the load by design.
+
+191
+00:21:04,366 --> 00:21:10,368
+新型路由器具有自适应性，更难的 token 获得更多专家，简单的 token 获得更少的专家。
+Newer routers adapt harder tokens get more experts, easier tokens get fewer.
+
+192
+00:21:11,310 --> 00:21:13,808
+著名的失败案例就是崩溃。
+The famous failure is collapse.
+
+193
+00:21:14,222 --> 00:21:19,968
+少数热门专家接收了几乎所有的 token，而剩下的专家永远学不到东西。
+A few popular experts receive almost every token, while the rest never learn.
+
+194
+00:21:20,430 --> 00:21:32,420
+标准的解决方法是负载均衡损失函数，它将每个专家分到的
+token 数量乘以其平均路由权重，并将乘积推向均衡状态。
+The standard fix is a load balancing loss which multiplies each expert's share
+of tokens by its average rotor weight and pushes that product to be even.
+
+195
+00:21:33,582 --> 00:21:42,256
+DeepSeek V3 展示了你可以通过微调每个专家的偏置，而不是使用额外的损失函数来平衡负载。
+Deep Seek V3 showed you can balance the load without that extra loss by nudging a per expert bias instead.
+
+196
+00:21:44,782 --> 00:21:48,600
+专家的设计与路由器的设计同样重要。
+The design of the experts matters as much as the router.
+
+197
+00:21:48,600 --> 00:21:58,256
+细粒度专家将每个大型专家拆分成许多小型专家，这样 token 就可以组合更专业的部分。
+Fine-grained experts split each large expert into many small ones so tokens can combine more specialized pieces.
+
+198
+00:21:58,736 --> 00:22:08,336
+共享专家对每个 token 始终处于激活状态，并持有通用知识，
+这样路由专家就可以自由地进行专业化。
+A shared expert is always active for every token and holds common knowledge, so the routed experts are free to specialize.
+
+199
+00:22:08,878 --> 00:22:15,456
+零专家什么都不做，这让简单的 token 可以完全跳过计算。
+A zero expert does nothing at all, which lets easy tokens skip computation entirely.
+
+200
+00:22:15,936 --> 00:22:19,456
+而深度混合则更进一步。
+And mixture of depths goes one step further.
+
+201
+00:22:20,046 --> 00:22:25,136
+路由器决定一个 token 是否需要通过这一层。
+A router decides whether a token should pass through this layer at all.
+
+202
+00:22:26,254 --> 00:22:29,536
+你也不需要从头开始训练。
+You also don't need to train from scratch.
+
+203
+00:22:29,856 --> 00:22:33,188
+这篇综述描述了三种转换策略。
+The survey describes three conversion strategies.
+
+204
+00:22:34,286 --> 00:22:41,696
+拆分：像 MoEffication 和 Llama MoE 那样，将一个稠密前馈网络拆分成几个更小的专家。
+Split cut one dense feed forward network into several smaller experts as in Mo Effication and Lama MoE.
+
+205
+00:22:42,336 --> 00:22:49,636
+复制：将前馈网络复制到相同的专家中，让后续训练将它们区分开来。
+Copy duplicate the feed forward network into identical experts and let further training pull them apart.
+
+206
+00:22:50,096 --> 00:23:01,536
+那是稀疏升级，而 Merge 训练是在不同数据上训练独立的前馈网络，
+然后像 branch train mix 那样将它们合并为专家。
+That's sparse upcycling and Mergy trains separate feed forward networks on different data,
+then combine them as experts as in branch train mix.
+
+207
+00:23:04,238 --> 00:23:05,856
+那么哪条路最终胜出？
+So which road wins?
+
+208
+00:23:06,350 --> 00:23:09,860
+答案越来越倾向于在一个模型中使用多种技术。
+Increasingly, the answer is several in one model.
+
+209
+00:23:11,374 --> 00:23:14,656
+线性层速度快，但会遗忘细节。
+Linear layers are fast but forget details.
+
+210
+00:23:15,054 --> 00:23:18,532
+全注意力机制记得所有细节，但速度慢。
+Full attention remembers everything but is slow.
+
+211
+00:23:19,216 --> 00:23:23,776
+混合模型使用少量的注意力机制和大量的线性层。
+Hybrids use a little attention and a lot of linear layers.
+
+212
+00:23:25,056 --> 00:23:33,456
+在层间混合模型中，整个层交替出现，Jamba 每七层 Mamba 就使用一层注意力层。
+In an interlayer hybrid, whole layers alternate, Jamba uses one attention layer for every seven Mamba layers.
+
+213
+00:23:33,710 --> 00:23:43,172
+Mini max zero one 堆叠了七层 lightning attention 层，然后是一个 softmax 层，
+能够处理百万级别的上下文长度。
+Mini max zero one stacks seven lightning attention layers, then one softmax layer, and handles context lengths in the millions.
+
+214
+00:23:44,576 --> 00:23:52,176
+在层间混合模型中，混合发生在单层内部，有两种拆分方式。
+In an interlayer hybrid, the mixing happens inside one layer, and there are two ways to split it.
+
+215
+00:23:52,878 --> 00:24:02,416
+按头拆分：某些头使用 softmax 注意力，其他头在
+相同 token 上并行使用线性注意力或状态空间层。
+Split by heads some heads use softmax attention, others use linear attention or state space layers side by side on the same tokens.
+
+216
+00:24:02,702 --> 00:24:06,736
+这就是 Hymba 以及更大规模的 Falcon-H1。
+That's Himba and Falcon H1 at a larger scale.
+
+217
+00:24:07,182 --> 00:24:16,896
+或者按序列拆分：附近的 token 使用精确的 softmax 注意力，
+而远处的 token 则通过线性注意力，就像 LoLCATs 那样。
+Or split by sequence, nearby tokens get exact softmax attention, while distant tokens go through linear attention, as in LOLCATS.
+
+218
+00:24:17,776 --> 00:24:19,856
+核心结论是一致的。
+The lesson is consistent.
+
+219
+00:24:20,494 --> 00:24:26,656
+少量的精确注意力就能修复压缩记忆中遗忘的大部分内容。
+A small amount of exact attention repairs most of what a compressed memory forgets.
+
+220
+00:24:29,296 --> 00:24:34,692
+综述中最激进的想法挑战了我们习以为常的常识。
+The most radical idea in the survey questions something we take for granted.
+
+221
+00:24:35,758 --> 00:24:38,976
+文本必须逐个 token 写入。
+The text must be written one token at a time.
+
+222
+00:24:40,016 --> 00:24:46,096
+扩散语言模型从一个每个位置都被遮盖的序列开始。
+A diffusion language model starts from a sequence where every position is masked.
+
+223
+00:24:46,496 --> 00:24:59,696
+在每一步中，它同时预测多个被遮盖的 token，保留置信度高的，并优化其余的，
+非常类似于图像扩散将噪声转化为图像。
+At each step it predicts many masked tokens at once, keeps the confident ones, and refines the rest,
+much like image diffusion turns noise into a picture.
+
+224
+00:25:00,814 --> 00:25:02,052
+训练过程很简单。
+Training is simple.
+
+225
+00:25:02,670 --> 00:25:12,336
+随机遮盖一部分 token，并教模型在看到双向完整序列的情况下恢复它们。
+Randomly mask a fraction of the tokens and teach the model to recover them, seeing the whole sequence in both directions.
+
+226
+00:25:13,262 --> 00:25:15,204
+这就是关键的架构差异。
+That's the key architectural difference.
+
+227
+00:25:16,270 --> 00:25:21,664
+自回归模型使用因果掩码，因此每个 token 只能看到过去的内容。
+An autoregressive model uses a causal mask, so each token sees only the past.
+
+228
+00:25:22,304 --> 00:25:31,504
+扩散模型完全不使用掩码，每个位置都能看到其他所有位置，包括它正在填充的空白响应位。
+A diffusion model uses no mask at all, every position sees every other, including the blank response slots it is filling in.
+
+229
+00:25:32,814 --> 00:25:41,424
+LLaDA 是一个拥有 80 亿参数的扩散模型，它证明了这种模型可以与同等规模的自回归模型竞争。
+Lada, an 8 billion parameter diffusion model, showed this can compete with auto-regressive models of similar size.
+
+230
+00:25:41,744 --> 00:25:48,624
+像 Mercury 和 Gemini Diffusion 这样的商业系统，押注于并行解码的速度。
+Commercial systems like Mercury and Gemini diffusion bet on the speed of parallel decoding.
+
+231
+00:25:49,134 --> 00:25:51,504
+块扩散模型处于两者之间。
+Block diffusion sits in between.
+
+232
+00:25:52,014 --> 00:25:57,824
+它从左到右逐块写入，但并行填充每个块。
+It writes block by block from left to right, but fills each block in parallel.
+
+233
+00:25:58,158 --> 00:26:04,452
+而且这个想法已经在 LADA V 和 IMADA 等模型中扩展到图像和视频领域。
+And the idea is already spreading to images and video in models like LADA V and M ADA.
+
+234
+00:26:07,758 --> 00:26:10,304
+这些想法并不仅仅局限于语言。
+These ideas don't stop at language.
+
+235
+00:26:10,624 --> 00:26:14,784
+综述的第二个表格展示了它们的传播范围。
+The survey's second table maps how far they've spread.
+
+236
+00:26:15,024 --> 00:26:28,304
+在视觉分类、检测、分割、图像修复、图像生成、医学、自动驾驶和遥感领域，
+大多基于 Mamba 和 RWKV 骨干网络。
+In vision classification, detection, segmentation, image restoration, image generation, medicine,
+autonomous driving and remote sensing, mostly on Mamba and RWKV backbones.
+
+237
+00:26:28,544 --> 00:26:33,988
+在音频语音理解、语音增强和音乐生成领域。
+In audio speech understanding, speech enhancement, and music generation.
+
+238
+00:26:34,894 --> 00:26:46,304
+以及在多模态模型中，像 MOE Lava 这样的混合专家模型，
+以及像 LADA V 和 IMADA 这样的扩散模型，它们统一了理解和生成。
+And in multimodal models, mixture of experts models like MOE Lava and diffusion
+models like LADA V and IMADA, which unify understanding and generation.
+
+239
+00:26:47,584 --> 00:26:49,348
+那么，这些技术将走向何方？
+So, where is this heading?
+
+240
+00:26:50,064 --> 00:26:57,504
+综述指向了几个方向：协同设计算法、系统和硬件。
+The survey points to a few directions: Designing algorithms, systems, and hardware together.
+
+241
+00:26:57,824 --> 00:27:02,224
+能够根据每个输入动态调整计算量的注意力机制。
+Attention that adapts how much it computes to each input.
+
+242
+00:27:02,544 --> 00:27:05,028
+更智能的混合专家模型路由。
+Smarter routing for mixture of experts.
+
+243
+00:27:06,062 --> 00:27:14,144
+从快且小到大且慢的分级内存组织，以及更快、更好的扩散模型。
+Memory organized in levels from fast and small to large and slow, and faster, better diffusion models.
+
+244
+00:27:15,264 --> 00:27:16,804
+标题已经说明了一切。
+The title says it all.
+
+245
+00:27:17,424 --> 00:27:20,224
+长远来看，速度永远是核心竞争力。
+In the long run, speed always wins.
+
+246
+00:27:21,198 --> 00:27:26,224
+如果这些内容对你有帮助，请订阅以获取更多AI研究解析。
+If this helped, subscribe for more AI research explained.
+
+247
+00:27:26,464 --> 00:27:28,224
+感谢观看。
+Thanks for watching.
+

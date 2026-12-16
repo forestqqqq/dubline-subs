@@ -12,6 +12,7 @@
 | [Introduction - Ali Sheikholeslami, Eugenio Cantatore, John Long \| Circuit Insights - ISSCC 2023 (1)](medias/SZ0ND/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-15 |
 | [Gemini 4 Argon: What’s new and what’s next](medias/S31HK/) | Google for Developers | 2026-12-15 |
 | [How to Build a Software Factory That Improves Itself - Zach Lloyd, Warp](medias/MQ8X3/) | AI Engineer | 2026-12-15 |
+| [Speed Always Wins: How the Fastest LLMs Are Built (FlashAttention, Mamba, MoE, Diffusion LLMs)](medias/3Y0D1/) | Dnyanesh Walwadkar | 2026-12-15 |
 | [RAG Explained: From BM25 to Agentic RAG \| Stanford CS329Z Lecture 3 with Diyi Yang](medias/3XX5D/) | Stanford Online | 2026-12-15 |
 | [The Autonomous Computer: Infrastructure for Computer Use Agents — Ang Li, Simular](medias/3C93Z/) | AI Engineer | 2026-12-15 |
 | [Google Antigravity Explained for Normal People (Full Tutorial)](medias/1TADX/) | Paul J Lipsky | 2026-12-15 |

@@ -1,0 +1,988 @@
+1
+00:00:00,270 --> 00:00:06,320
+Every time you send a long prompt to an AI model, something quietly explodes.
+
+2
+00:00:06,640 --> 00:00:12,320
+Double the length of your text and the work inside the model doesn't double.
+
+3
+00:00:13,390 --> 00:00:14,180
+It quadruples.
+
+4
+00:00:16,142 --> 00:00:18,720
+That single fact shapes modern AI.
+
+5
+00:00:19,200 --> 00:00:27,588
+The price of every answer, how much a model can read at once, and how long you wait for the first word.
+
+6
+00:00:28,800 --> 00:00:41,284
+A new survey from Shanghai AI Laboratory and seven universities called Speed Always Wins organizes 449 papers that attack this problem.
+
+7
+00:00:43,118 --> 00:00:46,820
+In this video, we'll go through the whole map properly.
+
+8
+00:00:47,440 --> 00:01:00,560
+Linear attention and state space models, sparse attention, flash attention, mixture of experts, hybrid models, and diffusion language models.
+
+9
+00:01:01,678 --> 00:01:09,120
+By the end, you'll understand how the fastest LLMs of today are actually built and why.
+
+10
+00:01:12,080 --> 00:01:14,640
+Let's start with how attention works.
+
+11
+00:01:15,150 --> 00:01:19,588
+Each token produces three vectors: a query, a key, and a value.
+
+12
+00:01:20,240 --> 00:01:23,280
+The query asks, What am I looking for?
+
+13
+00:01:23,630 --> 00:01:26,720
+Each key answers, here's what I contain.
+
+14
+00:01:27,040 --> 00:01:39,520
+The model takes the dot product of one query with every key, turns those scores into weights with a softmax, and averages the values with those weights.
+
+15
+00:01:40,320 --> 00:01:45,188
+With n tokens, every token compares itself with every other token.
+
+16
+00:01:45,840 --> 00:01:48,160
+That's n times n comparisons.
+
+17
+00:01:48,590 --> 00:01:55,920
+Order n squared in time and order n squared in memory if you store the full score table.
+
+18
+00:01:56,960 --> 00:01:59,280
+Generation adds a second cost.
+
+19
+00:02:00,206 --> 00:02:07,844
+So that it doesn't recompute the past, the model stores every key and value it has produced in the KV cache.
+
+20
+00:02:08,480 --> 00:02:17,600
+That cache grows with every token, and at long lengths, simply reading it from memory dominates the time per token.
+
+21
+00:02:18,862 --> 00:02:23,120
+And our prompts are getting longer in four distinct ways.
+
+22
+00:02:23,566 --> 00:02:28,720
+Retrieval augmented generation stuffs long documents into the prompt.
+
+23
+00:02:28,960 --> 00:02:34,000
+Agents interleave user turns, tool calls, and outputs for hours.
+
+24
+00:02:34,510 --> 00:02:40,000
+Reasoning models alternate thinking and generating for thousands of tokens.
+
+25
+00:02:40,320 --> 00:02:45,760
+And multimodal models mix text images, video and audio in one sequence.
+
+26
+00:02:46,960 --> 00:02:50,276
+So the survey asks one question of every method.
+
+27
+00:02:51,040 --> 00:02:54,960
+Which part of the transformer does it make cheaper?
+
+28
+00:02:55,566 --> 00:02:58,000
+And what does it give up in return?
+
+29
+00:03:00,640 --> 00:03:02,820
+Here's the map the survey draws.
+
+30
+00:03:04,622 --> 00:03:10,980
+Most of it is about the attention part, sequence modeling, and it has three main roads.
+
+31
+00:03:12,078 --> 00:03:17,200
+Linear sequence modeling replaces attention with a fixed size memory.
+
+32
+00:03:17,680 --> 00:03:22,880
+Sparse sequence modeling keeps attention but skips most token pairs.
+
+33
+00:03:23,310 --> 00:03:30,720
+And efficient full attention keeps exact attention but runs it much more cleverly on the hardware.
+
+34
+00:03:31,520 --> 00:03:40,960
+Below that, sparse mixture of experts makes the feed forward part cheaper by activating only a few experts per token.
+
+35
+00:03:42,222 --> 00:03:56,676
+To the side are hybrid architectures, which combine these ideas, diffusion LL aims, which stop generating one token at a time, and applications to vision, audio, and multimodal models.
+
+36
+00:03:58,414 --> 00:04:01,252
+Keep one trade-off in mind for the whole video.
+
+37
+00:04:01,920 --> 00:04:08,560
+Exact attention remembers everything, but its cost grows with the square of the length.
+
+38
+00:04:08,910 --> 00:04:14,000
+A compressed memory is fast and fixed in size, but it has to forget.
+
+39
+00:04:14,382 --> 00:04:18,880
+Every method here is a different bargain between those two.
+
+40
+00:04:21,520 --> 00:04:23,920
+Road 1 linear attention.
+
+41
+00:04:24,782 --> 00:04:33,840
+The softmax is what forces us to build the whole n by n table because it normalizes each row across every key.
+
+42
+00:04:34,080 --> 00:04:36,560
+So linear attention replaces it.
+
+43
+00:04:36,800 --> 00:04:43,460
+It writes the similarity between a query and a key as a plain dot product of two feature maps.
+
+44
+00:04:44,494 --> 00:04:47,504
+phi of the query and phi of the key.
+
+45
+00:04:48,590 --> 00:04:50,224
+Now look at the shapes.
+
+46
+00:04:50,544 --> 00:04:52,224
+Queries are n by d.
+
+47
+00:04:52,544 --> 00:04:54,468
+Keys transposed are d by n.
+
+48
+00:04:55,024 --> 00:04:56,452
+Values are m by d.
+
+49
+00:04:57,240 --> 00:05:03,428
+Softmax attention multiplies queries by keys first, which creates the m by n table.
+
+50
+00:05:03,918 --> 00:05:08,384
+But without the softmax matrix multiplication is associative.
+
+51
+00:05:08,784 --> 00:05:11,620
+So we can multiply keys by values first.
+
+52
+00:05:12,302 --> 00:05:29,508
+That product is only d by d however long the sequence is the cost falls from order n squared times d to order n times e squared and there's a second gift read causally it's a recurrence.
+
+53
+00:05:30,224 --> 00:05:38,544
+Keep a running memory matrix S for each new token add the outer product of its key and its value.
+
+54
+00:05:38,864 --> 00:05:52,384
+To produce an output multiply the query by the memory that's an RNN constant memory constant work per token and no growing KV cache.
+
+55
+00:05:53,664 --> 00:06:02,468
+The quality depends on the feature map early work used ELU plus one or random features that approximate softmax.
+
+56
+00:06:03,470 --> 00:06:21,264
+Later work like Hedgehog and rebased learned feature maps that recover the sharp, focused attention softmax is good at but that memory has a problem plain linear attention only ever adds to it.
+
+57
+00:06:21,614 --> 00:06:23,268
+Nothing is ever removed.
+
+58
+00:06:24,078 --> 00:06:29,904
+So as the sequence grows old associations pile up and interfere with new ones.
+
+59
+00:06:30,224 --> 00:06:33,424
+Researchers call this memory conflict.
+
+60
+00:06:34,478 --> 00:06:42,464
+The first fix is gating before each write multiply the memory by a decay factor so old content fades.
+
+61
+00:06:42,784 --> 00:06:46,864
+RetNet and lightning attention use a fixed decay.
+
+62
+00:06:47,184 --> 00:07:00,784
+Gated linear attention makes the decay depend on the input so the model decides token by token how much to forget the second fix is more elegant.
+
+63
+00:07:01,024 --> 00:07:03,344
+It's called the delta rule.
+
+64
+00:07:03,598 --> 00:07:11,904
+Before writing a new key and value the model asks What does my memory currently return for this key?
+
+65
+00:07:12,334 --> 00:07:22,052
+It computes the error between that prediction and the true value and writes only the correction scaled by a learning rate beta.
+
+66
+00:07:23,662 --> 00:07:24,548
+That's delta net.
+
+67
+00:07:25,518 --> 00:07:39,184
+Add gating on top and you get gated delta net the difference matters plain linear attention keeps adding while the delta rule replaces what it stored for that key.
+
+68
+00:07:39,694 --> 00:07:48,944
+That makes associative recall far more precise there's even a middle ground between fixed and growing memory.
+
+69
+00:07:49,344 --> 00:07:56,144
+Log linear attention keeps a set of memories that grows only logarithmically with length.
+
+70
+00:07:58,958 --> 00:08:03,584
+The same destination was reached from a completely different direction.
+
+71
+00:08:03,824 --> 00:08:14,884
+Recurrent networks, classic R8 means apply a nonlinearity at every step, so step 2 can't start until step one is finished.
+
+72
+00:08:15,534 --> 00:08:19,744
+That makes training on GP use painfully sequential.
+
+73
+00:08:20,064 --> 00:08:28,464
+Remove the non-linearity, and the recurrence becomes linear, which means it can be computed in parallel.
+
+74
+00:08:29,614 --> 00:08:47,024
+Models like HgrN and RWKV use gates to decide what to keep and what to overwrite, and their newer versions expand the hidden state from a vector into a full matrix, exactly like the memory in linear attention.
+
+75
+00:08:47,984 --> 00:08:52,388
+The third family comes from control theory state space models.
+
+76
+00:08:53,184 --> 00:09:04,132
+A continuous system takes an input U, updates a hidden state X through matrices A and B, and reads out an output Y through matrix C.
+
+77
+00:09:04,814 --> 00:09:09,156
+To use it on tokens, we discretize it with a step size delta.
+
+78
+00:09:10,624 --> 00:09:18,500
+S4 made this work on very long sequences using a clever structure for A from the hippo theory of memory.
+
+79
+00:09:19,184 --> 00:09:26,624
+Because the system is linear and time invariant, it can even be computed as one long convolution.
+
+80
+00:09:27,790 --> 00:09:29,024
+Then came Mamba.
+
+81
+00:09:29,486 --> 00:09:33,664
+Mamba makes delta, B and C depend on the current input.
+
+82
+00:09:34,030 --> 00:09:35,984
+That's called selectivity.
+
+83
+00:09:36,462 --> 00:09:41,984
+The model can open its memory for important tokens and close it for noise.
+
+84
+00:09:42,350 --> 00:09:52,864
+Mamba 2 simplified the state transition to a single number per step, which let the whole computation run as fast matrix multiplications.
+
+85
+00:09:55,744 --> 00:10:00,004
+The newest family takes the delta rule to its logical end.
+
+86
+00:10:00,944 --> 00:10:14,064
+If writing to memory means correcting an error, why not treat the memory as a small neural network and train it with gradient descent while the model is reading?
+
+87
+00:10:14,944 --> 00:10:17,412
+That's a test time training RNN.
+
+88
+00:10:18,224 --> 00:10:26,784
+For every token, it computes a loss on the current key and value and takes one gradient step on the memory.
+
+89
+00:10:27,104 --> 00:10:30,864
+TTT uses a two-layer MLP as its memory.
+
+90
+00:10:31,278 --> 00:10:37,744
+Titans adds momentum, so a surprising token keeps influencing memory for several steps.
+
+91
+00:10:38,190 --> 00:10:51,664
+And Atlas and mirrors turn the design into four choices: what the memory is, what it is trained to predict, how it forgets, and which optimizer updates it.
+
+92
+00:10:52,464 --> 00:10:55,524
+Now the survey's most beautiful insight.
+
+93
+00:10:56,334 --> 00:11:05,124
+Linear attention, linear RNNs, state space models, and test time training have all converged to the same picture.
+
+94
+00:11:05,742 --> 00:11:13,664
+A memory S, a write step driven by a key and a value, and a read step driven by a query.
+
+95
+00:11:14,704 --> 00:11:19,344
+Seen as optimization, they differ only in their objective.
+
+96
+00:11:19,664 --> 00:11:23,424
+Plain linear attention takes an unbounded step.
+
+97
+00:11:23,664 --> 00:11:26,916
+The Delta rule minimizes a local squared error.
+
+98
+00:11:27,694 --> 00:11:31,664
+Delta product takes several correction steps per token.
+
+99
+00:11:31,904 --> 00:11:36,740
+And Mesonet solves the whole least squares problem in closed form.
+
+100
+00:11:38,384 --> 00:11:41,504
+Even softmax attention joins the picture.
+
+101
+00:11:41,966 --> 00:11:46,384
+With linearization, it can be converted into the same form.
+
+102
+00:11:48,878 --> 00:11:52,836
+Training a new architecture from scratch costs millions.
+
+103
+00:11:53,998 --> 00:11:57,188
+So can we convert a transformer we already have?
+
+104
+00:11:58,222 --> 00:12:01,504
+That's linearization, and there are two recipes.
+
+105
+00:12:02,544 --> 00:12:16,816
+In fine tuning based linearization, You swap each softmax attention for a linear memory block, keep the other weights and continue training with ordinary next token prediction.
+
+106
+00:12:17,056 --> 00:12:22,336
+Given the cats like to eat, the model learns to predict fish again.
+
+107
+00:12:23,758 --> 00:12:29,696
+In distillation-based linearization, the original softmax model becomes a teacher.
+
+108
+00:12:30,222 --> 00:12:38,096
+The linear student reads the same text and is trained to match the teacher's outputs layer by layer.
+
+109
+00:12:38,820 --> 00:12:42,016
+LOLCATS does this cheaply with LoRa adapters.
+
+110
+00:12:42,542 --> 00:12:46,656
+Mamba in Lama distills Lama into a hybrid Mamba model.
+
+111
+00:12:47,296 --> 00:12:54,016
+And recent work even distills reasoning models, keeping their long chain of thought ability.
+
+112
+00:12:56,656 --> 00:13:02,256
+A recurrence is sequential by nature, and GP use hate sequential work.
+
+113
+00:13:02,830 --> 00:13:05,028
+So how do these models train fast?
+
+114
+00:13:05,776 --> 00:13:08,656
+The survey highlights three tricks.
+
+115
+00:13:09,616 --> 00:13:11,300
+First, the parallel scan.
+
+116
+00:13:12,206 --> 00:13:19,616
+Because each step only adds and multiplies, the block scan combines neighbors in a tree.
+
+117
+00:13:19,982 --> 00:13:32,388
+An upward sweep computes partial results, and a downward sweep fills in the rest in a number of steps that grows only with the logarithm of the length.
+
+118
+00:13:33,550 --> 00:13:38,656
+Second, chunkwise parallelism, which is what modern kernels actually use.
+
+119
+00:13:39,136 --> 00:13:41,776
+The sequence is cut into chunks.
+
+120
+00:13:42,016 --> 00:13:49,764
+Inside each chunk, the model uses ordinary attention style matrix multiplications which tensor cores love.
+
+121
+00:13:50,510 --> 00:13:54,976
+Between chunks, it passes only the compact memory state.
+
+122
+00:13:55,856 --> 00:14:00,256
+Third, at inference, it switches to the pure recurrence.
+
+123
+00:14:00,814 --> 00:14:03,684
+One fixed size state updated once per token.
+
+124
+00:14:04,846 --> 00:14:08,256
+With constant memory and constant work per step.
+
+125
+00:14:09,216 --> 00:14:14,416
+Libraries like Flash Linear Attention ship, these kernels ready to use.
+
+126
+00:14:17,262 --> 00:14:23,056
+Road 2 keeps exact softmax attention but refuses to compute all of it.
+
+127
+00:14:24,302 --> 00:14:28,576
+Static sparse attention fixes the pattern before training.
+
+128
+00:14:28,896 --> 00:14:33,444
+Global attention gives a few special tokens a view of everything.
+
+129
+00:14:34,158 --> 00:14:38,468
+Window attention lets each token see only its neighbors.
+
+130
+00:14:38,896 --> 00:14:44,096
+Dilated attention skips with a stride to see farther for the same cost.
+
+131
+00:14:44,656 --> 00:14:48,736
+And random attention adds a few long-range shortcuts.
+
+132
+00:14:49,262 --> 00:14:53,252
+ETC and BigBird combine well window and random links.
+
+133
+00:14:54,254 --> 00:14:59,536
+And BigBird proof this mix can still approximate any full transformer.
+
+134
+00:14:59,856 --> 00:15:03,844
+LongNet push dilated attention to a billion tokens.
+
+135
+00:15:05,422 --> 00:15:09,892
+Dynamics pass attention lets the content decide who attends to whom.
+
+136
+00:15:10,496 --> 00:15:15,296
+Reformer hashes similar queries and keys into the same bucket.
+
+137
+00:15:15,936 --> 00:15:18,816
+The routing transformer clusters them.
+
+138
+00:15:19,374 --> 00:15:26,436
+Memorizing transformers retrieve the most relevant pass tokens like a search engine inside the model.
+
+139
+00:15:27,950 --> 00:15:32,016
+Training free methods work on models you already have.
+
+140
+00:15:32,416 --> 00:15:35,856
+Streaming LLM discovered attention sinks.
+
+141
+00:15:36,590 --> 00:15:42,308
+The first few tokens soak up attention, so you keep them, plus a recent window.
+
+142
+00:15:42,734 --> 00:15:51,776
+H2O keeps the heavy hitters, the tokens that receive the most attention, and evicts the rest of the KV cache.
+
+143
+00:15:52,976 --> 00:15:56,816
+And the newest designs are built for the hardware.
+
+144
+00:15:57,326 --> 00:16:14,976
+Native Sparse Attention NSA combines a compressed view of distant blocks, a selection of the most important blocks, and a sliding window, and reports a 9x faster forward pass at 64,000 tokens.
+
+145
+00:16:15,296 --> 00:16:25,136
+MOBA lets each block of queries choose which key blocks to read and reports a 16x speed up at 10 million tokens.
+
+146
+00:16:28,014 --> 00:16:30,496
+Road 3 is the most surprising.
+
+147
+00:16:30,990 --> 00:16:37,616
+What if attention is slow, not because of the maths, but because of moving data?
+
+148
+00:16:38,416 --> 00:16:40,964
+A GPU has two kinds of memory.
+
+149
+00:16:41,728 --> 00:16:46,244
+High bandwidth memory HBM is large but relatively slow.
+
+150
+00:16:46,768 --> 00:16:49,968
+On Chip S RAM is tiny but extremely fast.
+
+151
+00:16:50,688 --> 00:17:05,808
+Standard attention computes the full n by n score table, writes it out to HBM, reads it back for the softmax, writes it again, and reads it again to multiply by the values.
+
+152
+00:17:06,382 --> 00:17:09,648
+Most of the time is spent waiting for memory.
+
+153
+00:17:10,798 --> 00:17:13,808
+Flash attention never builds that table.
+
+154
+00:17:14,048 --> 00:17:19,108
+It splits queries, keys and values into tiles small enough for SRAM.
+
+155
+00:17:19,968 --> 00:17:30,052
+For each tile of queries, it streams through the tiles of keys and values and computes the softmax on the fly using an online trick.
+
+156
+00:17:30,574 --> 00:17:39,248
+It keeps a running maximum and a running sum and rescales the partial result whenever a larger score appears.
+
+157
+00:17:39,888 --> 00:17:42,768
+Only the final output is written back.
+
+158
+00:17:43,008 --> 00:17:53,328
+In the backward pass, instead of storing the table, it recomputes it because recomputing is cheaper than reading it from memory.
+
+159
+00:17:54,368 --> 00:18:02,368
+The result is exact attention with memory that grows linearly and much less data traffic.
+
+160
+00:18:03,408 --> 00:18:09,888
+Flash attention to reorganize the loops, so more of the GPU works in parallel.
+
+161
+00:18:10,368 --> 00:18:13,540
+For causal attention, it splits the work in two.
+
+162
+00:18:14,478 --> 00:18:23,684
+Blocks that sit fully below the diagonal need no mask at all, and only the blocks on the diagonal are masked in a second pass.
+
+163
+00:18:24,368 --> 00:18:27,728
+Flash attention 3 targets hopper GP use.
+
+164
+00:18:28,622 --> 00:18:31,680
+Dedicated warps load data while others compute.
+
+165
+00:18:32,718 --> 00:18:36,932
+The softmax of one block overlaps the matrix multiply of the next.
+
+166
+00:18:37,080 --> 00:18:40,620
+and it can run in FP8 precision.
+
+167
+00:18:44,250 --> 00:18:46,532
+Flash attention fixes the training side.
+
+168
+00:18:47,438 --> 00:18:50,660
+At inference, the bottleneck is the KV cache.
+
+169
+00:18:51,534 --> 00:18:55,408
+So the next idea is to store fewer keys and values.
+
+170
+00:18:56,288 --> 00:19:02,928
+In standard multi-head attention, every query head has its own key head and value head.
+
+171
+00:19:03,168 --> 00:19:07,328
+Multiquery attention MQA goes to the extreme.
+
+172
+00:19:07,790 --> 00:19:11,088
+All query heads share one key and one value.
+
+173
+00:19:11,566 --> 00:19:15,408
+The cache shrinks dramatically, but quality can drop.
+
+174
+00:19:15,728 --> 00:19:19,492
+Grouped query attention is the compromise.
+
+175
+00:19:20,208 --> 00:19:25,348
+Query heads are grouped and each group shares one key and value head.
+
+176
+00:19:26,062 --> 00:19:29,088
+It's what most open models use today.
+
+177
+00:19:29,888 --> 00:19:35,648
+Deep Seek's multi-head latent attention takes a different route.
+
+178
+00:19:36,014 --> 00:19:43,524
+It compresses keys and values into one small latent vector and projects them back up when needed.
+
+179
+00:19:44,430 --> 00:19:50,688
+Newer variants tie keys and values together or share heads in other groupings.
+
+180
+00:19:52,238 --> 00:19:55,248
+And mixture of head attention adds a router.
+
+181
+00:19:55,808 --> 00:19:59,972
+So each token activates only the heads it actually needs.
+
+182
+00:20:00,288 --> 00:20:09,808
+Finally, quantized attention runs the attention maths itself in eight or even four bits, as in the SAG attention family.
+
+183
+00:20:12,688 --> 00:20:18,288
+Now the other half of every transformer layer, the feedforward network.
+
+184
+00:20:18,608 --> 00:20:22,768
+As models scale, this is where most parameters live.
+
+185
+00:20:23,568 --> 00:20:32,010
+Sparse mixture of experts replaces one large feedforward network with many expert networks plus a small router.
+
+186
+00:20:32,782 --> 00:20:40,048
+For each token, the router scores every expert and sends the token to only the top few.
+
+187
+00:20:40,590 --> 00:20:46,768
+So the model's total knowledge grows while the compute per token stays small.
+
+188
+00:20:48,206 --> 00:20:50,688
+There are two classic routing styles.
+
+189
+00:20:50,928 --> 00:20:56,420
+In token choice, each token picks its top experts, for example, its top two.
+
+190
+00:20:57,230 --> 00:21:03,888
+In expert choice, each expert picks the tokens it wants, which balances the load by design.
+
+191
+00:21:04,366 --> 00:21:10,368
+Newer routers adapt harder tokens get more experts, easier tokens get fewer.
+
+192
+00:21:11,310 --> 00:21:13,808
+The famous failure is collapse.
+
+193
+00:21:14,222 --> 00:21:19,968
+A few popular experts receive almost every token, while the rest never learn.
+
+194
+00:21:20,430 --> 00:21:32,420
+The standard fix is a load balancing loss which multiplies each expert's share of tokens by its average rotor weight and pushes that product to be even.
+
+195
+00:21:33,582 --> 00:21:42,256
+Deep Seek V3 showed you can balance the load without that extra loss by nudging a per expert bias instead.
+
+196
+00:21:44,782 --> 00:21:48,600
+The design of the experts matters as much as the router.
+
+197
+00:21:48,600 --> 00:21:58,256
+Fine-grained experts split each large expert into many small ones so tokens can combine more specialized pieces.
+
+198
+00:21:58,736 --> 00:22:08,336
+A shared expert is always active for every token and holds common knowledge, so the routed experts are free to specialize.
+
+199
+00:22:08,878 --> 00:22:15,456
+A zero expert does nothing at all, which lets easy tokens skip computation entirely.
+
+200
+00:22:15,936 --> 00:22:19,456
+And mixture of depths goes one step further.
+
+201
+00:22:20,046 --> 00:22:25,136
+A router decides whether a token should pass through this layer at all.
+
+202
+00:22:26,254 --> 00:22:29,536
+You also don't need to train from scratch.
+
+203
+00:22:29,856 --> 00:22:33,188
+The survey describes three conversion strategies.
+
+204
+00:22:34,286 --> 00:22:41,696
+Split cut one dense feed forward network into several smaller experts as in Mo Effication and Lama MoE.
+
+205
+00:22:42,336 --> 00:22:49,636
+Copy duplicate the feed forward network into identical experts and let further training pull them apart.
+
+206
+00:22:50,096 --> 00:23:01,536
+That's sparse upcycling and Mergy trains separate feed forward networks on different data, then combine them as experts as in branch train mix.
+
+207
+00:23:04,238 --> 00:23:05,856
+So which road wins?
+
+208
+00:23:06,350 --> 00:23:09,860
+Increasingly, the answer is several in one model.
+
+209
+00:23:11,374 --> 00:23:14,656
+Linear layers are fast but forget details.
+
+210
+00:23:15,054 --> 00:23:18,532
+Full attention remembers everything but is slow.
+
+211
+00:23:19,216 --> 00:23:23,776
+Hybrids use a little attention and a lot of linear layers.
+
+212
+00:23:25,056 --> 00:23:33,456
+In an interlayer hybrid, whole layers alternate, Jamba uses one attention layer for every seven Mamba layers.
+
+213
+00:23:33,710 --> 00:23:43,172
+Mini max zero one stacks seven lightning attention layers, then one softmax layer, and handles context lengths in the millions.
+
+214
+00:23:44,576 --> 00:23:52,176
+In an interlayer hybrid, the mixing happens inside one layer, and there are two ways to split it.
+
+215
+00:23:52,878 --> 00:24:02,416
+Split by heads some heads use softmax attention, others use linear attention or state space layers side by side on the same tokens.
+
+216
+00:24:02,702 --> 00:24:06,736
+That's Himba and Falcon H1 at a larger scale.
+
+217
+00:24:07,182 --> 00:24:16,896
+Or split by sequence, nearby tokens get exact softmax attention, while distant tokens go through linear attention, as in LOLCATS.
+
+218
+00:24:17,776 --> 00:24:19,856
+The lesson is consistent.
+
+219
+00:24:20,494 --> 00:24:26,656
+A small amount of exact attention repairs most of what a compressed memory forgets.
+
+220
+00:24:29,296 --> 00:24:34,692
+The most radical idea in the survey questions something we take for granted.
+
+221
+00:24:35,758 --> 00:24:38,976
+The text must be written one token at a time.
+
+222
+00:24:40,016 --> 00:24:46,096
+A diffusion language model starts from a sequence where every position is masked.
+
+223
+00:24:46,496 --> 00:24:59,696
+At each step it predicts many masked tokens at once, keeps the confident ones, and refines the rest, much like image diffusion turns noise into a picture.
+
+224
+00:25:00,814 --> 00:25:02,052
+Training is simple.
+
+225
+00:25:02,670 --> 00:25:12,336
+Randomly mask a fraction of the tokens and teach the model to recover them, seeing the whole sequence in both directions.
+
+226
+00:25:13,262 --> 00:25:15,204
+That's the key architectural difference.
+
+227
+00:25:16,270 --> 00:25:21,664
+An autoregressive model uses a causal mask, so each token sees only the past.
+
+228
+00:25:22,304 --> 00:25:31,504
+A diffusion model uses no mask at all, every position sees every other, including the blank response slots it is filling in.
+
+229
+00:25:32,814 --> 00:25:41,424
+Lada, an 8 billion parameter diffusion model, showed this can compete with auto-regressive models of similar size.
+
+230
+00:25:41,744 --> 00:25:48,624
+Commercial systems like Mercury and Gemini diffusion bet on the speed of parallel decoding.
+
+231
+00:25:49,134 --> 00:25:51,504
+Block diffusion sits in between.
+
+232
+00:25:52,014 --> 00:25:57,824
+It writes block by block from left to right, but fills each block in parallel.
+
+233
+00:25:58,158 --> 00:26:04,452
+And the idea is already spreading to images and video in models like LADA V and M ADA.
+
+234
+00:26:07,758 --> 00:26:10,304
+These ideas don't stop at language.
+
+235
+00:26:10,624 --> 00:26:14,784
+The survey's second table maps how far they've spread.
+
+236
+00:26:15,024 --> 00:26:28,304
+In vision classification, detection, segmentation, image restoration, image generation, medicine, autonomous driving and remote sensing, mostly on Mamba and RWKV backbones.
+
+237
+00:26:28,544 --> 00:26:33,988
+In audio speech understanding, speech enhancement, and music generation.
+
+238
+00:26:34,894 --> 00:26:46,304
+And in multimodal models, mixture of experts models like MOE Lava and diffusion models like LADA V and IMADA, which unify understanding and generation.
+
+239
+00:26:47,584 --> 00:26:49,348
+So, where is this heading?
+
+240
+00:26:50,064 --> 00:26:57,504
+The survey points to a few directions: Designing algorithms, systems, and hardware together.
+
+241
+00:26:57,824 --> 00:27:02,224
+Attention that adapts how much it computes to each input.
+
+242
+00:27:02,544 --> 00:27:05,028
+Smarter routing for mixture of experts.
+
+243
+00:27:06,062 --> 00:27:14,144
+Memory organized in levels from fast and small to large and slow, and faster, better diffusion models.
+
+244
+00:27:15,264 --> 00:27:16,804
+The title says it all.
+
+245
+00:27:17,424 --> 00:27:20,224
+In the long run, speed always wins.
+
+246
+00:27:21,198 --> 00:27:26,224
+If this helped, subscribe for more AI research explained.
+
+247
+00:27:26,464 --> 00:27:28,224
+Thanks for watching.
+
