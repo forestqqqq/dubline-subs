@@ -1,0 +1,1012 @@
+1
+00:00:00,494 --> 00:00:02,960
+Welcome to the Women in AI Research Podcast.
+
+2
+00:00:03,086 --> 00:00:04,800
+I'm your host, Yekaterina.
+
+3
+00:00:05,200 --> 00:00:09,920
+And this week I'm at COLUMN, the conference on language modeling.
+
+4
+00:00:10,080 --> 00:00:10,800
+Let's begin.
+
+5
+00:00:11,040 --> 00:00:13,252
+Hi, could you please introduce yourself?
+
+6
+00:00:14,126 --> 00:00:16,196
+Hi, my name is Emmy Liu.
+
+7
+00:00:16,800 --> 00:00:22,500
+I'm a final year PhD student at CMU, and I'm advised by Graham Nupik.
+
+8
+00:00:23,040 --> 00:00:30,756
+And what I study roughly in research is training dynamics of language models and in pre-training and other stages.
+
+9
+00:00:32,320 --> 00:00:33,200
+Amazing.
+
+10
+00:00:33,440 --> 00:00:38,880
+And can you tell me a little bit about this work that you're going to present at Cohen?
+
+11
+00:00:39,790 --> 00:00:40,240
+Yeah.
+
+12
+00:00:40,494 --> 00:00:45,520
+So this work that I'm presenting about today is called What Do Language Models Learn and When?
+
+13
+00:00:45,840 --> 00:00:47,748
+the implicit curriculum hypothesis.
+
+14
+00:00:48,320 --> 00:01:05,252
+And basically, I think this was kind of motivated by a question of we see pre-training as kind of this black box where we just train language models for a very large number of tokens, and then you know, miraculously they uh, you know, gather all this knowledge about the world and all these capabilities.
+
+15
+00:01:05,550 --> 00:01:09,280
+But this was kind of motivated by wanting to understand that process a bit more.
+
+16
+00:01:09,360 --> 00:01:12,868
+And does it have any structure within this huge block of tokens?
+
+17
+00:01:14,400 --> 00:01:15,040
+Amazing.
+
+18
+00:01:15,200 --> 00:01:18,340
+So could you please walk me through what you have done?
+
+19
+00:01:19,566 --> 00:01:19,840
+Okay.
+
+20
+00:01:20,334 --> 00:01:34,020
+Yeah, so this was done in collaboration with some other of my lab mates and my advisor at CMU, as well as some collaborators from Johns Hopkins and Northeastern and USC.
+
+21
+00:01:36,494 --> 00:01:43,840
+So the motivation, as I've said before, for this work is that we often monitor pre-training with this single loss curve.
+
+22
+00:01:44,078 --> 00:01:48,880
+So this would give us a useful summary of whether next token prediction itself is improving.
+
+23
+00:01:49,134 --> 00:02:02,404
+But this kind of averages over many types of behavior, because for instance, what you need to predict the next token on a story is very different from what you need to predict the next token on math and you know, all sorts of other documents in the pre-training corpus.
+
+24
+00:02:03,040 --> 00:02:18,340
+So, for instance, a model could be you know improving at copying or like doing learning text patterns while also struggling with translation, or it might be starting to combine operations that it could already perform separately, which is different from learning a new operation.
+
+25
+00:02:18,702 --> 00:02:22,052
+So these changes can be very hard to see in the aggregate.
+
+26
+00:02:22,350 --> 00:02:30,560
+So the question is kind of if we follow individual capabilities throughout a training run, do we actually find a structured sequence of learning?
+
+27
+00:02:30,720 --> 00:02:38,180
+And if we could do so, this would give us a more informative account of how the model is developing rather than just the loss curve by itself.
+
+28
+00:02:39,840 --> 00:02:47,440
+And one motivation and background to this work comes from this previous paper called the quantization model of neuroscaling.
+
+29
+00:02:47,600 --> 00:02:52,000
+And this was proposed by Michaud and colleagues in 2023.
+
+30
+00:02:52,174 --> 00:03:02,880
+And here, what quantization means is kind of in the physics sense of you know discrete packages of skills rather than you know, the other meaning, which means reduced numerical precision.
+
+31
+00:03:03,214 --> 00:03:17,920
+And the idea here is that you have this smooth skimming curve, which looks like a power law, uh, but this could actually be the aggregate of many individual skills that are being acquired rather than you know acquiring all skills you know 1% at a time.
+
+32
+00:03:18,158 --> 00:03:28,100
+If these skills also have a particular frequency distribution, the idea is if you learn all of these 0-1 skills, learning them can also produce a power law overall.
+
+33
+00:03:28,558 --> 00:03:40,132
+So in this idealized picture, we have you know these frequencies of skills, and you know, in order to reduce loss the fastest, the model should learn them one by one in kind of this order from most frequent to least frequent.
+
+34
+00:03:40,560 --> 00:03:43,108
+So this gives us a useful possibility here.
+
+35
+00:03:43,600 --> 00:03:52,160
+but you know, this is kind of an this is kind of just a hypothesis, and they did some minimal empirical testing, uh, but kind of post talk.
+
+36
+00:03:52,320 --> 00:04:04,836
+But our question is, you know, can this kind of also be something that we can see in aggregate and if we can identify this structure using very concrete and composable tasks and real models?
+
+37
+00:04:06,190 --> 00:04:09,796
+So, yeah, a related idea here is also simplicity bias.
+
+38
+00:04:10,318 --> 00:04:14,372
+So, what this means is that models tend to learn simpler functions earlier.
+
+39
+00:04:14,702 --> 00:04:27,616
+And for language models, one example that's also been seen in previous work is learning, I didn't make the citation here, but learning simpler n-grams or like shorter order n-grams before larger ones.
+
+40
+00:04:27,758 --> 00:04:34,176
+So for instance, learning to model the unigram distribution, then bigrams and trigrams and so forth.
+
+41
+00:04:34,656 --> 00:04:48,484
+But you know, calling something simple isn't really yet a precise prediction because you know it might be that models did learn, you know, simpler n-grams first, but this doesn't exactly tell us, you know, when it's going to acquire a certain type of skill.
+
+42
+00:04:49,134 --> 00:04:55,588
+Simplicity can also depend on the representation, the data, and the task itself in terms of what we define as simple.
+
+43
+00:04:56,176 --> 00:05:04,420
+So we kind of want to move from the broad intuition that these two lines of work gets us to some relationships that we can specify in advance.
+
+44
+00:05:04,974 --> 00:05:13,892
+And you know, in particular, if we construct a task by combining two different operations, do those operations kind of like emerge in the order that we expect them to?
+
+45
+00:05:15,456 --> 00:05:23,108
+So this is what kind of led us to proposing this implicit curriculum hypothesis, and I'll kind of step through the three parts of it.
+
+46
+00:05:23,376 --> 00:05:34,496
+And we call it an implicit curriculum because we're not saying that, you know, you should deliberately create some sort of curriculum throughout pre-training and order the data from easiest to hardest or anything like that.
+
+47
+00:05:34,670 --> 00:05:41,536
+but rather, we're asking whether ordinary pre-training can nonetheless produce a systematic order like a curriculum.
+
+48
+00:05:41,710 --> 00:05:44,976
+even though you know, we're not specifying anything in advance.
+
+49
+00:05:46,606 --> 00:05:49,056
+So, first of all is compositional ordering.
+
+50
+00:05:49,296 --> 00:05:53,536
+So, what this basically means is that, uh, you know, naively.
+
+51
+00:05:53,646 --> 00:06:10,980
+if a task combines two different operations that we specify beforehand, and then we make a composite task by just mashing the two operations together, we would expect its constituents to, uh, kind of emerge before the con before the kind of composed task or at around the same time.
+
+52
+00:06:12,878 --> 00:06:15,396
+The second part is cross-model stability.
+
+53
+00:06:15,936 --> 00:06:26,788
+So the previous related works that I talked about was actually, you know, given the same pre-training data, uh, you know, theoretically or ideally, we should learn things in the same order.
+
+54
+00:06:27,056 --> 00:06:34,852
+But we actually were kind of wondering, you know, language models are trained on you know different data distributions and you know different documents.
+
+55
+00:06:35,278 --> 00:06:42,656
+But one hypothesis that we had is, you know, maybe there should still be a consistent partial order across models and training data.
+
+56
+00:06:42,736 --> 00:06:52,708
+So even if you train models on very different data distributions or from different families and architectures, maybe there should still be some stability, especially in the early parts of training.
+
+57
+00:06:54,254 --> 00:06:56,736
+And the third part is representational alignment.
+
+58
+00:06:56,878 --> 00:07:09,056
+So this one is a bit different from the rest, and it deals more with model internals, but we also thought, you know, if this is kind of consistent, then maybe there's some way to predict what a model is going to learn next from these.
+
+59
+00:07:09,262 --> 00:07:19,844
+So this is what leads us to our third part of the hypothesis, which is that tasks that have a similar representation or look similar inside the model should also have similar learning trajectories.
+
+60
+00:07:20,558 --> 00:07:35,236
+So together these hypotheses kind of ask whether the training and development of a model has structure, whether that structure gets shared across models, and whether this is kind of something that we can see in the model's representations.
+
+61
+00:07:37,646 --> 00:07:42,628
+So, to test this, we need tasks whose relationships that we understand.
+
+62
+00:07:43,216 --> 00:07:51,056
+Because you know, one thing is that for pre-training, usually we use tasks like MMLU or we use GSM8K ARC.
+
+63
+00:07:51,566 --> 00:08:00,388
+These are kind of like broad question answering type data sets, but they kind of combine many different skills that a model needs in order to start answering these questions well.
+
+64
+00:08:01,678 --> 00:08:16,100
+So, in order to do this, we also need some simple tasks that are good enough that small base models can also answer without instruction tuning because we wanted to study pre-training itself and not mix it up with the process of instruction tuning or RLHF.
+
+65
+00:08:16,974 --> 00:08:20,772
+So, in order to do this, we build a suite of 91 different tasks.
+
+66
+00:08:21,038 --> 00:08:26,416
+So 53 are elemental, which means they don't depend on any other task in the set.
+
+67
+00:08:26,894 --> 00:08:33,924
+And we also have 38 composites, which are mixed, you know, which are combinations of some of our elemental tasks.
+
+68
+00:08:34,336 --> 00:08:45,216
+So, like I said, we try to design these to be simple enough that small base models can just perform them from examples in the prompt, and they need to be composable into more complex operations as well.
+
+69
+00:08:45,536 --> 00:08:49,856
+And we presented all of these to the models in in-context learning format.
+
+70
+00:08:50,094 --> 00:08:57,092
+So basically what that means is we have inputs and then we have the inputs given in the table here, and then we have outputs.
+
+71
+00:08:57,390 --> 00:09:04,708
+and we show multiple examples of inputs and outputs so that the model can kind of figure out, you know, this is kind of the task that I'm being asked to do.
+
+72
+00:09:04,974 --> 00:09:14,980
+And we found that small base models are able to kind of reliably produce answers to this, even if they don't really understand you know, the format of a question if you just directly ask them.
+
+73
+00:09:17,390 --> 00:09:21,508
+And here are some also a few examples of tasks that we used.
+
+74
+00:09:21,742 --> 00:09:24,576
+So you can see that they are actually very simple.
+
+75
+00:09:25,056 --> 00:09:34,564
+for this first study, we wanted to kind of like have very clear-cut tasks where we can easily judge, you know, is it correct or incorrect without using the judge or anything like that.
+
+76
+00:09:35,054 --> 00:09:39,696
+So for instance, we have some simple morphology like present to germs, such as run to running.
+
+77
+00:09:39,856 --> 00:09:51,524
+We also have simple word translations, such as hello to bonjour, we also have uh country to capital or like these types of trivia, such as you know, saying the capital of Afghanistan is Kabul.
+
+78
+00:09:52,046 --> 00:10:00,964
+And yeah, we also have arithmetic, uh some logic, as well as extracting, you know, numbers or other types of information from a package.
+
+79
+00:10:01,518 --> 00:10:06,736
+FRCT actually comes from some human cognitive tests that are given.
+
+80
+00:10:06,896 --> 00:10:16,452
+Uh, you know, the complete example isn't there because those ones have longer passages, but basically these are certain cognitive tasks that are given to humans along different dimensions.
+
+81
+00:10:16,816 --> 00:10:28,740
+And lastly, we can also see that you can compose multiple of these elemental tasks, such as like first you can do present adjourned, run to running, and then you capitalized.
+
+82
+00:10:29,102 --> 00:10:32,708
+So most of the compositions that we have are kind of pretty simple things like this.
+
+83
+00:10:35,776 --> 00:10:47,172
+and next we run this evaluation across four different model families, including Olmo, uh Olmo 2 and Olmo 3 uh Pythia, as well as the LM360 models.
+
+84
+00:10:47,630 --> 00:10:55,776
+And what's interesting about the LM360 models is that they have one model that's trained on much more code compared to the others, uh Crystal Coder.
+
+85
+00:10:55,856 --> 00:11:00,004
+So this provides kind of an interesting contrast in training data.
+
+86
+00:11:00,238 --> 00:11:07,620
+And we can also see that the model sizes kind of span like a wide array from 410m to 13b.
+
+87
+00:11:08,974 --> 00:11:21,956
+So, yeah, why we chose these models is because, first of all, they're open weights, and second of all, they also release dense intermediate checkpoints, which allows us to kind of look at what's happening on a granular level during pre-training.
+
+88
+00:11:22,350 --> 00:11:26,500
+And what we focus on is up to one trillion training tokens.
+
+89
+00:11:26,976 --> 00:11:36,736
+this is kind of for practical purposes, as well as because Pythia is only trained to 300 B tokens, so to kind of like make it more fair for all of the models.
+
+90
+00:11:37,038 --> 00:11:41,696
+And basically we have around 20 checkpoints that we're examining for every one of these models.
+
+91
+00:11:41,856 --> 00:11:46,308
+So that's around like every yeah.
+
+92
+00:11:46,958 --> 00:11:56,964
+So basically what we do is we evaluate the same 91 tasks and we kind of evaluate it at each checkpoint to see the trajectory throughout the first one trillion tokens.
+
+93
+00:11:59,566 --> 00:12:03,024
+So, one question as well is like, how do we measure emergence?
+
+94
+00:12:03,214 --> 00:12:11,652
+So, past definitions of emergence kind of focused on, I guess, like something like the first derivative, where you have like a steep slope or something like that.
+
+95
+00:12:12,224 --> 00:12:16,064
+But we also we wanted to have something that was more easily measurable.
+
+96
+00:12:16,384 --> 00:12:18,944
+so what we do is actually pretty simple in the end.
+
+97
+00:12:19,104 --> 00:12:33,264
+So, what we say by emergence is basically the first we set some sort of fixed threshold of competence, such as you can get 80% uh of you know these test set answers correct, or 50%.
+
+98
+00:12:33,824 --> 00:12:37,744
+we kind of like have different thresholds that we try, but they're all pretty consistent actually.
+
+99
+00:12:38,158 --> 00:12:49,188
+So in the main analysis, we use 80%, and you know, ties are allowed because there are some checkpoints at which multiple things kind of like reach 80%, and that's actually pretty common early in training.
+
+100
+00:12:49,584 --> 00:13:03,716
+And we also tried relative thresholds, such as you know, 80% of the overall max that this model reaches, but we found that this was actually very inconsistent because essentially what 80% of the max is varies a lot per model.
+
+101
+00:13:03,984 --> 00:13:13,604
+And you know, a model that actually doesn't do very well might cross this earlier just because 80% of its full performance isn't very impressive at all.
+
+102
+00:13:14,222 --> 00:13:16,420
+So this is kind of like why we choose to use this.
+
+103
+00:13:18,062 --> 00:13:28,384
+I think just also because the training curves tend to be a little bit jagged, we also kind of uh smooth the training curves a bit just to remove some of the noise around fluctuations.
+
+104
+00:13:28,464 --> 00:13:30,820
+And you can kind of see those details in the appendix.
+
+105
+00:13:31,502 --> 00:13:39,684
+And what we're looking for to bring us back to our hypotheses is the fraction of triples where a composite emerges before its prerequisite.
+
+106
+00:13:40,014 --> 00:13:50,784
+So if we have a task C that's equal to A plus B, basically we track when C emerges and when A and B emerge, and C should be at the same time or after to A and B.
+
+107
+00:13:51,424 --> 00:13:55,812
+secondly, we also look at the spearman correlation of the task emergence orders.
+
+108
+00:13:56,206 --> 00:14:10,308
+So basically, as you can see in this figure, we have uh like a few sample trajectories for models of different sizes and from different families, and the dots kind of represent you know when they cross a certain threshold, like 50% in this figure.
+
+109
+00:14:10,544 --> 00:14:20,644
+So basically, we have the order in which all of these tasks emerge, and we're going to just compare that order regardless of when exactly at the number of tokens it actually emerges.
+
+110
+00:14:22,784 --> 00:14:29,828
+Lastly, the third hypothesis that I mentioned asks whether the model's internal representations tell us something about the trajectories.
+
+111
+00:14:30,478 --> 00:14:38,304
+So what we do in order to kind of get internal representations of these tasks is we use an approach from this work called function vectors.
+
+112
+00:14:38,464 --> 00:14:48,864
+And how we extract a function vector is basically we give the in-context demonstrations, as I said, and then basically what we do is we extract from the final token of the prompt.
+
+113
+00:14:49,070 --> 00:14:53,424
+So that's when the model would begin generating its own answer to this question.
+
+114
+00:14:53,584 --> 00:15:02,464
+And basically what we do is we take either from the hidden state or the residual activations from a selected layer.
+
+115
+00:15:02,544 --> 00:15:05,860
+We also do a hyperparameter search on a small held-out subset for this.
+
+116
+00:15:06,542 --> 00:15:11,524
+But basically, once we extract this function vector, that becomes the representation of the task.
+
+117
+00:15:11,984 --> 00:15:14,020
+And now we have all the tasks in this space.
+
+118
+00:15:14,446 --> 00:15:19,504
+So our intuition is that nearby task vectors might correspond to similar patterns of learning.
+
+119
+00:15:19,822 --> 00:15:30,064
+So what we do is just a typical like uh we use a kernel to try to predict, you know, from the accuracies of these nearby tasks, you know, how you know, how high should we be scoring right now?
+
+120
+00:15:30,224 --> 00:15:33,344
+So one caveat is this isn't really predicting into the future.
+
+121
+00:15:33,454 --> 00:15:43,984
+It's just saying that you know we have all these uh task scores from one particular uh time t, and we'd we want to know how we're doing on a task that we didn't evaluate.
+
+122
+00:15:44,064 --> 00:15:48,260
+So let's just look at you know nearby tasks given this function vector.
+
+123
+00:15:50,670 --> 00:15:52,768
+So now let's kind of go over the results.
+
+124
+00:15:53,358 --> 00:16:04,128
+I think first, the first thing to see is that this kind of represents, you know, the dark blue means high correlation of the emergence order, and light blue means like less correlation.
+
+125
+00:16:04,334 --> 00:16:09,408
+And we can see that overall the order is actually quite consistent across models.
+
+126
+00:16:09,742 --> 00:16:21,956
+So, yeah, a correlation of one means perfect agreement here, and we see that many are like at 0.9 or above, and the mean is 0.81 across the 45 pairs.
+
+127
+00:16:23,328 --> 00:16:30,820
+and what's interesting here is recall that Crystal Coder, uh marked Crystal here, was actually trained on much more code than the other models.
+
+128
+00:16:31,088 --> 00:16:40,164
+So, kind of despite its code-heavy training data, it appears to kind of agree quite well with the other models in terms of you know the first trillion tokens of training.
+
+129
+00:16:40,528 --> 00:16:44,928
+Um, this is kind of like also an important detail for the smaller models.
+
+130
+00:16:45,008 --> 00:16:50,528
+You might notice the smaller models like the 410 and Pythia tend to have lower agreement than the others.
+
+131
+00:16:50,848 --> 00:16:56,580
+this is because basically, for smaller models, they might never reach 80% accuracy on some of these tasks.
+
+132
+00:16:56,768 --> 00:17:01,888
+So, what we basically do is we put some of them in the never emerged bucket at the end.
+
+133
+00:17:02,126 --> 00:17:09,568
+So all of those are automatically tied at the very end for a model if the model never kind of learns it to 80% accuracy.
+
+134
+00:17:09,728 --> 00:17:15,716
+So that's why you might see kind of a small difference between the small models and the large models here as well.
+
+135
+00:17:16,686 --> 00:17:20,848
+So, like one caveat again is that this result is kind of about relative order.
+
+136
+00:17:21,008 --> 00:17:28,036
+It doesn't mean that the models learn at identical token counts or you know reach the final accuracy, the same final accuracy overall.
+
+137
+00:17:28,814 --> 00:17:33,444
+larger models tend to have a slightly higher accuracy at the end of training.
+
+138
+00:17:34,048 --> 00:17:47,968
+and they also they learned things, they learned things earlier for some types of data, but interestingly, actually it's not really shifted earlier as you would expect from uh kind of like thinking about this from first principles, which is interesting.
+
+139
+00:17:48,238 --> 00:17:53,828
+But anyways, just to say that there is kind of uh some consistency across model families.
+
+140
+00:17:55,310 --> 00:17:58,916
+And one question that you might have is what this shared order actually looks like.
+
+141
+00:17:59,246 --> 00:18:18,276
+So it's kind of hard to look at the whole thing because there are so many tasks, but roughly speaking, copying is usually the first task to emerge, which is not surprising because basically in-context learning needs something called an induction head to form, and basically that is responsible for copying.
+
+142
+00:18:18,542 --> 00:18:20,128
+So it's kind of not surprising.
+
+143
+00:18:20,208 --> 00:18:23,248
+This is the very first task that kind of like reaches 80%.
+
+144
+00:18:23,822 --> 00:18:27,524
+After that, we have some co-reference and simple morphology tasks.
+
+145
+00:18:28,142 --> 00:18:33,252
+We then have like string operations tasks, such as uppercase and lowercase, and other like simple things like that.
+
+146
+00:18:33,774 --> 00:18:39,168
+Afterwards, we get some morphology and uh you know single word translation starts coming online.
+
+147
+00:18:39,438 --> 00:18:57,764
+And then afterwards, this just says composite, but I would say there's actually another category after morphology, which is math and uh you know, single-step math, multi-step math, it kind of emerges in order because I think we had a single step arithmetic and then multi-step arithmetic, and they kind of like went in that order.
+
+148
+00:18:58,030 --> 00:19:05,636
+And then we have the composite tasks and some of the harder tasks, although some composites also emerge earlier if they're composites of simple things.
+
+149
+00:19:07,008 --> 00:19:11,236
+we can also see the dependencies that we built into the task suite as well.
+
+150
+00:19:11,566 --> 00:19:22,048
+And you know, of the 76 composite and prerequisite relationships, so 54 of them follow the expected order, but you know, 22 inversions remain, so it's not perfectly predictable.
+
+151
+00:19:22,128 --> 00:19:26,288
+Sometimes language models learn things in a slightly different order from what we expect.
+
+152
+00:19:26,688 --> 00:19:34,340
+of these 22 inversions, a lot of them were involving the first letter, were actually involving the first letter like a subtask.
+
+153
+00:19:35,566 --> 00:19:51,940
+So broadly we do find some support for compositional ordering overall, but it's not some universal rule, which kind of makes sense with real language models because you know they're kind of messier than what you would just expect if you didn't do any empirical work and you just kind of thought about what should happen.
+
+154
+00:19:53,902 --> 00:19:59,396
+So the final part is, you know, can representation similarity help predict the trajectories of composite tasks?
+
+155
+00:20:00,142 --> 00:20:03,200
+And I would say this part is maybe the most incomplete part of the paper.
+
+156
+00:20:03,520 --> 00:20:08,932
+There was actually supposed to be a more detailed process here, but we couldn't quite make it work in time.
+
+157
+00:20:09,360 --> 00:20:11,428
+I'm happy to also chat about that as well.
+
+158
+00:20:11,822 --> 00:20:24,800
+But you can see that function vector similarity predicts the held-out tasks like fairly well, but not I wouldn't really say this is perfect, especially you can see that the mean absolute error is quite high for some of the models here.
+
+159
+00:20:25,120 --> 00:20:28,420
+but you can also see some of the examples of predictions.
+
+160
+00:20:28,942 --> 00:20:33,280
+So translate French to English and then uppercase, you can see that's predicted quite well.
+
+161
+00:20:33,440 --> 00:20:45,280
+If you see the black line is the actual training curve, and the predicted rich is kind of like you know, from the function vectors that we have, can we predict the performance?
+
+162
+00:20:45,454 --> 00:20:47,280
+And you can see it's following it quite closely.
+
+163
+00:20:47,680 --> 00:20:55,364
+plural lower is also quite close, but you know, there's a slight discrepancy at the end where it actually predicts that it should go down, but it doesn't.
+
+164
+00:20:55,758 --> 00:21:11,684
+And you can see that what's predicted like that maybe not super well in terms of R squared is translate English to French uppercase, where you can see, okay, maybe the absolute level is a bit similar, but it doesn't exactly follow all the bumps and crevices that are in that training curve.
+
+165
+00:21:12,960 --> 00:21:18,960
+so we can also see one other thing, which is that using only the elemental tasks increases the prediction error quite a lot.
+
+166
+00:21:19,120 --> 00:21:22,400
+So basically there is something interesting happening with the composition.
+
+167
+00:21:22,574 --> 00:21:27,840
+That's not just, you know, if you have A and you have B, you can automatically learn A plus B.
+
+168
+00:21:28,110 --> 00:21:36,560
+It seems that there is some sort of a composition task where the model has to then learn how to combine these two things, and that leads to a lower overall score than for A and B separately.
+
+169
+00:21:36,878 --> 00:21:41,156
+And you know, for future work, I think we could definitely try to extend this to more complex tasks.
+
+170
+00:21:41,280 --> 00:21:46,320
+This is definitely built on our task suite, which is very like simple ICL tasks.
+
+171
+00:21:46,400 --> 00:21:56,356
+And I think one thing that we would eventually like to do is be able to predict, you know, benchmark scores or like more complex capabilities without having to evaluate them all during pre-training.
+
+172
+00:21:57,390 --> 00:21:59,840
+Yeah, so that's the end of the presentation.
+
+173
+00:22:00,000 --> 00:22:01,188
+Thanks for listening a lot.
+
+174
+00:22:01,440 --> 00:22:11,268
+Just to summarize, what we found is basically we asked whether you know there's some sort of implicit curriculum throughout pre-training, and we find some evidence for this across model families.
+
+175
+00:22:11,886 --> 00:22:18,160
+And you know, for future work, we definitely want to kind of like you know, expand on this work a bit more.
+
+176
+00:22:18,240 --> 00:22:30,404
+And I think the long-term goal would be to try to use this understanding to guide some training data choices and kind of steer what models are learning if they are falling behind on some skills or not developing as fast as we would like.
+
+177
+00:22:30,894 --> 00:22:31,588
+So yeah.
+
+178
+00:22:33,040 --> 00:22:33,440
+Thanks.
+
+179
+00:22:33,934 --> 00:22:34,640
+thanks a lot.
+
+180
+00:22:34,880 --> 00:22:38,320
+it's a very interesting, very interesting work.
+
+181
+00:22:39,040 --> 00:22:42,320
+I have a couple of questions to to ask.
+
+182
+00:22:42,640 --> 00:23:00,320
+and I think the most um the most interesting part for me was that prediction on composite tasks, because I was just thinking in general, like in your design, you created composite tasks, right?
+
+183
+00:23:00,400 --> 00:23:02,400
+Out of those simpler ones.
+
+184
+00:23:03,200 --> 00:23:10,720
+but in reality, if I see a task in front of me, if I have a task in mind, how do I know?
+
+185
+00:23:10,926 --> 00:23:12,080
+Is it a simple one?
+
+186
+00:23:12,320 --> 00:23:13,700
+Is it a composite?
+
+187
+00:23:14,160 --> 00:23:32,560
+like I imagine every or a lot of tasks that you um even out of those that you considered in your work to be simple, you can think of them being in some way a bit composite.
+
+188
+00:23:32,720 --> 00:23:41,760
+So as you mentioned yourself, for example, you have a simple task which is just five plus three equal to what?
+
+189
+00:23:42,240 --> 00:23:59,600
+So in your design it's simple, but maybe it's a composite task of understanding what is five, what are the digits, what is five, what is three, and understanding what is uh like uh that plus sign, something like that.
+
+190
+00:23:59,840 --> 00:24:06,756
+So uh what what's your intuition after doing all this work on how to understand?
+
+191
+00:24:07,904 --> 00:24:13,092
+In real world, like which task is simple, which is composite.
+
+192
+00:24:13,774 --> 00:24:15,744
+Yeah, that's a very good point as well.
+
+193
+00:24:15,984 --> 00:24:24,384
+Yeah, I think for us, we kind of like define these in a kind of kind of artificial way, just because we needed to classify some as simple and some as composite.
+
+194
+00:24:24,654 --> 00:24:31,104
+But I think definitely for the model, it doesn't really follow our intuitions of what is simple and what is composite.
+
+195
+00:24:31,662 --> 00:24:37,504
+I think actually in the ordering slide, there was one thing that I didn't mention which was a bit surprising to me as well.
+
+196
+00:24:37,584 --> 00:24:55,424
+But actually, some of the logical, uh, the logical simple tasks were learned before things that we might think of as easier, such as the, I guess, like, maybe some of the simple arithmetic or the translation of single words, because we might think that like, oh, it's actually for children.
+
+197
+00:24:55,504 --> 00:25:07,264
+For instance, they can learn like five plus three, like relatively early, but sometimes it takes time for them to reason logically and think like, oh, you know, what is modus tonnens and stuff like that.
+
+198
+00:25:07,424 --> 00:25:10,464
+So it's kind of interesting that for models, it's the other way around.
+
+199
+00:25:10,702 --> 00:25:20,864
+So I think definitely after doing this work, I also think that we shouldn't necessarily impose the human priors on models in terms of what's simple and what's composite.
+
+200
+00:25:21,104 --> 00:25:38,144
+I think uh like I think that's why we kind of ended up going towards this design of, you know, we just kind of extract model representations and we put them all into this space so that we can kind of tell like, oh, what does the model kind of think is similar and what does the model think is not similar.
+
+201
+00:25:38,478 --> 00:25:44,464
+I think one thing that we tried to do, but actually we didn't really, they didn't really succeed in the end.
+
+202
+00:25:44,544 --> 00:25:51,744
+I think we didn't have enough task coverage is we tried to think like what is actually more simple for the model or what is more composite.
+
+203
+00:25:51,824 --> 00:25:58,404
+And basically what we try to do there is like have all these task vectors and kind of put them into a basis.
+
+204
+00:25:58,638 --> 00:26:07,184
+So do a dimensionality reduction so that we're able to get one basis or shared coordinate system that we can write all these function vectors in.
+
+205
+00:26:07,504 --> 00:26:11,108
+and then we can use that instead to predict, you know, from a task.
+
+206
+00:26:11,726 --> 00:26:19,504
+So like from a new task, we can then project it into this basis and say, like, oh, it's like 50% dimension one, it's like 30% dimension two.
+
+207
+00:26:19,744 --> 00:26:25,184
+And then maybe we can get a breakdown that way if we then you know try to label what is dimension one, what is dimension two.
+
+208
+00:26:25,582 --> 00:26:29,700
+But yeah, I think basically we scrapped that because it didn't quite work in time for this.
+
+209
+00:26:30,094 --> 00:26:49,584
+But I think maybe something like that would be a good path forward, where instead of trying to just say like, "Oh, I think like, I think math is more, uh, like, I think simple arithmetic is easier than logic or something ,". we should instead like try to get the model's representations and try to see like what's the structure in there, to try to figure out like what is composite for the model?
+
+210
+00:26:49,824 --> 00:26:51,044
+like, what is simple for the model?
+
+211
+00:26:51,438 --> 00:26:51,664
+Yeah.
+
+212
+00:26:52,064 --> 00:26:52,384
+Right.
+
+213
+00:26:52,464 --> 00:26:59,904
+And this reminds me of one recent paper that I've just seen maybe a week ago or so.
+
+214
+00:27:00,064 --> 00:27:08,530
+Uh, uh, Nathan Lambert, uh, advertised that in his blog, but that's the work of Michael Nuhovich.
+
+215
+00:27:08,944 --> 00:27:10,144
+basically, and uh.
+
+216
+00:27:10,304 --> 00:27:16,304
+they work with the post-training, not pre-training, but they also try to separate.
+
+217
+00:27:16,384 --> 00:27:24,784
+uh, like just loss, overall loss, into easy, medium, and uh, hard tasks.
+
+218
+00:27:25,424 --> 00:27:35,024
+but it is defined as like all the tasks that are learned first are easy, later, medium, and later hard.
+
+219
+00:27:35,184 --> 00:27:38,224
+So it's pretty much the opposite of what you're doing.
+
+220
+00:27:38,384 --> 00:27:43,264
+You're trying to understand what it means, and they just define it based on the training.
+
+221
+00:27:43,504 --> 00:27:53,504
+But uh like uh in line with that, I wanted to ask uh, do you see you worked with pre training only?
+
+222
+00:27:53,984 --> 00:28:01,344
+So do you see any generalizable maybe patterns that could work for post training as well here?
+
+223
+00:28:01,584 --> 00:28:05,264
+And uh like uh or you think it's something completely different?
+
+224
+00:28:06,222 --> 00:28:15,936
+Yeah, I think actually in a lot of training dynamics work, I've mostly worked with pre-training or mid-training, I guess, which is usually like in the same schedule as pre-training.
+
+225
+00:28:16,142 --> 00:28:30,176
+But I think it's a bit trickier to work with post-training just because like if you think about like kind of where models start during pre-training, it's kind of like they start from all like not really knowing anything or just having this kind of randomish initialization.
+
+226
+00:28:30,336 --> 00:28:33,540
+So it kind of makes sense that the beginning of training is more structured.
+
+227
+00:28:33,870 --> 00:28:41,856
+But I think one thing I guess this is something that I have to check empirically as well, because it might be the case that there is some shared structure in post-training too.
+
+228
+00:28:42,096 --> 00:28:54,756
+But I think one thing that I think about is in post-training is I guess after training, like all these models have kind of like uh navigated through the landscape to different areas, and you know, one maybe one model is over here and one model is over here.
+
+229
+00:28:54,990 --> 00:29:02,148
+So then if you start post-training them, it's kind of like, well, they might start kind of like going into different areas and you know being quite different.
+
+230
+00:29:02,702 --> 00:29:15,364
+So I think like after pre-training, because the models are kind of in different areas, you might see like some more variance in behavior of like what happens once you start like doing SFT or RL on them.
+
+231
+00:29:15,662 --> 00:29:28,016
+Um, like for instance, instance in RL, for example, I think people have found these interesting results where it's like, oh, you can actually do RL with like one example, or you can only do it with wrong, you can do it with only wrong examples, and the model still learns.
+
+232
+00:29:28,334 --> 00:29:31,616
+But that that that effect is actually very dependent on what the model is.
+
+233
+00:29:31,758 --> 00:29:40,576
+So it turns out if the model saw like a lot of similar, um a lot of similar problems during pre-training or mid-training already, then you can kind of do this trick on it.
+
+234
+00:29:40,750 --> 00:29:50,096
+But if it has not seen that, then you know this doesn't work because it doesn't have enough of a foundation in order to make use of, you know, these actually these samples that are like wrong or just one example.
+
+235
+00:29:50,336 --> 00:29:58,576
+So I think this is one example of like how behavior can kind of like be different in post-training, depending on like what kind of happened to the model before.
+
+236
+00:29:58,862 --> 00:30:12,932
+But I think it's kind of an interesting empirical question still of like maybe if we start like just the early stage of instruction following, there might still be some you know structure in terms of like, oh, the model tends to do this first and then learn this first, yeah.
+
+237
+00:30:13,806 --> 00:30:14,336
+Right.
+
+238
+00:30:14,656 --> 00:30:20,256
+So it's uh in general, it looks like there are still several interesting open questions.
+
+239
+00:30:20,416 --> 00:30:27,524
+So my last question to you would be is there any follow-up for this work that you're planning to do?
+
+240
+00:30:28,654 --> 00:30:29,376
+Oh, yeah.
+
+241
+00:30:29,710 --> 00:30:34,176
+So I think right now it's still in early stages because we're writing a grant for it.
+
+242
+00:30:34,478 --> 00:30:45,616
+But I think for one project, we plan to kind of explore some kind of in a similar vein, basically like look at different training trajectories throughout pre-training of different skills.
+
+243
+00:30:45,696 --> 00:30:57,936
+and I think specifically some safety-related stuff, and basically try to see if we can intervene in them or track any like, uh features that predict, you know, whether this is going to be learned or not.
+
+244
+00:30:58,542 --> 00:31:02,244
+I think we're still kind of like working on it, so there aren't like really many details.
+
+245
+00:31:03,296 --> 00:31:19,136
+but I think other than that, I'm also running some applications for this, even though the paper is done because I'm kind of interested, where it's kind of like for this, we use like some pre-trained models which already exist, but maybe despite Crystal Coder, you can say that you know these are actually quite similar.
+
+246
+00:31:19,342 --> 00:31:22,212
+That's why they kind of learn in a similar order.
+
+247
+00:31:22,638 --> 00:31:28,096
+So I think what I'm doing is kind of I, you know, I'm doing some new pre-training runs.
+
+248
+00:31:28,816 --> 00:31:39,716
+so I'll see kind of like, you know, if it show if it shows like uh some differences or if it's still pretty similar if I vary the you know the data distribution quite a lot for these runs.
+
+249
+00:31:40,238 --> 00:31:43,136
+So yeah, I think I'm pretty interested in this direction in general.
+
+250
+00:31:43,216 --> 00:31:47,936
+And uh, you know, I think hopefully I can do some more work before I graduate here.
+
+251
+00:31:48,096 --> 00:31:48,612
+But yeah.
+
+252
+00:31:49,518 --> 00:31:50,016
+Amazing.
+
+253
+00:31:50,176 --> 00:31:55,296
+And looking forward to whatever comes next, maybe at the next uh column.
+

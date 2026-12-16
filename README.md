@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [COLM 2026 in San Francisco. Do All LLMs Learn in the Same Order?](medias/CM4DZ/) | Women in AI Research WiAIR | 2026-12-16 |
 | [Simple Models Can Beat Biology Foundation Models \| Akram Baharlouei, Sr. Staff ML Engineer, Altos](medias/C5A45/) | Frontier Research Club | 2026-12-16 |
 | [AI News: 6 New Models & A Nano Banana Killer](medias/B7SHE/) | Matt Wolfe | 2026-12-16 |
 | [A Potentially Historic AI Breakthrough](medias/A0ATF/) | The AI Daily Brief: Artificial Intelligence News | 2026-12-16 |
