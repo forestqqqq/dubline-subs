@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [AI News: 6 New Models & A Nano Banana Killer](medias/B7SHE/) | Matt Wolfe | 2026-12-16 |
 | [A Potentially Historic AI Breakthrough](medias/A0ATF/) | The AI Daily Brief: Artificial Intelligence News | 2026-12-16 |
 | [5 Concepts to Know for Coding with AI Agents](medias/ZMBNM/) | IBM Technology | 2026-12-15 |
 | [Use Grok Bot Better Than 99% of People (Full Course)](medias/XN2Q7/) | Greg Isenberg | 2026-12-15 |
