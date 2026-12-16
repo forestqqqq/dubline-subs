@@ -1,0 +1,1356 @@
+1
+00:00:03,758 --> 00:00:05,360
+So, hi, and thanks for being here.
+
+2
+00:00:05,440 --> 00:00:06,480
+My name is Akram.
+
+3
+00:00:06,560 --> 00:00:08,932
+I'm a machine learning engineer at Altos Labs.
+
+4
+00:00:09,280 --> 00:00:21,732
+And in case you don't know, Altos Labs is a biotech startup, and the mission is to restore cell health and resilience through cellular rejuvenation in order to cure disease and disabilities that could happen throughout the life.
+
+5
+00:00:22,800 --> 00:00:27,876
+And my talk is about the title is From Tokens to Cells.
+
+6
+00:00:28,160 --> 00:00:32,970
+And this is kind of I'm sharing my perspective as someone like as non-biologist.
+
+7
+00:00:33,200 --> 00:00:36,900
+And then I would like to talk about the engineering challenges of foundation models.
+
+8
+00:00:37,230 --> 00:00:40,516
+Specifically, we apply them for single cell biology.
+
+9
+00:00:41,486 --> 00:00:59,908
+So since I narrowed down to single cell, first I think I need to tell you guys what is single cell, why do we care about it, and then how can we measure single cell data, why it's hard, and some looking at some of the frontier models that trying to model this data, and then some takeaways in the end.
+
+10
+00:01:00,398 --> 00:01:02,720
+So what is single cell and why do we care about it?
+
+11
+00:01:02,880 --> 00:01:06,340
+I would like to start with my favorite example, Yamanaka Factors.
+
+12
+00:01:06,640 --> 00:01:23,172
+In 2006, Shinia Yamanaka discovered four transcription factor, OSKM, when it was overexpressed and introduced to old skin cell, it could reprogram that old skin cell into embryonic like stem cell state.
+
+13
+00:01:23,520 --> 00:01:31,172
+And that was a breakthrough in biology in 2006, and then got him Nobel Prize later in 2012.
+
+14
+00:01:31,662 --> 00:01:49,540
+And the reason is that it kind of like opened up a lot of like opportunities and potential the way that we do medicine from regenerative medicine, like replacing tissues or organ, because if you can like imagine reprogram any cell to the cell that you want, like just like think about the possibilities.
+
+15
+00:01:49,870 --> 00:01:56,720
+And then also to kind of application for reversing disease and then even for like some aging application.
+
+16
+00:01:57,038 --> 00:02:12,388
+For aging specifically, the goal is that what we call it is partial reprogramming, and then we don't want to change this type of the cell, but we want just to kind of restore some of the youthful functionality that we lose as we age.
+
+17
+00:02:12,560 --> 00:02:15,204
+We want to kind of like you know bring that clock back.
+
+18
+00:02:15,840 --> 00:02:31,520
+And I think for this field, for the longevity field, we got the first milestone, I think this year 2026, that we have the first like reprogramming medicine based on OSK, and then it's gonna be tested on human.
+
+19
+00:02:31,600 --> 00:02:34,372
+It's for some age-related eye disease.
+
+20
+00:02:34,960 --> 00:02:44,452
+But it took like you know, kind of 20 years, like from the first breakthrough to something that we can be tested on human, and we don't even know if it's gonna like you know if it's gonna fully work.
+
+21
+00:02:44,960 --> 00:02:46,400
+Now that's one reason.
+
+22
+00:02:46,560 --> 00:03:03,280
+The other reason is that, like, there are, like, you know, this project, like, Human Cell Atlas, and the mission is we want to be able to map every single cell in human body in order to have this holistic, unified view of human cell.
+
+23
+00:03:03,534 --> 00:03:06,720
+and then hopefully we can also model tissue, organ.
+
+24
+00:03:06,960 --> 00:03:09,120
+and at some point, entire human body.
+
+25
+00:03:09,326 --> 00:03:18,720
+And there are terminologies for this in the field, like virtual cell, virtual tissue, virtual organ, to digital twin, virtual human.
+
+26
+00:03:18,960 --> 00:03:42,756
+And then, it might sound like a little bit overloaded, but like the idea and the vision behind this is that the more we can do, like in silico, and then the modeling we do in silico, and then less like, you know, in in animals or in vivo, the better we can do therapeutics and then discover new therapeutics and then kind of like, you know, for uh disease, uh, understanding, disease.
+
+27
+00:03:43,982 --> 00:03:59,620
+And maybe another reason is that I think right now, with the state of the AI, people are familiar with Moore's law that like it started from like you know computers to like you know cell phones to the like GPUs today, that like the compute power is like getting double every year.
+
+28
+00:03:59,856 --> 00:04:06,096
+And then looking on the other side, we kind of have like the exact opposite for drug discovery.
+
+29
+00:04:06,286 --> 00:04:08,576
+It's called uh Iram's law.
+
+30
+00:04:08,736 --> 00:04:24,964
+And then it's really surprising to see that with all these technological advances that we have, technology itself, biotech, AI, the number of drugs that are like developed and approved actually is decreasing per year.
+
+31
+00:04:25,646 --> 00:04:28,576
+And that's really surprising to see.
+
+32
+00:04:28,878 --> 00:04:31,856
+If you look at like the drug development, the entire pipeline.
+
+33
+00:04:32,046 --> 00:04:38,576
+So we have like research and development, and like preclinical, clinical trial, and then final approval.
+
+34
+00:04:38,656 --> 00:04:46,564
+And then every stage, like the whole pipeline, it takes like easily 10 years with billions of billions of dollars to just develop one drug.
+
+35
+00:04:47,056 --> 00:04:56,736
+And the idea with this like you know, virtual cell and then like hopefully at some point digital twins is that can we kind of like you know shorten improve this pipeline?
+
+36
+00:04:56,896 --> 00:05:02,948
+And then also like it's important that like you know, we want to have breakthrough and innovation in every single stage.
+
+37
+00:05:03,376 --> 00:05:17,376
+because like with models like you know, protein design and stuff, we can maybe like uh cut off like a year or two here in research and development, but like clinical trial itself it could take like seven years.
+
+38
+00:05:17,456 --> 00:05:22,656
+So it's really important to have breakthroughs across entire this pipeline.
+
+39
+00:05:23,022 --> 00:05:28,256
+Hopefully, I convinced you that again single cell is important and we need to understand and model it.
+
+40
+00:05:28,718 --> 00:05:31,460
+Let's see how can we measure single cell.
+
+41
+00:05:31,776 --> 00:05:35,056
+So this is just one single cell.
+
+42
+00:05:35,136 --> 00:05:41,536
+It's interesting to see that little tiny organ, there is a lot going on here.
+
+43
+00:05:41,696 --> 00:05:48,228
+So there are different modalities that we can measure, and then every modality is kind of measuring different things.
+
+44
+00:05:48,656 --> 00:06:00,336
+When we um talking about like foundation models, maybe the modality that is more we see these models are trained on is RNA-seq, transcriptomic, is just like the uh gene expression profile.
+
+45
+00:06:00,416 --> 00:06:03,936
+It's about the genes that are expressed, and then in which quantity.
+
+46
+00:06:04,176 --> 00:06:19,936
+We have, for example, a spatial domain to know like you know the location of cells or like or genomics because it's kind of like maybe same for each, almost same for itself maybe not much important, but we have like also morphology about like you know, cell shape and the structure.
+
+47
+00:06:20,238 --> 00:06:34,212
+And one thing is that we have like prototomics, like proteins are the ones that we care the most because they do the function in your body, but they're the hardest actually to measure, and then like the technologies that we have is is expensive and it's very low throughput.
+
+48
+00:06:34,336 --> 00:06:45,136
+So, in order for foundation models like you know what we've seen in ALA lamps to work, we really need a big scale, and then so far, RNA-seq, I would say that is the only modality that is available.
+
+49
+00:06:45,296 --> 00:06:51,536
+Then the other thing is that usually the data is very unimodal, it's hard to get multimodal data.
+
+50
+00:06:51,856 --> 00:06:57,284
+the problem is that with this measuring machine, sequencing machine, they usually destroy their cell.
+
+51
+00:06:57,616 --> 00:07:07,204
+And then in that note, last year we kind of released built this data set It's like multi-modal, but it's conditioned on treatment.
+
+52
+00:07:07,536 --> 00:07:11,844
+It's RNA-Seq and cell painting, two modalities.
+
+53
+00:07:12,096 --> 00:07:17,188
+And the data set is like in uh hugging face, open source, check it out.
+
+54
+00:07:17,710 --> 00:07:26,948
+And but again, like you know, we conditioned on treatment, basically like same biological replicas, same treatment, but we did different measurements.
+
+55
+00:07:27,136 --> 00:07:33,216
+It still is not fully real multimodal, but at least it's under same, you know, same condition.
+
+56
+00:07:33,872 --> 00:07:37,152
+Now let's say we got this single cell data.
+
+57
+00:07:37,232 --> 00:07:41,152
+Like we got like you know let's say there is like talks about one billion cell projects.
+
+58
+00:07:41,312 --> 00:07:45,232
+So far, I think the biggest data set that I've seen is like 500 million.
+
+59
+00:07:45,422 --> 00:07:50,340
+And then let's say we got like 1 billion or 10 million single cell data like RNA SIC.
+
+60
+00:07:50,592 --> 00:07:51,152
+Is this enough?
+
+61
+00:07:51,246 --> 00:07:57,828
+Can we really train the foundation models that we can like it's learning representation that is transferable across different tasks?
+
+62
+00:07:58,352 --> 00:08:01,392
+And the answer is actually it's very hard.
+
+63
+00:08:01,552 --> 00:08:05,476
+And one of the reasons is that single cell data is very heterogeneous.
+
+64
+00:08:05,872 --> 00:08:14,436
+It's notoriously well known in the community that's like very noisy, very sparse and heterogeneous.
+
+65
+00:08:14,672 --> 00:08:31,152
+And one reason that I have here, for example, is that cells are like this living organism, they go through different cycles, phases like dividing, growth, dividing, and then like this happens in birth, like they have like uh what is it like neural cycles?
+
+66
+00:08:31,392 --> 00:08:38,592
+So it's a movie, the cell, and then what we're getting with this measurement machines is like one snapshot from that movie.
+
+67
+00:08:38,752 --> 00:08:42,672
+So I feel like that's another problem that we need to tackle.
+
+68
+00:08:42,832 --> 00:08:50,180
+Maybe like with these instruments that we're measuring data, that's also important to have like more realistic, more realistic data.
+
+69
+00:08:50,606 --> 00:08:59,632
+And then also there are technical reasons as well, like you know, just if you measure like in two different labs, usually you're gonna read differently.
+
+70
+00:08:59,918 --> 00:09:19,332
+And then also one thing here that like talking about this data that is very high-dimensional and astronomical, maybe some people say, oh, maybe quantum computing is something we might need, so we don't know, but it's good to be futuristic and then think about that AI is it's not that AI can solve everything, so it's good to think about like you know, new technologies.
+
+71
+00:09:19,712 --> 00:09:22,372
+Uh yeah, we have still hard problems to solve.
+
+72
+00:09:22,798 --> 00:09:26,500
+But let's say with current state of the AI, what we can do.
+
+73
+00:09:27,712 --> 00:09:32,912
+And then I'm gonna start looking into transformer-based models, like you know, the LLMs, right?
+
+74
+00:09:32,992 --> 00:09:33,988
+Current state of the art.
+
+75
+00:09:34,432 --> 00:09:39,110
+And the data that is fit in this transformer-based model is RNA-6, it's like a matrix.
+
+76
+00:09:39,552 --> 00:09:49,060
+So we have like different cells, and then we have like genes, and then the number of like the quantity, the number of RNA molecules versus uh versus each gene.
+
+77
+00:09:50,062 --> 00:10:01,472
+And then if you look at like some really good models, like there's SCGPT, geneformers, and bunch of like other models in the field, we also pre-trained this model from scratch ourselves.
+
+78
+00:10:01,712 --> 00:10:07,232
+And then what they're trying to do is like saying that we have sentence that is built from tokens.
+
+79
+00:10:07,392 --> 00:10:12,032
+So let's think that a cell is like a sentence that is built from genes.
+
+80
+00:10:12,112 --> 00:10:21,632
+And then in the pre-training task, what is done is like you know, kind of masking a gene expression value and then having the model to predict that.
+
+81
+00:10:21,712 --> 00:10:24,100
+That's like the self-supervised task.
+
+82
+00:10:24,398 --> 00:10:32,912
+And then after, hopefully, we learn some like you know really good embeddings, and then we can you know use this embeddings for downstream, for downstream tasks.
+
+83
+00:10:33,326 --> 00:10:43,152
+Yeah, basically, this is like BERT style, literally like the same model in BERT, and then taking it like directly applying for some a little bit changes, like applying to single-cell data.
+
+84
+00:10:43,342 --> 00:10:54,272
+So these models actually there are really interesting modeling work, like a lot of compute is been, I mean, not at the scale of you know, chat GBT, obviously, but it's still like it's they are expensive to train.
+
+85
+00:10:54,414 --> 00:11:01,860
+But the problem is that these models actually they didn't they didn't do that well comparing to simple, simpler models or maybe linear models.
+
+86
+00:11:02,112 --> 00:11:03,780
+We did like benchmarking last year.
+
+87
+00:11:03,872 --> 00:11:08,112
+We have two papers at Nurepst, and then we did like intensive benchmarking of these models.
+
+88
+00:11:08,192 --> 00:11:19,152
+And then it's known in the community that even though these models like it's expensive, it's a lot of like you know, modeling, we were to get the model work for this data, they're not, you know, they're not moving the needle much.
+
+89
+00:11:19,312 --> 00:11:28,112
+Or the one thing is that they're really good at the data that they are trained on, but for anything outside of that, uh, you know, they don't generalize well.
+
+90
+00:11:28,526 --> 00:11:31,392
+switching from transformer based models to flow matching.
+
+91
+00:11:31,472 --> 00:11:35,392
+Flow matching models are like you know, the one that we're using for image generation, right?
+
+92
+00:11:35,472 --> 00:11:38,992
+Like most of the image generation models are based on flow matching or diffusion models.
+
+93
+00:11:39,072 --> 00:11:42,628
+And then the idea is the model is trained differently, so the idea is that.
+
+94
+00:11:43,360 --> 00:11:47,172
+We start from noise, and then we kind of have this.
+
+95
+00:11:48,160 --> 00:11:51,760
+We want to learn the distribution of the data.
+
+96
+00:11:52,046 --> 00:11:58,400
+So rather than like, you know, trying to compress data to some latent space, we want to learn the distribution of data.
+
+97
+00:11:58,574 --> 00:12:11,920
+So for a single cell, for example, we want to start from Gaussian noise and then learn with some neural networks, learn this velocity field that can transfer this Gaussian noise into the cell state that I want.
+
+98
+00:12:12,000 --> 00:12:17,680
+Let's say, for example, given a perturbation and the cell type, like what is the gene expression profile?
+
+99
+00:12:17,934 --> 00:12:25,120
+So it's the same thing that, for example, when you ask these models, like you know, generate a picture of a cat or dog, it tries to match that.
+
+100
+00:12:25,262 --> 00:12:30,720
+It starts from noise and then match to like you know that image in the entire, like an entire internet.
+
+101
+00:12:31,120 --> 00:12:37,840
+What we found actually, like this paper from my colleagues last year, it went virtual cell challenge last year.
+
+102
+00:12:37,920 --> 00:12:47,428
+And then we found that actually these small flow matching models, they tend to do better comparing to transformers, because one reason is that it's like it's not compressing that data.
+
+103
+00:12:47,662 --> 00:13:03,440
+And then I have like maybe one example here is that uh so the green is the ground truth label, like the training data that we want to learn the distribution, and then the blue is prime flow, uh, like prime flow, how it's matching to the distribution.
+
+104
+00:13:03,680 --> 00:13:18,244
+And then here I have like maybe older methods, CPA, they are like auto-encoder-based models, and then you know what happens is like collapsing to the mean, like it's trying to predict the mean rather than the real distributions.
+
+105
+00:13:19,438 --> 00:13:26,400
+And then, yeah, this model won the virtual cell challenge last year, and then we're hoping that we can scale these models with more data.
+
+106
+00:13:26,670 --> 00:13:27,716
+So that was my talk.
+
+107
+00:13:27,950 --> 00:13:42,080
+Three quick takeaways is that first a single cell is important, it has application to cellular rejuvenation, and then maybe it could be a path to a digital human and also it can help with shortening drug development cycle.
+
+108
+00:13:42,240 --> 00:13:49,732
+And then also we learned that SCRNA-seq is the data that we have it in abundant in kind of a scale, in the scale of these foundation models.
+
+109
+00:13:50,240 --> 00:14:03,840
+and then we need to work on other modalities as well, and also RNA-seq, we want like the instruments like machinery that also can capture the real, like more realistic data of the of the of the cell.
+
+110
+00:14:04,160 --> 00:14:08,356
+And then also flow matching models, it seems they do better than transformer-based models.
+
+111
+00:14:09,120 --> 00:14:21,060
+and again, I think we need more data in order to, more data and high quality data in order to kind of make them work for like unseen data.
+
+112
+00:14:21,360 --> 00:14:23,200
+And then yeah, that was it.
+
+113
+00:14:23,374 --> 00:14:30,720
+And I'll see we have two papers last year, Nurepse, S Genoscope, PERTER Bench, and then Prime Flow also is available on Archive.
+
+114
+00:14:31,040 --> 00:14:31,760
+And thank you.
+
+115
+00:14:31,920 --> 00:14:34,560
+So let me know if you have any questions.
+
+116
+00:14:39,840 --> 00:14:46,148
+Was this Prime Flow model trained on the human gene expression data or also on some model organisms?
+
+117
+00:14:47,200 --> 00:14:48,676
+it's human data.
+
+118
+00:14:49,646 --> 00:14:52,240
+And it's like public data sets that they are available.
+
+119
+00:14:52,320 --> 00:14:56,484
+It's like I think we combine multiple data sets together.
+
+120
+00:14:57,454 --> 00:14:59,300
+and then yeah, I think it's mostly human.
+
+121
+00:14:59,440 --> 00:14:59,684
+Yeah.
+
+122
+00:15:00,526 --> 00:15:01,040
+Oh, okay.
+
+123
+00:15:01,120 --> 00:15:04,640
+And um, can you maybe briefly explain the architecture of the model?
+
+124
+00:15:04,720 --> 00:15:09,280
+As you mentioned that it's not a transformer, it's more yeah, it's like you know, flow matching.
+
+125
+00:15:09,360 --> 00:15:14,240
+What flow matching, I think if I go back to this slide is based on ODE.
+
+126
+00:15:15,438 --> 00:15:25,680
+The example that I can give is like, literally, when you're asking like one of these models, like ChatGPT, to ask to generate a cat image, a Husky image that is blah, blah, blah blah.
+
+127
+00:15:25,760 --> 00:15:29,520
+given the condition, it's like trying to match, because they're probabilistic.
+
+128
+00:15:29,680 --> 00:15:32,640
+like trying to match your condition to the, you know.
+
+129
+00:15:33,360 --> 00:15:36,320
+entire internet is the is the uh data set.
+
+130
+00:15:36,494 --> 00:15:47,108
+And then the way that it's doing is trying to learn from the noise, initial noise, to learn a trajectory, and it's based on ordinary differential equation into the target that you want.
+
+131
+00:15:47,278 --> 00:15:50,160
+And then the target is like, you know, that picture that you want.
+
+132
+00:15:50,320 --> 00:15:58,692
+And here for us is like, oh, we want to see when we perturb this cell with that specific drug or perturbation, what's going to happen to the gene expression data.
+
+133
+00:15:59,054 --> 00:16:03,440
+So it's like based on ODE and ordinary differential equation.
+
+134
+00:16:04,750 --> 00:16:05,520
+And thank you very much.
+
+135
+00:16:05,600 --> 00:16:21,040
+And the last question, if I want to use foundation model for representations, should I first do QC and batch correction if there are several samples measured in different laboratories?
+
+136
+00:16:21,600 --> 00:16:22,000
+Yeah, yeah.
+
+137
+00:16:22,800 --> 00:16:27,040
+especially like biological data is very notorious for like you know batch effect and stuff.
+
+138
+00:16:27,120 --> 00:16:33,508
+So we've done all of this data, we've done a lot of like you know, cleaning, pre-processing, normalization before that.
+
+139
+00:16:33,838 --> 00:16:40,260
+And then we're assuming that you know they data is good, it's good to go, and then we're like, you know, testing, testing the models.
+
+140
+00:16:40,750 --> 00:16:41,680
+Hi, great talk.
+
+141
+00:16:41,840 --> 00:16:42,560
+Thank you very much.
+
+142
+00:16:42,800 --> 00:16:51,520
+I have a quick question about these models, if or I guess like if an out of lab, are you guys focusing on our interpretability?
+
+143
+00:16:51,680 --> 00:16:57,796
+So like to also understand a little bit of what's driving the model's decision?
+
+144
+00:16:58,446 --> 00:17:07,520
+Yeah, I think if we do, I think especially in the gene expression, uh, we try also hopefully to understand why these models are doing better.
+
+145
+00:17:07,694 --> 00:17:12,480
+So specifically for Prime Flow, one thing is that we get the raw gene expression data.
+
+146
+00:17:12,560 --> 00:17:17,520
+So gene expression data usually is like 20,000 scale, right?
+
+147
+00:17:17,680 --> 00:17:18,400
+One sample.
+
+148
+00:17:18,480 --> 00:17:19,360
+So it's really huge.
+
+149
+00:17:19,520 --> 00:17:29,316
+Like image, when you feed an image to these models, image is like 256 by 256 or like something a little bit bigger, but it's not comparable to the scale that we have.
+
+150
+00:17:29,760 --> 00:17:32,960
+And then because of that, and then the data is sparse.
+
+151
+00:17:33,040 --> 00:17:37,120
+So most of current state-of-the-art models, what they do, the first thing is to compress it.
+
+152
+00:17:37,230 --> 00:17:41,680
+Like, you know, do PCA or something, some sort of like compression technique, and then compress it.
+
+153
+00:17:41,902 --> 00:17:53,508
+So what is different here is that we like work on the entire gene expression space and then use a specific model, it's called UNET, and then work on that.
+
+154
+00:17:53,920 --> 00:18:05,440
+that's why I thought like, you know, one of the reasons that you know it's doing better, and also like kind of giving us this, maybe, you know, one of the reason interpretation that like you know why this model is doing better.
+
+155
+00:18:05,600 --> 00:18:15,300
+But also in general, you can we have like that benchmark and you can look at like you know different genes, like you know, their relationships to get some sort of interpretability.
+
+156
+00:18:15,680 --> 00:18:24,196
+but in general, we know that like you know, these foundation models they're notorious for, you know, we know they're working well, but really, really understand what's going on sometimes.
+
+157
+00:18:24,800 --> 00:18:26,468
+it's not it's not easy, it's not obvious.
+
+158
+00:18:27,310 --> 00:18:28,960
+Hi, thank you so much for a great talk.
+
+159
+00:18:29,040 --> 00:18:31,680
+I have two questions, both related kind of to quality.
+
+160
+00:18:31,920 --> 00:18:38,372
+So, as you mentioned, there you know, there's more single-cell data, transcriptomic data than some of these other modalities, but it's still limited.
+
+161
+00:18:38,560 --> 00:18:43,268
+So, how are you preventing data leakage when you're trimming these models in such a limited data set?
+
+162
+00:18:43,470 --> 00:18:50,480
+And then also when it comes to kind of like once you've already run the model, are you noticing any tissue type effects or batch effects or any of that?
+
+163
+00:18:50,560 --> 00:18:54,560
+I'm an oncologist, so it's definitely something I think a lot about when it comes to cancer data.
+
+164
+00:18:54,640 --> 00:18:58,640
+So, assuming this is like healthy tissue, are you noticing any sorts of those factors?
+
+165
+00:18:59,200 --> 00:19:00,000
+Yeah, great question.
+
+166
+00:19:00,174 --> 00:19:08,804
+First question, yeah, actually we do carefully design our splits in a way that, like, you know, test spillet is separated from like the training.
+
+167
+00:19:09,280 --> 00:19:16,240
+And then we test the model on the data that is never seen, never seen, but otherwise, like, you know, it would be cheating.
+
+168
+00:19:16,334 --> 00:19:21,476
+And then usually you will notice because you know all of a sudden you see that the model is doing really well.
+
+169
+00:19:22,160 --> 00:19:27,520
+that one thing, yeah, we do a lot of data pre-processing when when we're splitting that, it's really important.
+
+170
+00:19:27,918 --> 00:19:36,708
+And then for batch effect, yeah, I think it's uh there are like uh computational way to kind of mitigate that.
+
+171
+00:19:37,280 --> 00:19:48,160
+but in general, also we're trying also to generate some of the data in-house and then also just using some computational way to help with the data that is coming from outside.
+
+172
+00:19:48,400 --> 00:19:51,840
+But that's actually a real problem.
+
+173
+00:19:52,000 --> 00:19:56,480
+Usually, like if you get the data from one place, you get a really good performance.
+
+174
+00:19:56,560 --> 00:20:03,556
+And the moment you start combining two different data sets because you want to scale your data, and then like you know, we see all the all these problems.
+
+175
+00:20:05,294 --> 00:20:14,080
+yeah, I think I'm really hoping also with like good measurements, instruments, actually, that also they can they can help with it.
+
+176
+00:20:14,160 --> 00:20:18,240
+And I know that CZI they have this project of like billion cell projects.
+
+177
+00:20:19,200 --> 00:20:24,580
+so hopefully you know it's gonna be like you know, really huge data set and coming from one lab.
+
+178
+00:20:25,440 --> 00:20:26,080
+so yeah.
+
+179
+00:20:26,894 --> 00:20:30,160
+Sorry, just to claim have you noticed any tissue type effect though in your model?
+
+180
+00:20:30,240 --> 00:20:37,092
+Like is it performing better on like liver because liver is so overexpressed in single cell transcriptomics or have you not really looked at the breakdown yet?
+
+181
+00:20:37,760 --> 00:20:45,092
+Maybe not, because we're not right now we're not looking into tissue at at least, you know, at this level.
+
+182
+00:20:46,160 --> 00:20:55,108
+but yeah, I'm not sure how it's gonna but we look at like different tissues, like so far it's not it's not just like in one one specific tissue.
+
+183
+00:20:55,360 --> 00:20:56,800
+It's uh general.
+
+184
+00:20:58,734 --> 00:20:59,296
+The data, yeah.
+
+185
+00:20:59,502 --> 00:21:01,296
+Could be interesting to see substrating Minuto.
+
+186
+00:21:01,456 --> 00:21:01,856
+Thank you so much.
+
+187
+00:21:01,936 --> 00:21:02,256
+Yeah, yeah.
+
+188
+00:21:02,382 --> 00:21:07,428
+Hopefully with what is it like because also you need uh like this special dimension as well.
+
+189
+00:21:07,662 --> 00:21:08,068
+But yeah.
+
+190
+00:21:08,430 --> 00:21:08,816
+Thank you.
+
+191
+00:21:09,216 --> 00:21:10,096
+That's for the tough.
+
+192
+00:21:10,190 --> 00:21:14,336
+Uh not in the field, but I feel very much inspired by the speech.
+
+193
+00:21:14,416 --> 00:21:24,676
+And just a curious question, uh, from the BCI brain computer interface, can we still see neurons as tokens and a neural circuit maybe as a census?
+
+194
+00:21:25,038 --> 00:21:27,204
+And so that we can neural.
+
+195
+00:21:27,502 --> 00:21:31,204
+I mean the neurons in the brain is actually the basic brain cells, right?
+
+196
+00:21:31,726 --> 00:21:32,096
+Yeah.
+
+197
+00:21:32,526 --> 00:21:35,376
+I saw uh like you know, I've also I'm not a biologist.
+
+198
+00:21:36,656 --> 00:21:39,376
+but I think we're looking at single cell, right?
+
+199
+00:21:39,456 --> 00:21:47,364
+And then a single cell means, you know, anywhere, you know, anywhere either like so or also neurons would be like in a part of that.
+
+200
+00:21:48,096 --> 00:21:55,936
+Uh but yeah, it's like you know, going to like you know, tissue, I think that's uh that would be a different, different model.
+
+201
+00:21:56,016 --> 00:22:00,096
+Like I mean, which virtual virtual tissue would be the one that's gonna answer that.
+
+202
+00:22:00,430 --> 00:22:04,976
+But yeah, it's mostly the focus is single cell no matter which organ or tissue.
+
+203
+00:22:05,056 --> 00:22:05,376
+Yeah.
+
+204
+00:22:05,710 --> 00:22:10,016
+Hi, I'm wondering to unify your cross-sectional data.
+
+205
+00:22:10,256 --> 00:22:14,416
+Do you use a Bayesian model at all?
+
+206
+00:22:14,576 --> 00:22:19,616
+Is that like a framework that you guys use, Or what do you think?
+
+207
+00:22:20,096 --> 00:22:23,136
+I think like it's like classical statistical model.
+
+208
+00:22:23,216 --> 00:22:24,670
+I think we did on our ablation.
+
+209
+00:22:25,136 --> 00:22:30,628
+I think in our paper C Genoscope, I think we looked at a lot of models, we benchmarked them.
+
+210
+00:22:31,136 --> 00:22:36,816
+But here mostly is about funding because people are very excited about AI and then foundation models.
+
+211
+00:22:36,896 --> 00:22:38,416
+And then I was very excited.
+
+212
+00:22:38,496 --> 00:22:43,056
+I was previously at Meta and then I was working on Instagram data and then multimodal.
+
+213
+00:22:43,136 --> 00:22:49,136
+I was like, oh, I can do multiple model in biology, and then I came to the realization that oh wow, it's very hard.
+
+214
+00:22:49,326 --> 00:22:52,976
+Yeah, so the classical method, yeah, we have it in our benchmark as well.
+
+215
+00:22:53,358 --> 00:22:53,616
+but the good.
+
+216
+00:22:53,936 --> 00:22:55,616
+We're all saying that that's uh right.
+
+217
+00:22:56,016 --> 00:22:57,376
+They're doing better, honestly.
+
+218
+00:22:57,582 --> 00:23:01,376
+Some of them are doing better for single-cell data, but not with flow matching.
+
+219
+00:23:01,456 --> 00:23:05,696
+I feel like flow matching since you're trying to kind of match fit to the distribution.
+
+220
+00:23:05,776 --> 00:23:07,616
+I feel like there is more hope.
+
+221
+00:23:07,696 --> 00:23:10,576
+And also hopefully it can scale better with more data.
+
+222
+00:23:11,022 --> 00:23:12,176
+Thank you so much for the talk.
+
+223
+00:23:12,496 --> 00:23:14,976
+I'm really curious about Prime Flow specifically.
+
+224
+00:23:15,216 --> 00:23:25,456
+I noticed that in the paper it says that the perturbations are one-hot encoded, and so there's no context of exactly like representation for the perturbation.
+
+225
+00:23:26,336 --> 00:23:35,536
+now given that you can build upon prime flow, how would you go about one creating representation for perturbation and including that in the flow matching?
+
+226
+00:23:35,936 --> 00:23:36,736
+Yeah, great question.
+
+227
+00:23:36,942 --> 00:23:42,656
+Yeah, I think one thing to do is obviously use the prior knowledge about perturbation.
+
+228
+00:23:42,830 --> 00:23:49,380
+So we can get the embeddings and then condition on that instead of one-hot encoding.
+
+229
+00:23:49,806 --> 00:23:55,936
+But in general, I think we didn't get good results with prior knowledge.
+
+230
+00:23:56,110 --> 00:24:06,976
+I think mostly that is this embeddings that we're getting is very I would say maybe it's either very general or it's like since it's already compressed, maybe it's losing some biological signal.
+
+231
+00:24:07,056 --> 00:24:08,176
+I'm not quite sure.
+
+232
+00:24:08,416 --> 00:24:11,856
+But yeah, that would be something that uh something to do.
+
+233
+00:24:12,334 --> 00:24:12,816
+Okay, awesome.
+
+234
+00:24:12,976 --> 00:24:17,296
+And quick second question Do you notice that flow matching models perform better?
+
+235
+00:24:17,456 --> 00:24:21,284
+Like, do they uphold scaling laws when you train on more data?
+
+236
+00:24:22,016 --> 00:24:22,736
+that's a good question.
+
+237
+00:24:22,896 --> 00:24:25,376
+Yeah, actually, this is like, you know, we're going to update this paper.
+
+238
+00:24:25,614 --> 00:24:29,956
+Like it is actually my contribution that hopefully, you know, we have more baselines.
+
+239
+00:24:30,656 --> 00:24:31,300
+yes, yeah.
+
+240
+00:24:31,616 --> 00:24:40,336
+Yeah, that's actually it's a it's a curse because you want to like add more data, but at the same time, since they're not coming from the same source, it's really hard.
+
+241
+00:24:40,416 --> 00:24:42,820
+You have to like align them and do the pre processing.
+
+242
+00:24:43,296 --> 00:24:46,176
+but as long as we can take care of that, yes, yeah.
+
+243
+00:24:46,256 --> 00:24:47,216
+It works better.
+
+244
+00:24:47,296 --> 00:24:47,456
+Yeah.
+
+245
+00:24:47,696 --> 00:24:48,256
+Thank you so much.
+
+246
+00:24:49,358 --> 00:24:50,436
+Hi, thank you for the talk.
+
+247
+00:24:51,854 --> 00:24:58,144
+So my question is so we're we're having these methodologies that give us static destructive snapshots.
+
+248
+00:24:58,224 --> 00:25:02,052
+And I hear you're alluding to other data collection methods.
+
+249
+00:25:02,224 --> 00:25:08,944
+So I'm wondering, I'm concerned that the AI is going to be hallucinating the missing temporal physics.
+
+250
+00:25:09,024 --> 00:25:22,784
+And so I'm curious to hear what data collection modalities you're excited about that are nascent, or if you could wave a magic wand, what would you have someone build to provide us the temporal data that we're sorely missing?
+
+251
+00:25:23,584 --> 00:25:24,944
+Yeah, that's a good question.
+
+252
+00:25:25,104 --> 00:25:34,384
+I think that's my concern that uh I personally think that because right now, even single cell, we shouldn't take that for granted, is a big breakthrough still for this field.
+
+253
+00:25:34,638 --> 00:25:43,460
+Like we're able to sequence single cell, and then it's really you know high throughput with PC on and stuff, you can get like you know, millions of cell uh sequenced.
+
+254
+00:25:43,758 --> 00:25:55,824
+But what I would like to say is kind of like you know, a machine instruments that it can take this like uh like the temporal aspect or like the life cycle of the cell rather than just giving the snapshot.
+
+255
+00:25:55,918 --> 00:26:03,428
+I personally I'm not aware of like such an instrument you know it's there, but I think it would be you know great, great to have.
+
+256
+00:26:05,134 --> 00:26:05,348
+yeah, sure.
+
+257
+00:26:06,030 --> 00:26:06,944
+This was a great talk.
+
+258
+00:26:07,278 --> 00:26:12,544
+could you explain a bit more about why you chose to not have the kind of latent space for the flow matching model?
+
+259
+00:26:12,624 --> 00:26:14,144
+Because that's pretty unusual, right?
+
+260
+00:26:14,224 --> 00:26:15,410
+For like flow matching model.
+
+261
+00:26:15,584 --> 00:26:19,184
+Yeah, we did actually ablation that we're going to publish that work.
+
+262
+00:26:19,344 --> 00:26:20,704
+So we did ablation actually.
+
+263
+00:26:20,864 --> 00:26:32,864
+That's like uh uh that's intentional, and then the reason is that we feel like you know, when we compress saying to latent space, we're losing some some biological biological signal.
+
+264
+00:26:33,134 --> 00:26:49,184
+That's how much signal yeah, because I've worked on like trajectory for like single cell data before, and I think at least in the which one massive data sets, um in our data sets, even if you did a PCA with let's say 20 components, you actually retain most of the information because we're also we have actually ablation in the paper.
+
+265
+00:26:49,326 --> 00:26:52,304
+So I didn't like it, would be uh like this is a short talk.
+
+266
+00:26:52,464 --> 00:26:55,264
+I couldn't like put the results, but we have ablation actually.
+
+267
+00:26:55,344 --> 00:27:01,344
+We did use PCA and versus like just the raw gene expression, and we got like better performance.
+
+268
+00:27:01,710 --> 00:27:05,184
+And then my second question is kind of related to the foundation model aspect of it.
+
+269
+00:27:05,294 --> 00:27:07,024
+So normally when we train a foundation model, right?
+
+270
+00:27:07,104 --> 00:27:09,124
+We are primarily interested in the embedding.
+
+271
+00:27:10,414 --> 00:27:11,184
+How are you using this?
+
+272
+00:27:11,664 --> 00:27:20,224
+Are you using this as a foundation model right now at all, or are you using it purely as a generative model to generate kind of a cell given, let's say a tissue and perturbation context?
+
+273
+00:27:20,704 --> 00:27:28,384
+the goal of foundation model is like using some uh represent learning some representation that is transferable, right?
+
+274
+00:27:28,944 --> 00:27:37,220
+And then here for prime flow specifically, is that right now, yeah, it's like you know, generative, more of a generative uh like you know model.
+
+275
+00:27:37,518 --> 00:27:41,284
+How would I do it differently if I want to get latent space?
+
+276
+00:27:41,902 --> 00:27:56,388
+I think the way that the model is designed, I think, because it has this unit structure, maybe in the middle we can get some latent vector if we want.
+
+277
+00:27:56,944 --> 00:27:59,024
+but yeah, I think also good question.
+
+278
+00:27:59,104 --> 00:28:03,524
+If we don't want to generate, how do we generalize?
+
+279
+00:28:04,462 --> 00:28:06,384
+Thank you for the excellent presentation.
+
+280
+00:28:06,638 --> 00:28:16,356
+As AI models become increasingly capable in biology, where do you think the biggest opportunity still lies for collaboration outside academia?
+
+281
+00:28:16,814 --> 00:28:17,584
+Is it better?
+
+282
+00:28:17,824 --> 00:28:24,004
+Database, automatic experiments, foundation models or translation discoveries into startups.
+
+283
+00:28:24,302 --> 00:28:29,424
+I'd like to hear you study on where is the next breakthrough ecosystem we emerge.
+
+284
+00:28:29,584 --> 00:28:29,860
+Thanks.
+
+285
+00:28:30,606 --> 00:28:31,504
+I didn't quite get the question.
+
+286
+00:28:31,584 --> 00:28:32,464
+What's the question exactly?
+
+287
+00:28:32,624 --> 00:28:33,424
+Ecosystem for what?
+
+288
+00:28:34,734 --> 00:28:36,708
+the breakthrough ecosystem we are emerge.
+
+289
+00:28:37,038 --> 00:28:40,224
+Uh for for biology specifically, or uh Yeah.
+
+290
+00:28:40,686 --> 00:28:49,424
+Yeah, because this is like, you know, I know that AI is overloaded, especially for biology and foundation models, but personally I'm not, you know, we're not there yet.
+
+291
+00:28:49,806 --> 00:28:50,464
+We're not there yet.
+
+292
+00:28:50,544 --> 00:28:55,108
+And these are the like, you know, the issues that concern that I drained.
+
+293
+00:28:55,504 --> 00:28:58,544
+And the big reason I would say data, right?
+
+294
+00:28:58,798 --> 00:29:01,700
+Data is the first, like, first is the scale.
+
+295
+00:29:01,904 --> 00:29:12,644
+Like uh can you imagine like ChatGPT being trained on like 100 million, you know, or even 1 billion, like you know, it's not it's nothing to generalize, and also the way that we capture the data.
+
+296
+00:29:13,904 --> 00:29:21,104
+but I'm like you know hopeful that there is a lot of like there's a lot of like attention and work you know in the community.
+
+297
+00:29:21,198 --> 00:29:24,544
+So I'm like really hopeful that you know we can we can go there.
+
+298
+00:29:24,846 --> 00:29:31,904
+There and then also the spiritual cell projects, like you know, digital himas, there is a lot of like you know, different companies, startups they are working towards that.
+
+299
+00:29:32,078 --> 00:29:35,024
+So I'm optimistic that you know we will have a breakthrough.
+
+300
+00:29:35,184 --> 00:29:37,824
+Then I don't know, but yeah, hopefully soon.
+
+301
+00:29:39,342 --> 00:29:41,120
+So thank you very much for the talk.
+
+302
+00:29:41,200 --> 00:29:42,240
+It was very interesting.
+
+303
+00:29:42,926 --> 00:29:52,740
+I'm not at all like very well versed on single cell data, but I was listening to you talk about kind of the difficulties with single cell data about how it's very heterogeneous and noisy and sparse.
+
+304
+00:29:53,550 --> 00:30:05,040
+And so I was wondering with respect to single cell data, are you operating on a scale where there are kind of fundamental biological limits against data collection?
+
+305
+00:30:05,200 --> 00:30:07,908
+And if so, will synthetic data help with this?
+
+306
+00:30:08,494 --> 00:30:17,124
+Yeah, synthetic data also I think is one of the because for some of these data sets, like synthetic data is like helping with the scale.
+
+307
+00:30:17,840 --> 00:30:30,532
+Uh uh, but I think in general, I feel like uh if you have like, you know, let's say, for example, the CZI effort effort that like a lot of data from single lab, maybe that would be very helpful.
+
+308
+00:30:30,880 --> 00:30:36,932
+But still, I would like to see more data from like, you know, different labs uh coming together.
+
+309
+00:30:37,840 --> 00:30:44,836
+well, my first question was like, is the actual biological substrate here, is that what makes the data collection hard?
+
+310
+00:30:45,678 --> 00:30:50,400
+Like uh the fact that it is For RNA-Seq, no, because it's pretty high throughput, right?
+
+311
+00:30:50,480 --> 00:30:54,276
+Like the way that we can do single cell uh sequencing is very high throughput.
+
+312
+00:30:54,960 --> 00:30:58,980
+Um it's hard, meaning that it's not like internet scale for sure.
+
+313
+00:30:59,440 --> 00:31:01,028
+you have to do the experiments, right?
+
+314
+00:31:01,454 --> 00:31:01,840
+Still.
+
+315
+00:31:02,062 --> 00:31:06,980
+And then like you know, given like in human or labs, they need to do that and then doing the protocol and stuff.
+
+316
+00:31:07,406 --> 00:31:13,572
+So it wouldn't scale like, you know, magically, like you know, trillion or something.
+
+317
+00:31:14,160 --> 00:31:18,480
+but also at the same time, we already said that it's very heterogeneous, right?
+
+318
+00:31:18,560 --> 00:31:19,760
+It's very noisy, right?
+
+319
+00:31:19,840 --> 00:31:35,140
+Even with one billion, maybe we're going to move the needle a bit but yeah, I wouldn't be surprised at I or like you know, we have a like in a real breakthrough or the model that is like you know, doing and also the other thing is that we see the nature is very multimodal, right?
+
+320
+00:31:35,406 --> 00:31:38,212
+So RNA-Seq is one, one modality.
+
+321
+00:31:38,320 --> 00:31:41,380
+Also, we want to look at like in other modalities as well.
+
+322
+00:31:41,582 --> 00:31:45,840
+Um the single cell, it's the name is single cellular is such a complex organism.
+
+323
+00:31:46,080 --> 00:31:48,560
+There is a lot going on in that tiny, tiny thing.
+
+324
+00:31:48,640 --> 00:31:49,120
+So yeah.
+
+325
+00:31:49,902 --> 00:31:51,280
+Uh wonderful presentation.
+
+326
+00:31:51,502 --> 00:31:57,476
+So you start saying like that longevity and aging was one of the main focus of Altos Labs.
+
+327
+00:31:58,862 --> 00:32:03,268
+What motivates Altos Labs to invest in these new foundation models?
+
+328
+00:32:03,566 --> 00:32:05,732
+What kind of diseases are you going to tackle next?
+
+329
+00:32:06,606 --> 00:32:12,740
+Yeah, the mission of I studied the mission of Altos Labs, cure disease that could happen throughout life.
+
+330
+00:32:13,070 --> 00:32:21,572
+For foundation model specifically on single cell, I mentioned that we want to restore cell health and resilience through cellular rejuvenation.
+
+331
+00:32:21,742 --> 00:32:24,720
+So we're looking at cell level, right?
+
+332
+00:32:24,974 --> 00:32:27,972
+So that's what we want to understand, understand single cell.
+
+333
+00:32:28,160 --> 00:32:39,748
+The other ways that you can try all the combination of the drugs, like try this, drug that, usually like it's astronomical, like they're like 10 to the power of like really, like it's a really big number.
+
+334
+00:32:40,014 --> 00:32:43,524
+Uh so it's not possible in our generation lifetime.
+
+335
+00:32:43,920 --> 00:32:49,120
+Uh and the the with this model, the hope is we can like reduce the search space.
+
+336
+00:32:49,200 --> 00:33:00,036
+I would say it's a search problem in in general, and also I threw out like you know, even quantum computing out there because it's kind of like you know, maybe out of the capacity of what you know we have currently.
+
+337
+00:33:00,560 --> 00:33:15,840
+so basically it's like we want this model to predict what are the best experiments that we can do in the lab, or even for you know for the drug, in general for drug development, they want that like uh you know, is they are druggable, they're not like you know toxic, you know, they are safe.
+
+338
+00:33:16,014 --> 00:33:19,360
+So there are so many things, so many things to try, so many combinations.
+
+339
+00:33:19,630 --> 00:33:26,948
+So that's why the more AI can help, the better, the faster this whole drug development cycle going to be.
+
