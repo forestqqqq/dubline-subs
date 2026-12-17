@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [OpenAI's AI Wrote 700 Math Papers. Engineers Still Won't Trust AI With Their Code.](medias/MBBHN/) | AI News & Strategy Daily \| Nate B Jones | 2026-12-17 |
+| [UI/UX Design Full Course 2027 \| Learn Web Designing Complete Course  for Beginners \| Simplilearn](medias/KPSX2/) | Simplilearn | 2026-12-17 |
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
 | [Every Type of Current Sensor Explained](medias/M7PM2/) | ElectrArc240 | 2026-12-16 |
 | [Art of Analog Circuit Linear Analysis - Jaeha Kim \| Circuit Insights - ISSCC 2023 (3)](medias/KEAGX/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-16 |
