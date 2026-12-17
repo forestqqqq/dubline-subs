@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [Embedded Systems Explained for Beginners \| Real-Time Systems, Architecture & Electronics](medias/HG2CN/) | ALSOFT | 2026-12-16 |
 | [NCM Is this the End of LLMs?](medias/H7CCD/) | Kai | 2026-12-16 |
 | [Codex & AI Coding Agents - Learn Agentic Coding](medias/G5G5K/) | freeCodeCamp.org | 2026-12-16 |
 | [What Is MLflow? \| How MLflow Works \| Learn MLflow, Experiment Tracking & MLOps \| Simplilearn](medias/FGSBR/) | Simplilearn | 2026-12-16 |
