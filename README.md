@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [How to Build a GPT from Scratch](medias/ZBQR2/) | Green Code Codes | 2026-12-17 |
+| [Make cool things with AI that people buy (Gemini 4 Argon)](medias/W2A3R/) | Greg Isenberg | 2026-12-17 |
 | [OpenAI's AI Wrote 700 Math Papers. Engineers Still Won't Trust AI With Their Code.](medias/MBBHN/) | AI News & Strategy Daily \| Nate B Jones | 2026-12-17 |
 | [UI/UX Design Full Course 2027 \| Learn Web Designing Complete Course  for Beginners \| Simplilearn](medias/KPSX2/) | Simplilearn | 2026-12-17 |
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
