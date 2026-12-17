@@ -1,0 +1,852 @@
+1
+00:00:00,142 --> 00:00:01,444
+Okay, so picture this.
+
+2
+00:00:01,710 --> 00:00:08,292
+It's 2 a.m. and you're sitting there staring at the screen, watching that little cursor blink over and over.
+
+3
+00:00:08,846 --> 00:00:18,400
+Your AI chatbot is working on the 2000-word analysis you asked it for, and it has been thinking for what feels like an actual geological era.
+
+4
+00:00:18,574 --> 00:00:31,012
+Your coffee has gone cold and your patience went with it, and at some point your brain starts doing that dark thing where you start working out whether you could have just written the whole thing yourself by now, faster and with fewer existential crises.
+
+5
+00:00:31,598 --> 00:00:40,580
+I've been there more times than I want to admit, and every single time I end up asking the same question, which is, why is this thing so slow?
+
+6
+00:00:40,960 --> 00:00:52,324
+Where in 2026, I have a GPU that renders 3D graphics in real time, and somehow my AI still can't write a paragraph without stopping to catch its breath after every single word.
+
+7
+00:00:52,846 --> 00:01:01,028
+And then on October 14th, a Stanford team drops a post on X, and suddenly half a million people are reading about something called NCM.
+
+8
+00:01:01,486 --> 00:01:07,120
+It stands for Next Concept Modeling, and it supposedly writes text 31 times faster.
+
+9
+00:01:07,406 --> 00:01:19,044
+And it's not only faster, but apparently better at certain tasks too, which is when the video titles start flying, with the end of LLMs, is GPT dead, and everything changes now.
+
+10
+00:01:19,406 --> 00:01:23,364
+Now, I watched those videos and I read the paper along with the GitHub repo.
+
+11
+00:01:23,600 --> 00:01:27,204
+And I went from excited to confused to surprised.
+
+12
+00:01:27,440 --> 00:01:31,920
+Although the surprise was about something completely different from what the thumbnail promised.
+
+13
+00:01:32,238 --> 00:01:35,620
+That ride from hype to reality is what I want to take you through today.
+
+14
+00:01:35,886 --> 00:01:49,220
+So we'll work out what NCM actually is, what it threatens and what it doesn't, and most importantly what it means for you, whether you're running models on your own machine, paying for API access, or just trying to understand where all of this is going.
+
+15
+00:01:49,550 --> 00:01:55,200
+Before we get into what NCM does though, it is worth explaining why people are so hungry for an answer here.
+
+16
+00:01:55,440 --> 00:01:59,844
+The problem is real, even if the solution is more nuanced than a thumbnail can capture.
+
+17
+00:02:00,320 --> 00:02:08,000
+Every chatbot you use right now writes text one token at a time, where a token is roughly a word or sometimes a piece of a word.
+
+18
+00:02:08,240 --> 00:02:20,452
+And the brutal architectural truth we're up against is that token 500 cannot start until token 499 is completely done, with no shortcut around that and no exception to it.
+
+19
+00:02:20,800 --> 00:02:29,956
+So if you ask for a 1000 token response, the model takes 1000 sequential steps, and each of those steps costs the same amount of work.
+
+20
+00:02:30,160 --> 00:02:35,524
+And to write a single token, your GPU has to read all of the model's weights out of memory.
+
+21
+00:02:35,982 --> 00:02:42,436
+For a normal dense model, all of them really does mean all of them, on every step and every time.
+
+22
+00:02:43,054 --> 00:02:45,316
+Let me put that in terms that actually feel painful.
+
+23
+00:02:45,646 --> 00:02:57,508
+Imagine you're writing an essay where before each new word, you have to read your entire 800-page writing textbook first, and then read it again for the next word, and again for the one after that.
+
+24
+00:02:58,222 --> 00:03:02,788
+That's the computational equivalent of what's happening when your AI writes left to right.
+
+25
+00:03:03,120 --> 00:03:16,068
+Now, when we look at a model with 16 GB of weights writing a 1024 token answer, we're moving over 16,000 gigabytes of data just to hold those weights around during generation.
+
+26
+00:03:16,270 --> 00:03:31,588
+And even the fastest consumer GPU right now, the RTX 5090, moves about 1792 GB per second, which means you're spending roughly 9 full seconds on memory traffic alone before any actual intelligence has happened.
+
+27
+00:03:32,398 --> 00:03:41,424
+And the problem compounds because smarter models have more parameters, more parameters mean more weights, and more weights mean more memory to drag around.
+
+28
+00:03:41,742 --> 00:03:48,964
+It's a tax that grows as the models get better, and the thing that makes AI useful ends up being the same thing that makes it slow.
+
+29
+00:03:49,422 --> 00:03:51,460
+That's the actual pain behind the hype.
+
+30
+00:03:51,822 --> 00:04:03,024
+And it isn't a vague feeling that AI could be faster, but a specific and measurable bottleneck built into the architecture that costs real time and real money every single day.
+
+31
+00:04:03,310 --> 00:04:10,788
+And when the Stanford team shows up saying they have found a way to write answers with drastically fewer weight reads, the reaction makes complete sense.
+
+32
+00:04:11,054 --> 00:04:13,264
+And of course, half a million people click.
+
+33
+00:04:13,518 --> 00:04:19,908
+Now, I've personally been burned by enough AI hype cycles that I try to read the actual papers before I believe the thumbnails.
+
+34
+00:04:20,142 --> 00:04:24,704
+And I've gotten excited about models that turned out to be benchmarked on their own training data.
+
+35
+00:04:24,942 --> 00:04:39,504
+I've also gotten excited about speed claims that turned out to be for batch sizes of 512, which, sure, is fast, but I am not running 512 simultaneous conversations in my home office, I have one conversation, with myself at 2am.
+
+36
+00:04:39,984 --> 00:04:44,420
+But this time, when I read the paper, I found something that actually gave me pause.
+
+37
+00:04:45,294 --> 00:05:02,820
+The Stanford team trained tiny Sudoku solvers at just 25 million parameters each, which is microscopic and barely more than a large spreadsheet formula in terms of weight count, and they gave them hard boards with only 30 of the 81 cells filled in, which puts them well past tutorial difficulty.
+
+38
+00:05:03,150 --> 00:05:13,828
+The old school word-by-word model got 128 attempts to solve each board and solved 1% of them, which is only slightly better than random guessing dressed up in a coat and tie.
+
+39
+00:05:14,318 --> 00:05:20,420
+But NCM got 12 attempts, less than a tenth as many, and solved 86% of the boards.
+
+40
+00:05:20,782 --> 00:05:27,104
+And the best diffusion model they tested, which we will come back to in a moment, solved 81% with its own approach.
+
+41
+00:05:27,566 --> 00:05:34,692
+So NCM is not only beating the old approach, it is beating the other new approach too, by 5 points and with fewer tries.
+
+42
+00:05:35,104 --> 00:05:39,556
+If you only read one table in this paper, that's the one that makes the title feel earned.
+
+43
+00:05:39,854 --> 00:05:50,224
+And I'll be honest with you, when I first saw those numbers, I felt the pull of that little voice saying, maybe this time it really is different, and maybe word by word generation really is done.
+
+44
+00:05:50,734 --> 00:05:55,620
+But then I kept reading, and the story got more interesting and a lot more honest than the hype.
+
+45
+00:05:55,904 --> 00:05:59,364
+Now, this is the part where I need you to stick with me for a few minutes.
+
+46
+00:05:59,824 --> 00:06:08,356
+Because understanding how NCM works is the key to everything else we're going to cover, from the speed claims to the quality trade-offs and the limitations.
+
+47
+00:06:08,814 --> 00:06:13,924
+You would think a model that writes 31 times faster has discovered a faster way of choosing words.
+
+48
+00:06:14,286 --> 00:06:18,436
+But the twist is that NCM doesn't choose words until the very end.
+
+49
+00:06:18,958 --> 00:06:26,144
+So instead of writing left to right, it writes top to bottom in levels, and the easiest way for us to picture that is a portrait.
+
+50
+00:06:26,382 --> 00:06:34,820
+The traditional word-by-word approach is like painting one perfect final brushstroke at a time, left to right and top to bottom.
+
+51
+00:06:35,182 --> 00:06:37,476
+And there's no going back and no planning ahead.
+
+52
+00:06:37,904 --> 00:06:41,412
+Every stroke is committed and final the moment it lands.
+
+53
+00:06:42,062 --> 00:06:45,104
+But NCM is a completely different kind of artist.
+
+54
+00:06:45,358 --> 00:06:55,972
+It sketches the rough outline first, then adds the major shapes, then the shadows and mid-tones, then the fine details, and only at the very end does it get to the eyelashes.
+
+55
+00:06:56,366 --> 00:07:01,572
+You're never deciding where the nose goes while you're working on the eyelashes because you decided that in step one.
+
+56
+00:07:02,126 --> 00:07:03,812
+So how does it actually pull this off?
+
+57
+00:07:04,110 --> 00:07:06,116
+Technically, we have two pieces.
+
+58
+00:07:06,478 --> 00:07:15,044
+The first is a separate compression network that learns to squash a passage of text into a multi-level stack of codes, and the shape we're dealing with is a pyramid.
+
+59
+00:07:15,502 --> 00:07:22,692
+The top level holds just a handful of codes, which gives a blurry, rough sketch of the whole passage's meaning and structure.
+
+60
+00:07:22,958 --> 00:07:32,580
+And each level below it is longer and stores only what the levels above couldn't capture, all the way down to the bottom level, which has one code per token at full resolution.
+
+61
+00:07:33,006 --> 00:07:37,732
+When you stack all the levels together and feed them into a decoder, you reconstruct the original text.
+
+62
+00:07:38,446 --> 00:07:45,028
+The paper calls this a multiscale residual VQ VAE, which is a term that will win you zero friends at parties.
+
+63
+00:07:45,582 --> 00:07:47,504
+But it is really elegant engineering.
+
+64
+00:07:47,726 --> 00:07:56,580
+It does what your tokenizer does in turning raw text into numbers, except in layers of decreasing abstraction where each layer fills in what the one above it missed.
+
+65
+00:07:57,166 --> 00:08:02,916
+The second piece is a standard transformer, the exact same architecture that powers every LLM you've used.
+
+66
+00:08:03,310 --> 00:08:13,956
+But instead of predicting the next token in a sequence, it predicts all the codes in a level at once, so one forward pass produces an entire level before it moves to the next level down.
+
+67
+00:08:14,542 --> 00:08:19,972
+This is why a model with eight levels takes exactly eight passes, no matter how long the output is.
+
+68
+00:08:20,430 --> 00:08:24,740
+The paper actually demonstrates this with a German to English translation, step by step.
+
+69
+00:08:25,134 --> 00:08:32,480
+After step one, the output reads, however, it is a important to the, the, the, and the.
+
+70
+00:08:32,800 --> 00:08:40,420
+Which, I will say, sounds like me writing anything before 9am, vaguely correct in broad strokes and completely wrong in the specifics.
+
+71
+00:08:40,878 --> 00:08:49,520
+But by step 11, it is a clean, accurate translation with correct grammar, and we're watching the sketch turn into the painting as the hierarchy resolves into language.
+
+72
+00:08:49,806 --> 00:08:56,996
+One clarification is worth making here, because there's real confusion online about the word concept in next concept modeling.
+
+73
+00:08:57,550 --> 00:09:08,324
+It doesn't refer to a high-level semantic idea at all, it refers to a code number picked from a fixed lookup table of 4,096 options, so it is just a numerical category.
+
+74
+00:09:08,686 --> 00:09:19,780
+An NCM has nothing to do with Meta's large concept models from December 2024, where a concept was a whole sentence embedding, which makes it the same word for two completely different things.
+
+75
+00:09:20,366 --> 00:09:28,868
+Now, if you've been paying any attention to AI over the past year, you've heard about diffusion language models like Inception's Mercury and Google's Diffusion Gemma.
+
+76
+00:09:29,120 --> 00:09:31,460
+They write in parallel instead of left to right.
+
+77
+00:09:32,046 --> 00:09:37,732
+And the very first thing I thought when I understood NCM's approach was, wait, isn't this the same thing?
+
+78
+00:09:38,190 --> 00:09:47,300
+And it's a completely fair question, because both of them write multiple positions at once over multiple passes, and both promise more speed than word-by-word generation.
+
+79
+00:09:47,758 --> 00:09:50,436
+But there's a critical structural difference between them.
+
+80
+00:09:50,734 --> 00:09:53,760
+And it's the reason NCM's benchmarks look the way they do.
+
+81
+00:09:54,094 --> 00:10:00,484
+A typical diffusion language model starts with a complete block of blank positions, so picture a full page of blanks.
+
+82
+00:10:00,800 --> 00:10:08,324
+On each pass it refines every single one of those positions, where pass 1 touches everything and pass 50 touches everything again.
+
+83
+00:10:08,686 --> 00:10:10,916
+That makes every pass equally expensive.
+
+84
+00:10:11,360 --> 00:10:18,788
+And if you try to save time by taking fewer passes, quality drops fast, because you've skipped refinement steps the model actually needs.
+
+85
+00:10:19,438 --> 00:10:22,884
+NCM, on the other hand, never revisits a level.
+
+86
+00:10:23,200 --> 00:10:27,588
+Its early passes handle only the top level codes, which is just a handful of positions.
+
+87
+00:10:27,920 --> 00:10:30,756
+So those passes are quick because there's almost nothing to process.
+
+88
+00:10:31,342 --> 00:10:40,004
+Later passes add more and more positions at finer and finer levels until only the very last pass touches every position in the full output.
+
+89
+00:10:40,686 --> 00:10:51,172
+So if we line the two up, the sharpest one line summary I can give you is that diffusion rewrites the whole draft many times, while NCM writes the outline once and the detail once.
+
+90
+00:10:51,694 --> 00:10:56,000
+And that difference matters, because it is why NCM's early passes are cheap.
+
+91
+00:10:56,270 --> 00:11:08,320
+In diffusion, pass 3 out of 128 costs the same as pass 127 out of 128, but in NCM, pass 3 out of 8 is doing a small fraction of the total work.
+
+92
+00:11:08,654 --> 00:11:14,080
+The costs are front-loaded on math and backloaded on detail, and the overall bill comes out smaller.
+
+93
+00:11:14,414 --> 00:11:19,172
+This is also why almost every benchmark baseline in the NCM paper is a diffusion model.
+
+94
+00:11:19,438 --> 00:11:27,236
+The authors specifically designed NCM to compete against parallel writing methods, and diffusion models are the state of the art for parallel writing.
+
+95
+00:11:27,534 --> 00:11:31,076
+So the paper isn't claiming to be 31 times faster than GPT.
+
+96
+00:11:31,470 --> 00:11:40,480
+It's claiming to be 31 times faster than other diffusion approaches under specific conditions, and that's a crucial distinction that didn't make it into most of the coverage.
+
+97
+00:11:40,720 --> 00:11:47,588
+Now, let's do some honest accounting on that headline number, because this is the part where I had to slow down and read carefully.
+
+98
+00:11:48,238 --> 00:11:59,716
+The 31x speed claim comes from exactly one test, which is summarizing news articles on a benchmark called Xsum, where every summary in the dataset is 48 tokens long.
+
+99
+00:12:00,048 --> 00:12:09,408
+NCM used 8 passes to write each summary, while the strongest diffusion model they compared against, called Aurora LM, used 128.
+
+100
+00:12:09,648 --> 00:12:19,620
+And on a single H100 GPU, writing summaries 16 at a time, NCM finished 31 times sooner at approximately the same quality score.
+
+101
+00:12:20,046 --> 00:12:21,316
+And that's really fast.
+
+102
+00:12:21,568 --> 00:12:27,728
+I want to be fair here, that 31x is a real, measured number from a real experiment.
+
+103
+00:12:28,014 --> 00:12:32,836
+But there are two lines in the setup tables that deserve more attention than the thumbnail gave them.
+
+104
+00:12:33,230 --> 00:12:38,500
+The first is that the generator model is 88 million parameters, which sounds tiny.
+
+105
+00:12:38,926 --> 00:12:50,116
+But there's a second model, the compression network, at another 61 million parameters, and you need both to generate any text at all, because you can't run the generator without the compression model that produced its codes.
+
+106
+00:12:50,606 --> 00:12:55,012
+So the actual system is 149 million parameters combined.
+
+107
+00:12:55,502 --> 00:13:00,036
+And the second is that the number of passes is fixed per model and not per answer.
+
+108
+00:13:00,494 --> 00:13:07,108
+The summary model always takes 8 passes, the translation model always takes 11, and the web text model takes 32.
+
+109
+00:13:07,566 --> 00:13:14,500
+So whether your input needs a 3-word answer or a 300-word answer, you take the same number of passes at the same cost.
+
+110
+00:13:14,766 --> 00:13:15,648
+And that's important.
+
+111
+00:13:15,950 --> 00:13:25,700
+And then comes the line I had to reread twice before I was sure I wasn't missing something, which is that the paper never puts a stopwatch on a word-by-word autoregressive model.
+
+112
+00:13:26,048 --> 00:13:26,788
+Not even once.
+
+113
+00:13:27,168 --> 00:13:31,844
+Every time in comparison in the paper is NCM against a diffusion model.
+
+114
+00:13:32,270 --> 00:13:43,300
+So the 31x figure isn't 31 times faster than ChatGPT, but 31 times faster than Aurora LM, a diffusion model on 48 token news summaries.
+
+115
+00:13:43,950 --> 00:13:48,708
+That's still a real result, it is just a different result from what most of the coverage implied.
+
+116
+00:13:49,262 --> 00:13:54,884
+Now, there's a moment in the paper that I actually respect the authors for including, because it would have been easy to leave out.
+
+117
+00:13:55,214 --> 00:14:02,980
+On the German to English translation task, the paper includes a plain, unexciting word-by-word auto-regressive model as a baseline.
+
+118
+00:14:03,214 --> 00:14:19,716
+It scores 25.2 on the BLEU metric, which is basically a measure of how similar a translation is to a human reference translation, where higher is better, and NCM, which is slightly bigger at 120 million parameters against the baseline's 99 million, scores 22.6.
+
+119
+00:14:19,950 --> 00:14:24,452
+So the smaller and older model, the boring one, wins by 2.6 points.
+
+120
+00:14:25,070 --> 00:14:30,820
+Now, NCM can close that gap with a technique called minimum base risk decoding.
+
+121
+00:14:31,168 --> 00:14:44,128
+You generate 12 candidate translations and pick the one that agrees most with the others, essentially using the model's own uncertainty to vote for the best option, and with that trick, NCM ties the word-by-word model at 25.2.
+
+122
+00:14:44,398 --> 00:14:54,916
+But to get that tie, it takes 132 passes, where the word-by-word model took about 64, so NCM uses roughly twice the compute just to tie the simpler approach.
+
+123
+00:14:55,246 --> 00:15:02,848
+On news summaries, the story flips and NCM wins clearly, 28.0 to 24.4, which is a real advantage.
+
+124
+00:15:03,246 --> 00:15:09,188
+And then we have the Sudoku blowout we already covered, where NCM wins by a massive margin with fewer attempts.
+
+125
+00:15:09,774 --> 00:15:21,408
+So the actual scoreboard from the author's own data is one clear win for NCM, one win for word by word, and one dramatic NCM victory on a structured reasoning task.
+
+126
+00:15:21,568 --> 00:15:26,884
+And that makes this a really interesting paper and a useful, real contribution.
+
+127
+00:15:27,214 --> 00:15:29,980
+But it is not a revolution in the way the title suggests.
+
+128
+00:15:30,542 --> 00:15:34,308
+it is a new tool that's better at some things and worse at others.
+
+129
+00:15:34,528 --> 00:15:39,300
+Which, when you think about it, is how every actual technological advance works.
+
+130
+00:15:39,648 --> 00:15:48,900
+Where instead of being better at everything and destroying everything that came before it, the new thing is better here and not better there, and here's the trade-off you get for it.
+
+131
+00:15:49,262 --> 00:15:50,980
+Okay, I want to shift gears now.
+
+132
+00:15:51,168 --> 00:16:01,968
+Because I think the real story in this paper isn't about OpenAI or Google or who loses their valuation first, it is about the machine on your desk, or the one you're thinking about buying.
+
+133
+00:16:02,128 --> 00:16:12,612
+We can stop counting passes now and start counting something that actually maps to the experience at the keyboard, which is how many times the machine reads the model's full weights to produce one answer.
+
+134
+00:16:13,198 --> 00:16:19,088
+When a word-by-word model runs on your GPU, your GPU isn't doing the kind of work it was designed for.
+
+135
+00:16:19,310 --> 00:16:29,732
+It's mostly waiting for weights to travel from memory to the compute cores, because the bottleneck isn't the math, but the memory bandwidth, or how fast the chip can move data from one place to another.
+
+136
+00:16:30,190 --> 00:16:31,108
+And that's your ceiling.
+
+137
+00:16:31,248 --> 00:16:36,768
+And on most consumer hardware, that ceiling is lower than the headline specs suggest for this particular workload.
+
+138
+00:16:37,358 --> 00:16:40,832
+Now, with NCM, the math looks fundamentally different.
+
+139
+00:16:41,134 --> 00:16:50,436
+I'll sketch a rough calculation here using a hypothetical, because nobody has built an NCM this large yet, so treat this as a sense of scale number and not a benchmark.
+
+140
+00:16:51,054 --> 00:17:02,592
+Take a 16GB model writing a 1024 token answer word by word, and we get 1024 reads of the weights, roughly 16,384 GB of data moved.
+
+141
+00:17:02,862 --> 00:17:11,428
+On an RTX 5090 at 1792 GB per second, that comes to about 9 seconds of memory traffic alone.
+
+142
+00:17:11,886 --> 00:17:20,804
+But NCM with 32 levels does 32 reads of the same weights, or roughly 512 GB moved, which is about 0.29 seconds.
+
+143
+00:17:21,454 --> 00:17:26,244
+So we're looking at 32 times less memory traffic for the same length of answer.
+
+144
+00:17:26,446 --> 00:17:29,632
+That's on the same machine with the same bandwidth budget.
+
+145
+00:17:29,838 --> 00:17:31,940
+But this is where the story gets really interesting.
+
+146
+00:17:32,174 --> 00:17:48,996
+Because that saved memory traffic doesn't disappear for free, it turns into math. NCM processes more positions than its output has words, and the summary model generates 196 codes to produce 48 tokens, which is about 4x more positions than the actual output.
+
+147
+00:17:49,392 --> 00:17:55,940
+And every one of those positions costs compute, so NCM is swapping a bandwidth problem for a compute problem.
+
+148
+00:17:56,112 --> 00:18:13,956
+That swap should sound familiar to anyone who has watched a model process a long prompt, because that initial pause while it reads your whole context is prefill, where all the positions get processed at once with lots of math instead of waiting on memory, and NCM turns the generation phase into something that looks like prefill.
+
+149
+00:18:14,318 --> 00:18:23,844
+This has a concrete implication, because right now you pick your local AI hardware by memory bandwidth, since that's the bottleneck you sit and wait on when the model generates.
+
+150
+00:18:24,112 --> 00:18:30,032
+But if NCM and approaches like it become mainstream, the bottleneck shifts to raw compute.
+
+151
+00:18:30,286 --> 00:18:40,932
+And on most Macs, where the unified memory architecture is excellent for bandwidth but the GPU compute is more modest, that isn't great news for the long run, although it's nothing you need to worry about today.
+
+152
+00:18:41,486 --> 00:18:47,712
+Now let's go to the data center, where the revolution is supposedly happening, and watch the premise fall over.
+
+153
+00:18:47,918 --> 00:19:00,868
+OpenAI doesn't serve just you, and when you send a message to ChatGPT, your request gets batched alongside hundreds or thousands of other requests, so one read of the model's weights serves every conversation in the batch at once.
+
+154
+00:19:01,486 --> 00:19:09,312
+And the bandwidth tax we have been talking about, the painful business of reading all the weights for every single token, gets shared across the entire batch.
+
+155
+00:19:09,646 --> 00:19:14,992
+Your memory bandwidth problem becomes everyone's memory bandwidth problem divided by the batch size.
+
+156
+00:19:15,278 --> 00:19:27,268
+At data center scale, the GPU is already busy, because the batch sizes are large and the chips are doing real math, and in that environment, a method that trades bandwidth for more math per answer isn't obviously a win.
+
+157
+00:19:27,406 --> 00:19:34,512
+And it might actually cost a provider more per response, not less, since their bandwidth was never the bottleneck to begin with.
+
+158
+00:19:34,990 --> 00:19:43,012
+And when we look at how the people actually building and deploying these parallel models describe their own benchmarks, they more or less say so themselves.
+
+159
+00:19:43,694 --> 00:19:50,352
+Google's model card for Diffusion Gemma mentions its impressive speed numbers in low batch size settings.
+
+160
+00:19:50,670 --> 00:20:01,380
+And a team that posted excellent numbers for a diffusion model called Lada 2.1 Mini specified that every measurement was at batch size 1, which is one conversation at a time.
+
+161
+00:20:02,094 --> 00:20:13,828
+One commenter in that thread put it about as plainly as you can, saying text diffusion is only advantageous for single stream inference, which describes one person running one model on one GPU.
+
+162
+00:20:14,062 --> 00:20:19,012
+And that's you, at home at 2 a.m. with your cold coffee and your blinking cursor.
+
+163
+00:20:19,278 --> 00:20:23,632
+So if parallel writing pays off anywhere first, it pays off on a desk.
+
+164
+00:20:23,886 --> 00:20:32,772
+And the irony is that the headline frames this as a threat to the big players when, structurally, the big players are the least vulnerable to the old bottleneck.
+
+165
+00:20:33,038 --> 00:20:39,172
+The most vulnerable person is someone running a single conversation on their own machine, which, again, is you.
+
+166
+00:20:39,822 --> 00:20:47,456
+Now, I want to be direct about what keeps NCM off your machine right now, because this is the point where the paper's promise crashes into reality.
+
+167
+00:20:47,758 --> 00:20:56,644
+The first limitation is structural, and it is the one I find most interesting to think about, which is that every NCM model writes into a fixed-size box.
+
+168
+00:20:57,166 --> 00:21:03,556
+The summary model always generates 48 positions, and the web text model always fills 1024.
+
+169
+00:21:03,982 --> 00:21:11,460
+And whether your answer is going to be 5 tokens or 5000, the model doesn't know in advance and fills the same number of positions regardless.
+
+170
+00:21:11,936 --> 00:21:18,244
+Short answers waste compute on empty positions, and long answers either get cut off or need a bigger model.
+
+171
+00:21:18,798 --> 00:21:32,932
+For a real chatbot, that's a serious problem, because you're answering wildly different questions with wildly different lengths, often in the same conversation, and you can't swap between fixed-size models per question without a whole layer of infrastructure around them.
+
+172
+00:21:33,198 --> 00:21:34,884
+The second limitation is scale.
+
+173
+00:21:35,342 --> 00:21:48,096
+The biggest NCM model trained in this paper is 725 million parameters, which by modern standards is really tiny, since the models people run seriously at home tend to start at 7 or 8 billion parameters.
+
+174
+00:21:48,334 --> 00:21:59,776
+And we don't yet know if the approach scales, whether the quality gains hold up at 7b or 70b, or whether training becomes prohibitively expensive, so those are still open research questions.
+
+175
+00:22:00,014 --> 00:22:04,996
+The third limitation is practical, because the code on GitHub is evaluation only.
+
+176
+00:22:05,518 --> 00:22:12,452
+You can download and run the released models, but you cannot train new ones from the released code since there's no training pipeline.
+
+177
+00:22:12,910 --> 00:22:15,524
+And the whole setup requires a CUDA GPU.
+
+178
+00:22:15,696 --> 00:22:18,976
+So we're talking about NVIDIA hardware on Linux or Windows.
+
+179
+00:22:19,216 --> 00:22:30,500
+Oh, and the model that would actually be the most interesting for general use is the web text generation model, the one trained to write 1024 tokens of open domain text and the closest thing to a chatbot.
+
+180
+00:22:30,816 --> 00:22:38,116
+And it's listed on Hugging Face, but the folder contains exactly one file, its name is Todo, and it is 5 bytes long.
+
+181
+00:22:38,606 --> 00:22:44,068
+So 5 bytes is the entire deployment status of the most headline ready NCM model we have.
+
+182
+00:22:44,654 --> 00:22:46,820
+There's also a subtle quality issue we should name.
+
+183
+00:22:47,374 --> 00:22:57,124
+When the compression step gets something wrong, which it does sometimes, the errors cluster around substitutions of named entities and numerals, so names and numbers.
+
+184
+00:22:57,358 --> 00:23:11,268
+And if you're using AI to help with anything involving specs, prices, people, dates, or statistics, which is most of what I use AI for, that's exactly where you can't afford the model to substitute the wrong name or round the wrong number.
+
+185
+00:23:11,566 --> 00:23:21,092
+Now, I know some of you are thinking, okay, fine, NCM isn't ready, but is there anything I can actually run right now that gives me some version of this parallel writing speedup?
+
+186
+00:23:21,646 --> 00:23:23,876
+And there is, it just isn't NCM.
+
+187
+00:23:24,462 --> 00:23:28,388
+Diffusion Gemma from Google DeepMind came out on June 10th of this year.
+
+188
+00:23:28,590 --> 00:23:39,296
+It's 25.2 billion total parameters with 3.8 billion active at a time, mixture of expert style, under an Apache 2.0 license, so you can run it any way you want.
+
+189
+00:23:39,456 --> 00:23:51,776
+It writes 15 to 20 tokens per forward pass instead of one, and it has close to 700,000 downloads on Hugging Face, which for a recent model in an experimental category is meaningful adoption.
+
+190
+00:23:51,950 --> 00:23:54,692
+And the speed gains on single stream inference are real.
+
+191
+00:23:54,926 --> 00:24:02,148
+On your machine, in your One Conversation setup, it's measurably faster than a comparable, dense, auto-regressive model.
+
+192
+00:24:02,496 --> 00:24:08,612
+But Google published the quality numbers right next to the speed numbers, and they are honest about the trade-off.
+
+193
+00:24:08,846 --> 00:24:16,804
+On AME 2026, which is a hard math competition benchmark, Diffusion Gemma scores 69.1.
+
+194
+00:24:17,262 --> 00:24:26,052
+And when we compare that with Gemma 426B, the comparable word by word model of about the same size, Gemma scores 88.3.
+
+195
+00:24:26,702 --> 00:24:33,856
+On LiveCode Bench V6, which tests coding, it is 69.1 against 77.1.
+
+196
+00:24:34,638 --> 00:24:37,540
+So, what exchange rate are we paying for parallel writing speed?
+
+197
+00:24:37,934 --> 00:24:48,164
+It is somewhere between 8 and 19 quality points, depending on the task, and for summaries, rewrites, creative drafts, and quick chat, that's probably a trade worth making.
+
+198
+00:24:48,910 --> 00:24:56,516
+But for a coding agent, where one wrong variable name or off by one error breaks the build and wastes an hour, the math doesn't work yet.
+
+199
+00:24:57,134 --> 00:24:59,556
+There's a memory footprint issue worth knowing about as well.
+
+200
+00:25:00,046 --> 00:25:11,268
+One person on Local Lama noted that the Fusion Gemma's KV cache is enormous and that they could hardly fit any context at all on 32GB, so check your RAM before you get excited.
+
+201
+00:25:11,648 --> 00:25:16,388
+So to land the plane, NCM is real, and so are the paper and the GitHub code.
+
+202
+00:25:16,622 --> 00:25:20,164
+The Sudoku numbers are really impressive and the architecture is novel.
+
+203
+00:25:20,494 --> 00:25:30,308
+The core insight, that you can write in levels of abstraction instead of in linear order and massively reduce memory bandwidth requirements by doing it, deserves serious attention.
+
+204
+00:25:30,830 --> 00:25:36,132
+But NCM is a language model, a transformer trained on text that produces text.
+
+205
+00:25:36,558 --> 00:25:46,564
+And by every meaningful definition, NCM is an LLM, so the headline has been answering its own question wrong the entire time, because you can't end LLMs with a better LLM.
+
+206
+00:25:47,182 --> 00:26:02,500
+What NCM actually threatens is narrower and I'd argue more useful to think about, because it's one specific habit every LLM currently has, which is writing left to right, one word at a time, with one full weight read per word.
+
+207
+00:26:02,926 --> 00:26:12,580
+That habit is a bottleneck, and it's your bottleneck more than it's open AIs, because you don't have the luxury of batching thousands of simultaneous conversations to share the cost.
+
+208
+00:26:13,134 --> 00:26:16,612
+Now, nothing in this paper changes what you should buy this month.
+
+209
+00:26:17,038 --> 00:26:25,412
+And every model you're going to run tonight still writes one token at a time, and the memory bandwidth spec is still the one that decides how fast your local model feels.
+
+210
+00:26:26,094 --> 00:26:31,844
+But what I would actually tell you to do is start reading the compute line on the spec sheet alongside the bandwidth line.
+
+211
+00:26:32,174 --> 00:26:43,524
+If this trend continues, with NCM getting bigger, the training pipeline getting released, variable length output getting solved, and the quality gap closing, the bottleneck will shift.
+
+212
+00:26:43,968 --> 00:26:51,556
+And memory bandwidth will matter less while raw parallel compute matters more, so your next upgrade decision might look different from your last one.
+
+213
+00:26:51,822 --> 00:27:00,848
+We're not there yet, and the Todo file is still 5 bytes long, but the direction is clear, so keep buying bandwidth today and start reading the compute line for tomorrow.
+
