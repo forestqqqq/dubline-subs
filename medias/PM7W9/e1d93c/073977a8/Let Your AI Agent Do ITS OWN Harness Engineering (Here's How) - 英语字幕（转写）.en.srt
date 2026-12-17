@@ -1,0 +1,724 @@
+1
+00:00:00,142 --> 00:00:05,028
+So on my YouTube channel this year, I've mostly been focusing on AI agents for coding.
+
+2
+00:00:05,358 --> 00:00:21,764
+But what a lot of people don't realize, maybe even including yourself, is that a lot of these strategies that go into making our coding agents more reliable over time also translate over very well to other kinds of AI agents that we deploy to production for automation and business use cases.
+
+3
+00:00:22,062 --> 00:00:29,920
+And one of those big ideas is harness engineering, making everything around the model, like the rules and the workflows, better over time.
+
+4
+00:00:30,094 --> 00:00:48,960
+Now, of course, you want your agent to get better over time, but what I'm referring to specifically here with harness engineering is tracking all the mistakes that your agent is making in production and then going back retroactively, having that conversation with your agent to figure out what should we make better in your rules and skills so these mistakes don't happen again.
+
+5
+00:00:49,230 --> 00:00:55,012
+I teach that all the time with harness engineering for coding agents, and really it's the same thing with your production agents.
+
+6
+00:00:55,182 --> 00:01:05,668
+And the thing is, this translates even better than you would think because these days, production agents, for the most part are built just like coding agents, where we manage the entire harness with a lot of markdown.
+
+7
+00:01:05,966 --> 00:01:07,920
+And this keeps things very flexible.
+
+8
+00:01:08,238 --> 00:01:16,320
+The quote unquote old way of doing things with agents was a lot more of the plumbing directly in the code, like creating our Python and TypeScript functions for our tools, for example.
+
+9
+00:01:16,480 --> 00:01:21,760
+But now we have our skills as markdown, our global rules, like our instructions on MD, our memories.
+
+10
+00:01:21,870 --> 00:01:23,040
+This should look very familiar.
+
+11
+00:01:23,150 --> 00:01:26,372
+It's a very similar sort of harness setup to a coding agent.
+
+12
+00:01:26,480 --> 00:01:34,404
+And this translation works so well that all the components of a gentic engineering in our harness, they really have a one-to-one mapping with our agents in production.
+
+13
+00:01:34,734 --> 00:01:39,908
+Like we have our rules, which for a traditional agent is the exact same thing as a system prompt.
+
+14
+00:01:40,270 --> 00:01:45,252
+We have our sub-agents, it's the same thing as multi-agent workflows where we're doing any kind of delegation.
+
+15
+00:01:45,518 --> 00:01:47,812
+We have MCP tools for our connections.
+
+16
+00:01:48,238 --> 00:01:54,080
+Skills are our workflows replacing a lot of our traditional tools, and then we have hooks for our guardrails.
+
+17
+00:01:54,190 --> 00:02:01,188
+If you want to monitor or block things for each tool call or the start or end of conversations, we have our guardrails for that.
+
+18
+00:02:01,614 --> 00:02:07,920
+And so today I'm not only going to show you an example of building out this harness, but also improving it over time with our two core loops.
+
+19
+00:02:08,080 --> 00:02:17,600
+We have the main memory of the agent, and then also improving it retroactively by looking at the traces as we are monitoring the agent in production, talking to real users.
+
+20
+00:02:17,680 --> 00:02:20,800
+That is the biggest gold mined information that we can't ignore.
+
+21
+00:02:20,960 --> 00:02:21,760
+Most people do.
+
+22
+00:02:21,998 --> 00:02:29,200
+And so we'll get into all of this, but also I just want to show you at a high level how do we build an agent that takes on the coding agent harness?
+
+23
+00:02:29,614 --> 00:02:39,360
+Because the thing is, as we create our markdown documents for our skills and our rules and everything, we need some kind of system that actually bundles it and connects it together when we deploy the agent to production.
+
+24
+00:02:39,630 --> 00:02:45,252
+Now, for this platform, you can build it yourself if you want to manage your own deployment and harness engineering pipelines.
+
+25
+00:02:45,300 --> 00:02:46,276
+it's totally fine.
+
+26
+00:02:46,638 --> 00:02:51,012
+But a lot of the time it's more practical to use a platform that manages this for you.
+
+27
+00:02:51,310 --> 00:02:57,924
+And so that's why for all these demos, I'm going to be using Langchain's Manage Deep Agents, which sets up all this for us in Lang Smith.
+
+28
+00:02:58,318 --> 00:03:01,040
+I've seen this work time and time again in production.
+
+29
+00:03:01,134 --> 00:03:04,320
+And as we go through everything, you'll see how this is very universal.
+
+30
+00:03:04,526 --> 00:03:07,460
+All the strategies apply no matter how you're building these agents.
+
+31
+00:03:07,854 --> 00:03:10,800
+And for a quick shout-out, thanks to Langchain for working with me on this video.
+
+32
+00:03:10,960 --> 00:03:16,880
+It is about time that I've collaborated with them because I'm using their platforms like Manage Deep Agents all of the time.
+
+33
+00:03:17,166 --> 00:03:21,988
+And for a super quick throwback here, this is one of the very first videos I put on my YouTube channel.
+
+34
+00:03:22,160 --> 00:03:29,920
+Over two years ago, when I first started my content, I was building AI agents, coding them by hand with Langchain as my framework.
+
+35
+00:03:30,080 --> 00:03:32,160
+And so it's always had a special place in my heart.
+
+36
+00:03:32,240 --> 00:03:41,760
+I've continued to use them because Langchain has always stayed on the cutting edge, especially now with Manage Deep Agents, helping you deploy your agents in the sort of coding agent fashion.
+
+37
+00:03:41,998 --> 00:03:52,400
+And then the other thing that they have is the tracing and metrics to help us really get into the harness engineering, figuring out where our agent is going wrong, and even giving us suggestions that we can automatically apply.
+
+38
+00:03:52,590 --> 00:03:56,880
+So we'll talk about this once we get into the different improvement loops for our harness as well.
+
+39
+00:03:57,486 --> 00:03:57,856
+Okay, cool.
+
+40
+00:03:57,936 --> 00:04:06,788
+So I want to quickly show you what it looks like to build these kinds of agents now with Langchain's Manage Deep Agents, and then we'll get into the learning loops, and I'll even give you a live demo.
+
+41
+00:04:07,182 --> 00:04:14,096
+So, kind of like what I was saying earlier, back when we used to build our agents a year or two ago, it was a lot of that plumbing in the code.
+
+42
+00:04:14,318 --> 00:04:20,576
+I mean, we had to write so much code to build out our guardrails and our tools and hook in our system prompt and everything.
+
+43
+00:04:20,878 --> 00:04:23,012
+But now take a look at this agent.py file.
+
+44
+00:04:23,246 --> 00:04:24,896
+It is 30 lines of code.
+
+45
+00:04:24,976 --> 00:04:28,016
+That is all it takes to create the definition for our agent.
+
+46
+00:04:28,176 --> 00:04:37,536
+And this includes guardrails, sub agents, all the tools that we have, the skills and the instructions, because all this is simply defined as markdown documents now.
+
+47
+00:04:37,806 --> 00:04:40,816
+So some of the agent definition here we are writing into code.
+
+48
+00:04:40,896 --> 00:04:46,496
+There's a little bit of that plumbing still, but for the most part, it works like coding agents where things are picked up automatically.
+
+49
+00:04:46,862 --> 00:04:56,336
+So we have our instructions.md as long as it's at the root of the agent folder, kind of like our claw.md or agents.md with the coding agent, then it's going to be picked up automatically.
+
+50
+00:04:56,416 --> 00:05:02,244
+We have our skills in the skills folder, just like we have our you know, dot claud or dot codex folder, whatever it is.
+
+51
+00:05:02,576 --> 00:05:11,856
+And so all these things, when we package it up together to run it in development locally or deploy to production, Langchain handles stitching everything together behind the scenes.
+
+52
+00:05:11,936 --> 00:05:15,684
+So it's very easy for us to build and manage our agents, and it's all very flexible.
+
+53
+00:05:15,776 --> 00:05:24,900
+Because if we're not happy with how the agent is performing, then we simply just change these markdown documents exactly like we do for the system evolution, as I call it, for our coding agents.
+
+54
+00:05:25,136 --> 00:05:29,936
+There's also a lot more behind the scenes with the evals and learnings making our harness better over time.
+
+55
+00:05:30,126 --> 00:05:31,216
+So let's get into that now.
+
+56
+00:05:31,296 --> 00:05:36,388
+And I'll even give you a live demo here with the first loop, which is the memory for the agent.
+
+57
+00:05:36,878 --> 00:05:40,816
+So, no matter the agent you have deployed to production, you're going to want a system like this.
+
+58
+00:05:41,070 --> 00:05:42,176
+Langchain does it really well.
+
+59
+00:05:42,256 --> 00:05:46,692
+There's a lot of inspiration we can take from this setup, and I'll show you with the live demo as well.
+
+60
+00:05:46,990 --> 00:05:54,852
+We essentially just need a way for our agent to learn lessons as it's running in production, and that does mean escalating some things to a human.
+
+61
+00:05:55,182 --> 00:06:02,564
+So, whenever someone is talking to our agent and our agent is struggling, we want it to be able to recognize that and escalate the uncertainty.
+
+62
+00:06:03,054 --> 00:06:11,616
+And so we have some kind of inbox where we're managing the different things the agent is uncertain with, we give it the right answer and we make sure the agent writes that down as a lesson.
+
+63
+00:06:11,696 --> 00:06:24,176
+So we have some kind of context hub, as Langchain calls it, where we're storing these memories, it can always retrieve that later so it can recognize, like, oh yeah, this situation I handled before, this is how the human team corrected me.
+
+64
+00:06:24,398 --> 00:06:26,336
+So I'm gonna give the right answer this time.
+
+65
+00:06:26,496 --> 00:06:34,308
+And this is so important because especially when we're first deploying our agent out to real users, we don't really know the gaps in its knowledge and process.
+
+66
+00:06:34,734 --> 00:06:40,736
+And so LLMs, yes, they hallucinate, but they do a surprisingly good job at surfacing uncertainty.
+
+67
+00:06:40,846 --> 00:06:44,576
+So we can correct these things and have these lessons build up over time.
+
+68
+00:06:44,656 --> 00:06:51,684
+And of course, we have an efficient retrieval strategy here, so it's not like we're just dumping in all these lessons into context, like our main instructions.
+
+69
+00:06:51,950 --> 00:06:55,376
+Now, of course, we can use these lessons to improve our instructions.
+
+70
+00:06:55,456 --> 00:06:57,136
+We'll get into that with the second loop.
+
+71
+00:06:57,216 --> 00:07:08,256
+But right here, it's all about building up a knowledge base of how we're handling the key situations with customers and users, because generally there's a lot of commonalities between how people are using our agent.
+
+72
+00:07:08,416 --> 00:07:14,176
+And so, this knowledge base that we start to build up in what Langchain calls the context hub helps significantly.
+
+73
+00:07:14,336 --> 00:07:18,336
+And as the agent gets better and better, there's also just less that is escalated over time.
+
+74
+00:07:18,446 --> 00:07:23,108
+So it's not like this continues to become a huge burden for the humans managing the agents.
+
+75
+00:07:23,758 --> 00:07:28,016
+So here we have the production bundle for my agent here in Manage Deep Agents.
+
+76
+00:07:28,096 --> 00:07:31,056
+And so within the memory folder, there's a couple of things that we have here.
+
+77
+00:07:31,150 --> 00:07:38,576
+First of all, we have all of the cases, things where the agent was uncertain, and it escalated to me in the team inbox that I'll show you in a little bit.
+
+78
+00:07:38,656 --> 00:07:51,684
+And so I make that correction, and then it's going to remember those things both per user, and it's going to build up this sort of internal agents.md, the core rules that are all learned from the lessons that I've taught it with the escalations.
+
+79
+00:07:51,982 --> 00:07:53,856
+All right, so let me show you this in action now.
+
+80
+00:07:54,016 --> 00:08:01,156
+So this is a custom dashboard I built with a demo version of a real agent that I'm working on the Dynamis Member Help Desk.
+
+81
+00:08:01,486 --> 00:08:02,816
+And so this here is proof.
+
+82
+00:08:02,976 --> 00:08:08,896
+I've been running this and testing it before I made this video that we are able to improve the agent pretty autonomously over time.
+
+83
+00:08:08,976 --> 00:08:11,056
+I'm just going to give you one example of this here.
+
+84
+00:08:11,182 --> 00:08:15,296
+So I kept the data set simple, I kept everything simple here just for the demo.
+
+85
+00:08:15,694 --> 00:08:23,268
+And so I have a help desk here where I've mocked different members of the community asking different questions about Archon, my course content, whatever it is.
+
+86
+00:08:23,662 --> 00:08:24,592
+And so this is Nina.
+
+87
+00:08:24,672 --> 00:08:28,112
+I'm going to act like I am a Nina here with a question to my support agent.
+
+88
+00:08:28,272 --> 00:08:29,444
+So hi, I'm Nina.
+
+89
+00:08:29,582 --> 00:08:35,588
+I committed to fix my plan.mb command locally and I ran the Archon workflow, but the run used my old command text.
+
+90
+00:08:35,886 --> 00:08:41,952
+I know that seems oddly specific, but this is a real question that I received about Archon a couple of weeks ago.
+
+91
+00:08:42,032 --> 00:08:45,792
+And so all the things here that I've tested with is actually based on real questions that I've gotten.
+
+92
+00:08:45,872 --> 00:08:52,592
+And so the help desk agent is going to answer in a second here, but as you'll see, it isn't going to be confident in its answer.
+
+93
+00:08:52,846 --> 00:09:08,992
+So as you saw, it took a little bit to start thinking just because I had to compile the agent locally, but it only took about 10 seconds for it to do everything after, including searching the memories for this specific person, loading the skill for the diagnosed setup, and then also updating the memories for this person.
+
+94
+00:09:09,166 --> 00:09:13,188
+So we have individual user memories that I'll show you more in a little bit as well.
+
+95
+00:09:13,742 --> 00:09:14,980
+But here's the most important thing.
+
+96
+00:09:15,630 --> 00:09:18,692
+The help desk said, I don't have enough yet to say for sure.
+
+97
+00:09:19,086 --> 00:09:21,072
+So it's still going to try to help.
+
+98
+00:09:21,152 --> 00:09:26,192
+We don't want the agent to just block and wait for a human entirely, but it surfaced the uncertainty.
+
+99
+00:09:26,272 --> 00:09:28,352
+And then take a look at my team inbox now.
+
+100
+00:09:28,432 --> 00:09:31,072
+It was four right before I had this conversation.
+
+101
+00:09:31,232 --> 00:09:35,300
+Now it's moved up to five because there's something that was just escalated to me.
+
+102
+00:09:35,566 --> 00:09:39,712
+So here's the question from the person, and then here's the answer from the help desk.
+
+103
+00:09:39,792 --> 00:09:41,828
+And then I have to confirm the fix.
+
+104
+00:09:42,222 --> 00:09:45,668
+And so I can either correct the agent here or say that it did it right.
+
+105
+00:09:45,934 --> 00:09:50,752
+Either way, it's going to update its memories, it's going to learn a lesson so it's confident the next time.
+
+106
+00:09:50,926 --> 00:09:52,672
+So for this case, I have the solution already.
+
+107
+00:09:52,832 --> 00:09:54,912
+Archon creates the work trees from Origin Main.
+
+108
+00:09:55,072 --> 00:09:57,232
+So the solution is to run git push and rerun.
+
+109
+00:09:57,326 --> 00:10:00,804
+So I'm going to send this into the agent, host the confirm fix.
+
+110
+00:10:01,102 --> 00:10:03,392
+And so now it's going to learn a lesson from that.
+
+111
+00:10:03,472 --> 00:10:04,832
+So I'll come back once we have it.
+
+112
+00:10:05,006 --> 00:10:09,552
+And boom, just 10 seconds later, we have the confirmation that we have a new shared memory.
+
+113
+00:10:09,632 --> 00:10:10,832
+We have learned a lesson.
+
+114
+00:10:10,912 --> 00:10:15,712
+So it updated that core agents.md file in the memory folder, like I showed you earlier.
+
+115
+00:10:15,886 --> 00:10:18,020
+And then also the private memory for Nina.
+
+116
+00:10:18,192 --> 00:10:25,392
+This is the important one though, because now going forward, if someone else has a similar issue, it's going to be a lot more confident in its answer.
+
+117
+00:10:25,550 --> 00:10:26,512
+So let me show you that too.
+
+118
+00:10:26,670 --> 00:10:29,712
+So back over in my chats here, I'm going to act as a different person now.
+
+119
+00:10:29,934 --> 00:10:35,552
+So I'm Omar, my Archon run finished screen and open a PR, but the diff is missing three commits I made this morning.
+
+120
+00:10:35,712 --> 00:10:36,964
+Is this a bug or what?
+
+121
+00:10:37,152 --> 00:10:43,588
+And for this, it's not quite the same as Nina's problem, but it is similar enough where it's going to be able to learn from that lesson.
+
+122
+00:10:43,822 --> 00:10:52,004
+So I also want to show you something that's not so cheesy, where it's like literally the same exact problem, just to show that the agent is able to extrapolate based on memories.
+
+123
+00:10:52,238 --> 00:10:52,832
+And so there we go.
+
+124
+00:10:52,912 --> 00:10:55,792
+This time it didn't say it was uncertain, it said likely not a bug.
+
+125
+00:10:55,952 --> 00:10:57,792
+Here's exactly how Archon works, right?
+
+126
+00:10:57,872 --> 00:11:02,752
+This is the lesson that we just taught it, and that led it to giving a very solid answer now.
+
+127
+00:11:02,926 --> 00:11:08,452
+If I go into the memory tab that's hooked directly into Langchain, I can take a look at that cases folder right here.
+
+128
+00:11:08,718 --> 00:11:10,672
+And sure enough, we've got our new memory.
+
+129
+00:11:10,832 --> 00:11:12,272
+Archon builds the run work tree.
+
+130
+00:11:12,352 --> 00:11:15,712
+So the members fix was get pushed and then rerun Archon workflow run.
+
+131
+00:11:16,014 --> 00:11:16,432
+There we go.
+
+132
+00:11:16,512 --> 00:11:20,580
+This is the exact same thing that we're looking at here within the cases, right within Manage Deep Agents.
+
+133
+00:11:20,846 --> 00:11:25,060
+And then also, if we go into the context So we can see the per user memories as well.
+
+134
+00:11:25,152 --> 00:11:37,412
+If these are the memories for just Nina, and so we also have that separation that's guaranteed with the guardrails and the agents, so we have per user memories that never have any overlap, and it's not like users can view other users' memories.
+
+135
+00:11:37,792 --> 00:11:38,112
+Cool.
+
+136
+00:11:38,192 --> 00:11:40,992
+So the last thing I want to show you now is the second loop.
+
+137
+00:11:41,152 --> 00:11:48,512
+We've talked a lot about the memory, and this is an important part to our context hub, but it really isn't the main part of our harness.
+
+138
+00:11:48,752 --> 00:11:58,832
+The per case lessons, it's a good resource for the agent to search through when it needs, but we have the higher level harness, which is our core workflows and instructions.
+
+139
+00:11:59,280 --> 00:12:06,560
+And we want to update these over time as we are learning from our lessons and the other traces that we have with our production data.
+
+140
+00:12:06,894 --> 00:12:08,240
+And so that's what I want to show you now.
+
+141
+00:12:08,320 --> 00:12:10,480
+This is the other part of Manage Deep Agents.
+
+142
+00:12:10,560 --> 00:12:24,240
+This is the engine using Langsmith under the hood for all the trace data, but then using the engine to collect that and start to make suggestions for how we can improve our agent based on the failures that we're seeing with real data.
+
+143
+00:12:24,430 --> 00:12:28,160
+So this is a real example of a failure that came from my production runs.
+
+144
+00:12:28,320 --> 00:12:32,320
+And so we have the description at the top here getting quite detailed if I'm interested.
+
+145
+00:12:32,494 --> 00:12:34,720
+We have the evidence with the Langsmith trace.
+
+146
+00:12:34,800 --> 00:12:39,840
+So I can go into the exact conversation and see what the model was doing when this issue happened.
+
+147
+00:12:40,110 --> 00:12:43,620
+And then my favorite part is at the bottom we have the proposed fix.
+
+148
+00:12:44,046 --> 00:12:47,120
+All of this running behind the scenes with Langsmith Engine.
+
+149
+00:12:47,200 --> 00:12:51,332
+And so it proposes here's what we should change to the instructions.md.
+
+150
+00:12:51,630 --> 00:13:04,000
+This is just like system evolution with our coding agents, where it's surveying the entire harness, our rules and guardrails and instructions and everything and figuring out what should we adjust so this kind of issue doesn't happen again.
+
+151
+00:13:04,366 --> 00:13:05,732
+So here is our proposed fix.
+
+152
+00:13:05,920 --> 00:13:16,160
+It's nice and concise because I also don't want to just like bloat my rules by shoving a bunch of new context here, and then I can click apply and it will immediately apply this to my production agent.
+
+153
+00:13:16,398 --> 00:13:23,200
+So I'm approving things and having it fix itself in real time, but only based on the fixes that I am overseeing, right?
+
+154
+00:13:23,280 --> 00:13:30,596
+I don't really want my agent to autonomously improve itself because then I lose control of my agent and I don't really know the direction it's heading.
+
+155
+00:13:30,990 --> 00:13:33,280
+That's really the big theme with everything here.
+
+156
+00:13:33,440 --> 00:13:39,876
+We always want the agent to be surfacing and applying fixes automatically, but we still need to be in the loop approving things.
+
+157
+00:13:40,302 --> 00:13:48,560
+So if we go to the context sub, all of the memories that we've been creating for our agent for individuals, the main lessons that we're learning, we're always a part of every single one of these.
+
+158
+00:13:48,640 --> 00:13:55,120
+And going into our skills and instructions everything that we change here, again, we approve before anything is changed.
+
+159
+00:13:55,438 --> 00:14:01,360
+Just like when we're working with our coding agents, generally we'll create pull requests to update our rules or our skills.
+
+160
+00:14:01,454 --> 00:14:07,600
+We're doing the same kind of thing here, but just directly in Langsmith with Manage Deep Agents as our platform to do so.
+
+161
+00:14:07,822 --> 00:14:20,240
+And so, no matter how you end up doing this sort of harness engineering for your production agents, you need a platform where you have the trace data and you have the dashboard for you to approve things as your agent is working and surfacing things.
+
+162
+00:14:20,400 --> 00:14:31,760
+And continuing with that pull requests for coding agent analogy, we literally have the commits right here in Manage Deep Agents, and so I can go through each one of these and see what exactly the different parts of my harness look like here.
+
+163
+00:14:31,840 --> 00:14:34,480
+I can promote different versions, roll things back if I need.
+
+164
+00:14:34,734 --> 00:14:40,240
+So it's also not the end of the world if we make our agent worse by applying the fixes that is proposing.
+
+165
+00:14:40,320 --> 00:14:42,400
+We have full control of our system here.
+
+166
+00:14:42,766 --> 00:14:44,960
+It's also incredibly easy to deploy this anywhere.
+
+167
+00:14:45,040 --> 00:14:50,468
+Like I've even deployed it to my Slack environment so I can talk to the managed deep agent right here.
+
+168
+00:14:50,990 --> 00:15:04,132
+Now, of course, I have worked with much larger data sets before, but just for this demonstration, I had a set of 14 questions where the initial agent that I created with the first version of rules and skills and everything, it only got four out of the 14 questions right.
+
+169
+00:15:04,366 --> 00:15:13,840
+But after I went through the learning process of applying lessons, using the Langsmith traces with the engine to apply its suggested improvements, I got to 13 out of 14 right.
+
+170
+00:15:14,190 --> 00:15:16,160
+So LLMs aren't always going to be perfect.
+
+171
+00:15:16,302 --> 00:15:18,000
+It's not going to be 100% of the time.
+
+172
+00:15:18,222 --> 00:15:22,160
+You can get really close though, and we're using both of these loops to get there.
+
+173
+00:15:22,350 --> 00:15:28,004
+So that is how you let your agent do its own harness engineering with you still in the loop approving everything.
+
+174
+00:15:28,366 --> 00:15:38,400
+And so I hope this video showed you the power of laying chains manage deep agents, but just also generally the high-level ideas here for how we want to engineer our agents that we're deploying to production.
+
+175
+00:15:38,606 --> 00:15:42,480
+Just taking all these ideas from coding agents, so what makes them work so well.
+
+176
+00:15:42,702 --> 00:15:46,160
+And the biggest lesson here is harness engineering is not a one-time job.
+
+177
+00:15:46,240 --> 00:15:59,360
+And that's what Manage Deep Agents helps with, giving your agent a bespoke harness where you can use any model and then layering on top the Langsmith engine so you can use Langsmith to keep improving your harness, all the while you maintaining full control.
+
+178
+00:15:59,726 --> 00:16:02,320
+And so I'll have a link in the description to try out Langsmith.
+
+179
+00:16:02,480 --> 00:16:06,240
+You get $50 in credits if you use the code PICENGERINGAHRANDESENGERING.
+
+180
+00:16:06,400 --> 00:16:08,400
+I would really appreciate a like and a subscribe.
+
+181
+00:16:08,494 --> 00:16:10,852
+And with that, I will see you in the next video.
+
