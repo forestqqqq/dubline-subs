@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [Art of Analog Circuit Linear Analysis - Jaeha Kim \| Circuit Insights - ISSCC 2023 (3)](medias/KEAGX/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-16 |
 | [Former OpenAI Researcher Makes a MASSIVE AI Discovery](medias/K3GXS/) | TheAIGRID | 2026-12-16 |
 | [Embedded Systems Explained for Beginners \| Real-Time Systems, Architecture & Electronics](medias/HG2CN/) | ALSOFT | 2026-12-16 |
 | [NCM Is this the End of LLMs?](medias/H7CCD/) | Kai | 2026-12-16 |
