@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Build Your First AI Agent in 20 Minutes (No Coding)](medias/ZJ1ET/) | Metics Media | 2026-12-17 |
 | [How to Build a GPT from Scratch](medias/ZBQR2/) | Green Code Codes | 2026-12-17 |
 | [Make cool things with AI that people buy (Gemini 4 Argon)](medias/W2A3R/) | Greg Isenberg | 2026-12-17 |
 | [OpenAI's AI Wrote 700 Math Papers. Engineers Still Won't Trust AI With Their Code.](medias/MBBHN/) | AI News & Strategy Daily \| Nate B Jones | 2026-12-17 |
