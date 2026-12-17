@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [How the Top 1% Use Claude Code Differently](medias/EHNQX/) | Simon Scrapes | 2026-12-16 |
 | [Local AI Coding from Scratch: A Practical Beginner's Guide](medias/EFC4E/) | Lon.TV | 2026-12-16 |
 | [Ignite 2026 Summary](medias/E223V/) | John Savill's Technical Training | 2026-12-16 |
 | [Accelerating Resolution with AI Agents \| Daniel Afonso \| SREday Paris 2026 Q2](medias/E17HZ/) | SREday | 2026-12-16 |
