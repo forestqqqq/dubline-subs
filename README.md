@@ -9,6 +9,7 @@
 | [Make cool things with AI that people buy (Gemini 4 Argon)](medias/W2A3R/) | Greg Isenberg | 2026-12-17 |
 | [What Is Jev? The AI Model That Doesn't Generate Text](medias/VA0KY/) | IBM Technology | 2026-12-17 |
 | [Meta Muse Will Create 1,000 Millionaires](medias/SXZKW/) | Greg Isenberg | 2026-12-17 |
+| [Who Guards the Guard? When Cloudflare's Shield Took Down Millions of Sites](medias/SMJRX/) | Nino Labs | 2026-12-17 |
 | [The Entire History Of Semiconductors Explained Slowly (For Sleep)](medias/R0QBC/) | Cosmo Explains | 2026-12-17 |
 | [Let Your AI Agent Do ITS OWN Harness Engineering (Here's How)](medias/PM7W9/) | Cole Medin | 2026-12-17 |
 | [OpenAI's AI Wrote 700 Math Papers. Engineers Still Won't Trust AI With Their Code.](medias/MBBHN/) | AI News & Strategy Daily \| Nate B Jones | 2026-12-17 |

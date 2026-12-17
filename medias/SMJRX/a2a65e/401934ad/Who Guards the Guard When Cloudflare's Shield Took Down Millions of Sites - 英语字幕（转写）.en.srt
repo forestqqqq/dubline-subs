@@ -1,0 +1,896 @@
+1
+00:00:00,494 --> 00:00:05,348
+Tuesday, July 2nd, 2019, 1342, World Time.
+
+2
+00:00:05,742 --> 00:00:12,240
+You open a website you visit every day, and instead of the page, you get a blank screen and three numbers, 502.
+
+3
+00:00:12,590 --> 00:00:15,600
+You try another site, and another, same three numbers.
+
+4
+00:00:15,950 --> 00:00:20,960
+All over the world, at the same moment, a lot of familiar services just went quiet.
+
+5
+00:00:21,294 --> 00:00:26,800
+In London, the engineers of a company whose whole job is stopping attacks were sitting in an internal tech talk.
+
+6
+00:00:27,086 --> 00:00:28,240
+Then the alarms went off.
+
+7
+00:00:28,400 --> 00:00:33,200
+In those first minutes, some of them had the same guess, an attack like nothing they had seen before.
+
+8
+00:00:33,690 --> 00:00:36,160
+27 minutes later, everything came back.
+
+9
+00:00:36,462 --> 00:00:39,360
+And when the truth came out, it was stranger than any attack.
+
+10
+00:00:39,726 --> 00:00:40,800
+There was no attacker.
+
+11
+00:00:40,960 --> 00:00:46,080
+The culprit was a rule written to protect websites, and at that moment, it was running in test mode.
+
+12
+00:00:46,240 --> 00:00:47,748
+It wasn't blocking anyone.
+
+13
+00:00:48,110 --> 00:00:49,360
+So how did it happen?
+
+14
+00:00:49,710 --> 00:00:52,880
+How does something that blocks no one end up blocking everyone?
+
+15
+00:00:53,262 --> 00:00:56,640
+And when the guard is the one who locks the gate, who guards the guard?
+
+16
+00:00:57,038 --> 00:00:59,120
+This is Lab Notes from Nino Labs.
+
+17
+00:00:59,200 --> 00:01:00,400
+Let's open the notebook.
+
+18
+00:01:00,560 --> 00:01:07,876
+To see how one company can take down so many websites at once, first you need to know where they stand, and their story starts with a trap.
+
+19
+00:01:08,270 --> 00:01:13,440
+In 2004, Matthew Prince and Lee Holloway started a project called Project Honeypot.
+
+20
+00:01:13,902 --> 00:01:19,300
+They scattered fake email addresses all over the internet, like bait, to watch how spammers hunted for addresses.
+
+21
+00:01:20,110 --> 00:01:27,428
+It caught a lot of bad actors, so many that users started asking, if you already know who the bad guys are, why not just block them?
+
+22
+00:01:27,790 --> 00:01:33,760
+That question followed Matthew Prince to Harvard Business School, where in 2009 he met Michelle Zatlin.
+
+23
+00:01:34,030 --> 00:01:34,880
+They wrote a plan.
+
+24
+00:01:35,150 --> 00:01:36,388
+Lee built the prototype.
+
+25
+00:01:36,654 --> 00:01:41,760
+A friend said it sounded like a firewall in the cloud, and that's where the name came from, Cloudflare.
+
+26
+00:01:42,094 --> 00:01:43,908
+It launched in the fall of 2010.
+
+27
+00:01:44,238 --> 00:01:46,400
+Their idea was to stand in the middle.
+
+28
+00:01:46,734 --> 00:01:50,960
+When you open a website that uses Cloudflare, your request doesn't go straight to that site.
+
+29
+00:01:51,214 --> 00:01:52,800
+It stops at Cloudflare first.
+
+30
+00:01:52,974 --> 00:01:56,640
+If they already have a copy of the page near you, they hand it over fast.
+
+31
+00:01:57,198 --> 00:02:01,200
+If the request looks like an attack, they stop it before it ever touches the website.
+
+32
+00:02:01,550 --> 00:02:05,520
+Think of it as one gatekeeper who is also the delivery guy for an entire neighborhood.
+
+33
+00:02:05,902 --> 00:02:09,092
+By the summer of 2019, that neighborhood was huge.
+
+34
+00:02:09,646 --> 00:02:16,480
+About 20 million websites and apps sat behind Cloudflare's gate, including about one in ten of America's biggest companies.
+
+35
+00:02:16,718 --> 00:02:19,076
+Their servers were in almost 200 cities.
+
+36
+00:02:19,374 --> 00:02:23,012
+And every day they blocked about 44 billion threats.
+
+37
+00:02:23,342 --> 00:02:25,520
+That's about half a million every second.
+
+38
+00:02:25,870 --> 00:02:28,160
+Standing in the middle is a powerful place to be.
+
+39
+00:02:28,430 --> 00:02:30,560
+A good gatehouse protects the whole neighborhood.
+
+40
+00:02:30,894 --> 00:02:32,400
+But you can probably guess the catch.
+
+41
+00:02:32,622 --> 00:02:36,080
+If the gatehouse itself goes down, the whole neighborhood is locked out.
+
+42
+00:02:36,240 --> 00:02:38,980
+One of the gatehouse's jobs is checking bags.
+
+43
+00:02:39,342 --> 00:02:42,880
+In the industry, it's called a WAF, a web application firewall.
+
+44
+00:02:43,086 --> 00:02:48,560
+It sits in front of a website, looks at every request coming in, and stops the ones carrying something harmful.
+
+45
+00:02:48,910 --> 00:02:50,800
+So where does this bag checker stand?
+
+46
+00:02:51,086 --> 00:02:55,360
+Let's follow one request, from the moment it arrives to the moment it reaches the website.
+
+47
+00:02:55,694 --> 00:02:59,840
+Your request lands at the nearest gatehouse, one of almost 200 cities.
+
+48
+00:03:00,142 --> 00:03:06,404
+At the outermost layer, the crudest attacks, floods of millions of packets, get shoved aside before they can bother anyone.
+
+49
+00:03:06,766 --> 00:03:09,252
+Past that layer, the request gets unlocked.
+
+50
+00:03:09,486 --> 00:03:15,076
+Most websites today use encrypted connections, so Cloudflare decrypts the request to read what's inside.
+
+51
+00:03:15,406 --> 00:03:19,748
+Only now, once it can read what the request wants, does the bag checker get to work.
+
+52
+00:03:20,078 --> 00:03:23,920
+And if a copy of the page is already on the shelf, Cloudflare hands it over.
+
+53
+00:03:24,110 --> 00:03:27,300
+If not, the request travels on to the website's real home.
+
+54
+00:03:27,694 --> 00:03:29,732
+That position has two consequences.
+
+55
+00:03:30,094 --> 00:03:36,080
+One, in Cloudflare's setup, the bag check comes early, so a huge share of requests passes through its hands.
+
+56
+00:03:36,526 --> 00:03:39,984
+2. At Cloudflare, every server runs the same software.
+
+57
+00:03:40,144 --> 00:03:42,224
+The bag checker doesn't get its own room.
+
+58
+00:03:42,478 --> 00:03:47,904
+It works on these same machines, the same processors as the people who take in requests and deliver pages.
+
+59
+00:03:48,270 --> 00:03:52,464
+If the bag checker takes over the whole desk, the delivery crew has nowhere left to work.
+
+60
+00:03:52,814 --> 00:03:54,304
+So what does harmful look like?
+
+61
+00:03:54,670 --> 00:03:58,544
+Take one very common attack, cross-site scripting, or XSS.
+
+62
+00:03:59,086 --> 00:04:03,652
+The attacker slips a piece of code into a place that should only hold text, like a comment box.
+
+63
+00:04:03,950 --> 00:04:09,732
+When someone else opens the page, that code runs in their browser, carrying all the trust they give the real website.
+
+64
+00:04:10,094 --> 00:04:17,344
+That day, Cloudflare's new rule was written to catch exactly this, but the bag checker can't have a list of every banned item in the world.
+
+65
+00:04:17,678 --> 00:04:20,064
+The bad guys change how they hide things every day.
+
+66
+00:04:20,430 --> 00:04:23,264
+So the board doesn't list items, it lists shapes.
+
+67
+00:04:23,502 --> 00:04:26,304
+If you see something that looks like this, be suspicious.
+
+68
+00:04:26,638 --> 00:04:28,224
+Each line like that is a rule.
+
+69
+00:04:28,590 --> 00:04:35,984
+Cloudflare had almost 4,000 of them, and many were written as regular expressions, a short way of describing the shape of a piece of text.
+
+70
+00:04:36,366 --> 00:04:38,064
+Here's what makes writing rules hard.
+
+71
+00:04:38,254 --> 00:04:41,104
+Make a rule too tight, and bad guys slip through.
+
+72
+00:04:41,358 --> 00:04:44,064
+Make it too loose, and you stop innocent people too.
+
+73
+00:04:44,430 --> 00:04:49,264
+With 20 million houses in the neighborhood, even a tiny share of mistakes is a lot of people.
+
+74
+00:04:49,678 --> 00:04:51,492
+So Cloudflare has a test mode.
+
+75
+00:04:51,790 --> 00:04:57,904
+A new rule runs on real traffic, writes down who it would have stopped, but doesn't stop anyone yet, like a rehearsal.
+
+76
+00:04:58,222 --> 00:05:00,292
+Measure first, then do it for real.
+
+77
+00:05:00,622 --> 00:05:03,344
+One more thing attackers don't wait for anyone.
+
+78
+00:05:03,662 --> 00:05:09,024
+When a new kind of attack shows up, the rule that stops it needs to be at every door as fast as possible.
+
+79
+00:05:09,486 --> 00:05:17,732
+So Cloudflare built a system that pushes changes around the world to every machine in about two seconds, and the bag check rules were allowed on that fastest road.
+
+80
+00:05:18,094 --> 00:05:20,704
+A test mode so no one gets stopped by mistake.
+
+81
+00:05:21,006 --> 00:05:24,144
+A two-second road so you're never a step behind an attacker.
+
+82
+00:05:24,398 --> 00:05:25,924
+Both were careful decisions.
+
+83
+00:05:26,638 --> 00:05:28,624
+That day, both of them turned around.
+
+84
+00:05:28,864 --> 00:05:33,184
+That afternoon, an engineer added a new rule to the board to catch XSS.
+
+85
+00:05:33,742 --> 00:05:34,784
+A colleague reviewed it.
+
+86
+00:05:34,990 --> 00:05:37,024
+The system built it and ran the test suite.
+
+87
+00:05:37,184 --> 00:05:38,384
+Every test passed.
+
+88
+00:05:38,734 --> 00:05:43,332
+At 1342, the rule went out, in test mode, to every machine on Earth.
+
+89
+00:05:43,662 --> 00:05:46,064
+If it blocks no one, what's the danger?
+
+90
+00:05:46,478 --> 00:05:48,384
+The answer is something very ordinary.
+
+91
+00:05:48,686 --> 00:05:55,104
+Checking a bag, even in rehearsal, still takes the checker's time, and this new rule took time in a way no one expected.
+
+92
+00:05:55,438 --> 00:05:58,500
+Inside the rule was a piece just 11 characters long.
+
+93
+00:05:58,862 --> 00:06:07,104
+It describes a very simple shape: something, then something, then an equal sign, then something else, three somethings, and each one can be any length.
+
+94
+00:06:07,470 --> 00:06:12,964
+To check whether a piece of text fits that shape, the engine Cloudflare used works by trying and backing up.
+
+95
+00:06:13,230 --> 00:06:19,104
+It splits the text into the three slots one way, checks, and if that fails, it backs up and splits it another way.
+
+96
+00:06:19,438 --> 00:06:23,972
+It's like looking for your keys in three drawers, without knowing how much stuff is in each one.
+
+97
+00:06:24,270 --> 00:06:28,292
+You end up trying every possible way to share the stuff between the three drawers.
+
+98
+00:06:28,622 --> 00:06:29,584
+Three characters.
+
+99
+00:06:29,774 --> 00:06:40,624
+The machine needs 23 steps, four characters, 33, 5, 45, and X, an equal sign, then 20 X's, 555 steps.
+
+100
+00:06:41,038 --> 00:06:46,144
+Now keep only the 20xs, no equal sign, so the machine never finds what it's looking for.
+
+101
+00:06:46,510 --> 00:06:50,384
+The text is shorter, and yet the number jumps to 4,067.
+
+102
+00:06:50,926 --> 00:06:55,012
+When nothing matches, the machine has to try every way of splitting before it gives up.
+
+103
+00:06:55,342 --> 00:06:57,024
+And the number of ways balloons.
+
+104
+00:06:57,358 --> 00:07:02,532
+Strip it down and it's just multiplication, steps for each request, times the number of requests.
+
+105
+00:07:02,862 --> 00:07:05,744
+A real web request is much longer than 20 characters.
+
+106
+00:07:05,904 --> 00:07:10,064
+Every second, countless requests pass through, and CPU time runs out.
+
+107
+00:07:10,414 --> 00:07:17,104
+Within minutes, the CPUs on every Cloudflare machine that handles web traffic, everywhere, shot up to nearly 100%.
+
+108
+00:07:17,838 --> 00:07:21,424
+If you watched Core Hash02, you'll recognize Little's Law.
+
+109
+00:07:21,584 --> 00:07:26,384
+The number of things in the system equals how fast they arrive, times how long each one stays.
+
+110
+00:07:26,670 --> 00:07:30,224
+When everyone stands at the desk many times longer, the line grows.
+
+111
+00:07:30,606 --> 00:07:37,904
+And when people arrive faster than the checker can keep up, the line doesn't stop at 10 times longer or 100, it just keeps growing.
+
+112
+00:07:38,286 --> 00:07:44,452
+And because the bag checker shares the desk with the delivery crew, when it took all the processors, delivery stopped too.
+
+113
+00:07:44,782 --> 00:07:50,064
+The frontline servers still had a few CPU cores to spare, but when they called inside, nobody answered.
+
+114
+00:07:50,350 --> 00:07:54,784
+That 502 was them telling you, sorry, the backroom isn't answering.
+
+115
+00:07:55,182 --> 00:07:57,892
+Cloudflare lost about 80% of its traffic.
+
+116
+00:07:58,222 --> 00:07:59,984
+That's the answer to the second question.
+
+117
+00:08:00,334 --> 00:08:03,344
+The rule didn't block anyone, because it didn't need to.
+
+118
+00:08:03,566 --> 00:08:06,852
+It just had to keep the checker so busy that no one could get through.
+
+119
+00:08:07,214 --> 00:08:10,500
+Inside Cloudflare, the investigation hit one more wall.
+
+120
+00:08:10,830 --> 00:08:16,452
+The tools to investigate ran through the same choked network, so the team struggled to reach their own tools.
+
+121
+00:08:16,782 --> 00:08:18,544
+Only at 2 p.m. were they sure.
+
+122
+00:08:18,798 --> 00:08:21,156
+The culprit was the WAF, not an attack.
+
+123
+00:08:21,486 --> 00:08:25,984
+Two minutes later, in the CTO's own words, the entire team looked at me.
+
+124
+00:08:26,350 --> 00:08:30,224
+At 2 07, they pulled the switch and turned off the WAF worldwide.
+
+125
+00:08:30,670 --> 00:08:33,312
+Two minutes after that, everything was back to normal.
+
+126
+00:08:33,552 --> 00:08:35,460
+Pulling the switch put out the fire.
+
+127
+00:08:35,790 --> 00:08:37,632
+But the third question is still standing.
+
+128
+00:08:37,966 --> 00:08:40,672
+If the guard can lock the gate, who guards the guard?
+
+129
+00:08:41,038 --> 00:08:43,204
+To answer it, let's flip the problem.
+
+130
+00:08:43,598 --> 00:08:45,072
+Don't ask why it broke.
+
+131
+00:08:45,232 --> 00:08:45,952
+Ask this.
+
+132
+00:08:46,190 --> 00:08:51,300
+If you wanted to take down millions of websites with one line of code, what would you need to set up?
+
+133
+00:08:51,630 --> 00:08:53,380
+Pause the video and have a think.
+
+134
+00:08:53,742 --> 00:08:56,992
+You'd need an expression that can balloon, like the one we just saw.
+
+135
+00:08:57,326 --> 00:09:01,764
+You'd need a test suite that only asks if a rule is right and never asks if it's slow.
+
+136
+00:09:02,190 --> 00:09:05,924
+You'd need it running on real traffic, even if you call it just a test.
+
+137
+00:09:06,254 --> 00:09:08,352
+You'd need it to reach every machine at once.
+
+138
+00:09:08,718 --> 00:09:12,772
+You'd need an engine that doesn't know when to stop a calculation that drags on forever.
+
+139
+00:09:13,134 --> 00:09:17,712
+And finally, you'd need to remove the one safeguard that was put there to stop exactly this.
+
+140
+00:09:18,126 --> 00:09:20,032
+That day, all six were in place.
+
+141
+00:09:20,430 --> 00:09:23,952
+Each of those conditions is really a layer of defense with a hole in it.
+
+142
+00:09:24,302 --> 00:09:26,672
+The tests had a hole, they didn't measure time.
+
+143
+00:09:26,990 --> 00:09:29,632
+Test mode had a hole, it still burned CPU.
+
+144
+00:09:29,934 --> 00:09:34,032
+The two-second road had a hole, it spreads a mistake just as fast as a good rule.
+
+145
+00:09:34,382 --> 00:09:37,632
+On a normal day, one layer's hole is covered by the next layer.
+
+146
+00:09:37,838 --> 00:09:40,484
+A failure only gets through when all the holes line up.
+
+147
+00:09:40,846 --> 00:09:45,632
+People who study plane crashes and hospital errors have a name for this picture, the Swiss cheese model.
+
+148
+00:09:46,126 --> 00:09:47,712
+That's the first part of the answer.
+
+149
+00:09:48,046 --> 00:09:50,352
+There is no perfect guard to guard the guard.
+
+150
+00:09:50,542 --> 00:09:57,540
+There are only layers, every one with holes, and the job of whoever builds the system is to stack them so the holes never line up.
+
+151
+00:09:57,870 --> 00:09:59,952
+But one layer deserves its own moment.
+
+152
+00:10:00,112 --> 00:10:04,964
+The last safeguard, the one that could have stopped that expression from eating too much CPU.
+
+153
+00:10:05,838 --> 00:10:07,552
+Nobody removed it on purpose.
+
+154
+00:10:07,822 --> 00:10:11,872
+A few weeks earlier, during a cleanup of the code, it was taken out by mistake.
+
+155
+00:10:12,302 --> 00:10:17,152
+Cloudflare's write-up doesn't say why, but things like that happen anywhere people write code.
+
+156
+00:10:17,550 --> 00:10:21,632
+There's an old piece of advice for exactly this kind of moment, tied to the writer G.K.
+
+157
+00:10:21,792 --> 00:10:22,532
+Chesterton.
+
+158
+00:10:22,894 --> 00:10:27,552
+If you find a fence across a road and you don't know why it's there, don't tear it down yet.
+
+159
+00:10:27,726 --> 00:10:29,392
+Go and find out why first.
+
+160
+00:10:29,742 --> 00:10:33,232
+Only when you know why it was built can you know whether it's safe to remove.
+
+161
+00:10:33,582 --> 00:10:34,672
+Work is the same.
+
+162
+00:10:35,022 --> 00:10:41,952
+A check that never catches anything, a process that just slows us down, is often there because of an incident nobody remembers anymore.
+
+163
+00:10:42,350 --> 00:10:44,912
+The last part of the answer is on that two-second road.
+
+164
+00:10:45,262 --> 00:10:46,980
+Let's follow it a few steps further.
+
+165
+00:10:47,310 --> 00:10:49,632
+Stopping attacks fast is a good goal.
+
+166
+00:10:49,838 --> 00:10:52,672
+So new rules were allowed to go straight to every machine.
+
+167
+00:10:52,974 --> 00:10:55,552
+So a broken rule went straight to every machine too.
+
+168
+00:10:55,854 --> 00:11:02,212
+And because the tools to fix it lived on that same network, the moment you most needed to fix things was the moment it was hardest to.
+
+169
+00:11:02,542 --> 00:11:03,472
+One decision.
+
+170
+00:11:03,726 --> 00:11:05,232
+At step one, a strength.
+
+171
+00:11:05,486 --> 00:11:07,152
+By step four, a weakness.
+
+172
+00:11:07,534 --> 00:11:09,152
+Everyone sees the first consequence.
+
+173
+00:11:09,422 --> 00:11:12,996
+The third and the fourth only show up if you're willing to keep following the dominoes.
+
+174
+00:11:13,358 --> 00:11:14,752
+So was speed the mistake?
+
+175
+00:11:14,992 --> 00:11:15,712
+Not really.
+
+176
+00:11:16,078 --> 00:11:19,232
+In the middle of a real attack, two seconds is a lifesaver.
+
+177
+00:11:19,438 --> 00:11:23,952
+The mistake was that every change, urgent or not, used the same fast lane.
+
+178
+00:11:24,302 --> 00:11:27,232
+After the outage, Cloudflare split it into two lanes.
+
+179
+00:11:27,502 --> 00:11:34,980
+New rules go out step by step, a few places first, then wider, and the two-second lane is kept for when you're actually under attack.
+
+180
+00:11:35,342 --> 00:11:42,192
+They put back the safeguard that had been removed by mistake and went through all 3,868 rules by hand.
+
+181
+00:11:42,542 --> 00:11:47,620
+They promised to add timing to the tests and to move to a Reg S engine that never needs to try and back up.
+
+182
+00:11:47,982 --> 00:11:50,432
+About that engine, they wrote a line worth remembering.
+
+183
+00:11:50,702 --> 00:11:58,340
+The solution to this kind of problem had been known since 1968, when Ken Thompson published a way to search text without trying and backing up.
+
+184
+00:11:58,702 --> 00:12:00,512
+51 years before that day.
+
+185
+00:12:00,878 --> 00:12:06,116
+And in that same write-up, the CTO himself wrote one short sentence, we're ashamed it happened.
+
+186
+00:12:06,448 --> 00:12:10,688
+Just over two months later, Cloudflare went public on the New York Stock Exchange.
+
+187
+00:12:10,894 --> 00:12:17,956
+In the filing for investors, in the section on the company's risks, there's a paragraph about the July firewall update that took the network down.
+
+188
+00:12:18,318 --> 00:12:22,288
+The gatekeeper had to tell the whole world that it was, itself, a risk.
+
+189
+00:12:22,448 --> 00:12:23,770
+And this wasn't a one-off.
+
+190
+00:12:24,654 --> 00:12:31,556
+Three years earlier, the programming QANDA site Stack Overflow went down for 34 minutes, also because of a regular expression.
+
+191
+00:12:31,918 --> 00:12:39,568
+One post had about 20,000 spaces in a row, and the code meant to trim extra spaces ended up making almost 200 million checks.
+
+192
+00:12:39,918 --> 00:12:41,348
+Here's where it gets interesting.
+
+193
+00:12:41,710 --> 00:12:43,808
+That post was right on the home page.
+
+194
+00:12:44,014 --> 00:12:45,728
+So the homepage got slow.
+
+195
+00:12:45,998 --> 00:12:51,940
+The load balancer, the thing whose job is to send work to healthy servers, used the homepage to check each server's health.
+
+196
+00:12:52,334 --> 00:12:56,292
+It saw a slow homepage, decided the server was broken, and pulled it out.
+
+197
+00:12:56,608 --> 00:12:59,248
+But every server was serving that same homepage.
+
+198
+00:12:59,470 --> 00:13:02,500
+So every server got pulled until there were none left.
+
+199
+00:13:02,830 --> 00:13:07,908
+A protection mechanism, reacting to a symptom in a way that turned a slow page into a dead site.
+
+200
+00:13:08,270 --> 00:13:10,848
+This time, the fix was almost too simple.
+
+201
+00:13:11,118 --> 00:13:15,568
+Drop the regular expression and trim the text with a few lines of ordinary code.
+
+202
+00:13:15,918 --> 00:13:21,088
+Put the two incidents side by side, and you see three ways work can grow as text gets longer.
+
+203
+00:13:21,422 --> 00:13:26,848
+The first grows steadily, twice the text, twice the work, like reading a book that's twice as thick.
+
+204
+00:13:27,008 --> 00:13:28,848
+That's what a good engine should do.
+
+205
+00:13:29,230 --> 00:13:35,888
+The second grows with the square, twice the text, four times the work, ten times the text, a hundred times the work.
+
+206
+00:13:36,110 --> 00:13:40,448
+That's stack overflow, 20,000 spaces, almost 200 million checks.
+
+207
+00:13:40,814 --> 00:13:42,528
+The third is steeper than the square.
+
+208
+00:13:42,766 --> 00:13:50,048
+That's Cloudflare's rule, only 20 X's, and already over 4,000 steps, while a real web request is much, much longer.
+
+209
+00:13:50,414 --> 00:13:54,368
+On these curves, the machine does finish, just so slowly that it's useless.
+
+210
+00:13:54,702 --> 00:13:58,848
+And there's an even worse kind, rarer, where every extra character doubles the work.
+
+211
+00:13:59,214 --> 00:14:04,836
+The 1968 solution does exactly one thing, it pulls all of those curves back down to the first one.
+
+212
+00:14:05,198 --> 00:14:06,608
+So how common is this?
+
+213
+00:14:07,054 --> 00:14:14,308
+In 2018, a team of researchers scanned over 400,000 regular expressions in open source JavaScript and Python libraries.
+
+214
+00:14:14,670 --> 00:14:19,300
+About 1% could balloon like this, and they sat in more than 10,000 libraries.
+
+215
+00:14:19,566 --> 00:14:22,848
+Nearly 300 were the worst kind, the doubling kind.
+
+216
+00:14:23,214 --> 00:14:26,756
+The team warned the maintainers of 284 libraries.
+
+217
+00:14:27,182 --> 00:14:30,448
+By the time the paper was written, only 48 had been fixed.
+
+218
+00:14:30,830 --> 00:14:39,876
+1% sounds small, but it's thousands of traps lying quietly in libraries that countless apps depend on, just waiting for the right piece of text to walk by.
+
+219
+00:14:40,208 --> 00:14:41,124
+Lab Note.
+
+220
+00:14:41,518 --> 00:14:46,128
+A guard who checks so carefully that nobody gets in is no different from a closed door.
+
+221
+00:14:46,510 --> 00:14:50,372
+Every bit of safety has a price, time, effort, CPU.
+
+222
+00:14:50,766 --> 00:14:56,048
+That price doesn't disappear just because the goal is good, it needs to be measured, like everything else.
+
+223
+00:14:56,398 --> 00:15:05,008
+And next time you're about to delete some code that looks useless or skip a check that seems pointless, pause for a moment and ask what was this fence built to keep out?
+
+224
+00:15:05,488 --> 00:15:07,408
+No magic, just systems.
+
