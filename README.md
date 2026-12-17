@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [How to Use Google Gemini Step by Step (It Can Do Your Work Now)](medias/DGF2B/) | Teacher's Tech | 2026-12-16 |
 | [COLM 2026 in San Francisco. Do All LLMs Learn in the Same Order?](medias/CM4DZ/) | Women in AI Research WiAIR | 2026-12-16 |
 | [Simple Models Can Beat Biology Foundation Models \| Akram Baharlouei, Sr. Staff ML Engineer, Altos](medias/C5A45/) | Frontier Research Club | 2026-12-16 |
 | [Complete Artificial Intelligence Explained](medias/BJF1Q/) | Ismail | 2026-12-16 |
