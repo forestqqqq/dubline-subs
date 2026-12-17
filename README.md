@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [AI Agents Just Became Multiplayer. Here's How to Build Them.](medias/Y4039/) | Nate Herk \| AI Automation | 2026-12-16 |
+| [Accelerating Resolution with AI Agents \| Daniel Afonso \| SREday Paris 2026 Q2](medias/E17HZ/) | SREday | 2026-12-16 |
 | [How to Use Google Gemini Step by Step (It Can Do Your Work Now)](medias/DGF2B/) | Teacher's Tech | 2026-12-16 |
 | [I Let AI Make and Save Me Money for 6 Weeks (Here’s What Worked)](medias/D2W4P/) | Chris Koerner on The Koerner Office Podcast | 2026-12-16 |
 | [COLM 2026 in San Francisco. Do All LLMs Learn in the Same Order?](medias/CM4DZ/) | Women in AI Research WiAIR | 2026-12-16 |
