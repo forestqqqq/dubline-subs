@@ -6,6 +6,7 @@
 |---|---|---|
 | [Build Your First AI Agent in 20 Minutes (No Coding)](medias/ZJ1ET/) | Metics Media | 2026-12-17 |
 | [How to Build a GPT from Scratch](medias/ZBQR2/) | Green Code Codes | 2026-12-17 |
+| [USENIX Security '26 - Love, Lies, and Language Models: Investigating AI's Role in Romance-Baiting S…](medias/XTJ0B/) | USENIX | 2026-12-17 |
 | [Make cool things with AI that people buy (Gemini 4 Argon)](medias/W2A3R/) | Greg Isenberg | 2026-12-17 |
 | [What Is Jev? The AI Model That Doesn't Generate Text](medias/VA0KY/) | IBM Technology | 2026-12-17 |
 | [Meta Muse Will Create 1,000 Millionaires](medias/SXZKW/) | Greg Isenberg | 2026-12-17 |
