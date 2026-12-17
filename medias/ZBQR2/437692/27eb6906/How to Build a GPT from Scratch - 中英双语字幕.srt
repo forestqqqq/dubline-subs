@@ -1,0 +1,4752 @@
+1
+00:00:00,160 --> 00:00:05,200
+在这次视频中，我们将学习如何仅使用 NumPy 从零开始构建你自己的 GPT。
+In this video, we're gonna learn how to build your own GPT from scratch only using NumPy.
+
+2
+00:00:05,360 --> 00:00:14,160
+我们将过一遍所有的代码，彻底理解它，我甚至还准备了 iPad 笔记，
+以便尽可能清晰地解释每一个细节。
+We're gonna go through all the code, understand it properly, and I even have
+my little iPad notes here so I can explain everything as clearly as possible.
+
+3
+00:00:14,350 --> 00:00:15,360
+不过首先，我是谁？
+But first, who am I?
+
+4
+00:00:15,534 --> 00:00:16,480
+嗯，我是 Green Code。
+Well, I'm GreenCode.
+
+5
+00:00:16,880 --> 00:00:24,400
+我在网上制作这些 AI 相关的 YouTube 视频，最近我发起了一个系列，
+就是从零开始构建我自己的 LLM。
+I make this AI YouTube videos on the internet, and recently I launched a series where I'm building my own LLM from scratch.
+
+6
+00:00:24,590 --> 00:00:26,880
+你们中有些人看了，这让我非常兴奋。
+Some of you watched it, which I'm pretty stoked about.
+
+7
+00:00:27,040 --> 00:00:32,452
+然而，制作 13 分钟长的视频的问题在于，我不得不跳过很多细节。
+However, the problem with making 13-minute long videos is that I have to skip a lot of the detail.
+
+8
+00:00:32,640 --> 00:00:35,200
+例如，这里所有的这些数学推导。
+For example, all of the all of this math over here.
+
+9
+00:00:35,440 --> 00:00:43,280
+所以我决定，针对这个系列的每一集，我都会制作一个长视频，把所有内容更详细地解释一遍。
+So I have decided that for each episode of this series, I'm gonna be
+making a long form video where I explain everything in more detail.
+
+10
+00:00:43,520 --> 00:00:45,840
+在进入正题之前，先说几点提醒。
+Before we get into the action, a few warnings.
+
+11
+00:00:46,000 --> 00:00:48,080
+首先，我不是专家，好吗？
+First of all, I am not an expert, okay?
+
+12
+00:00:48,240 --> 00:00:49,828
+我可能会犯错。
+I will probably make mistakes.
+
+13
+00:00:50,080 --> 00:00:52,640
+事实上，我百分之百会犯错。
+Actually, I will make mistakes 100%.
+
+14
+00:00:53,166 --> 00:00:57,280
+所以如果你发现了一些错误，请在评论区告诉我，我可以把它放在视频描述里或者其他地方。
+So if you catch some, let me know in the comments and I can put it in the video description or something.
+
+15
+00:00:57,440 --> 00:01:00,320
+其次，我正在为癌症研究筹款。
+And second, I'm fundraising money for cancer research.
+
+16
+00:01:00,526 --> 00:01:03,600
+事实上，我们已经筹到了 1.6 万，这让我非常激动。
+In fact, we've already raised 16k, which I'm so stoked about.
+
+17
+00:01:03,680 --> 00:01:08,708
+所以如果你喜欢这个视频或者系列中的任何其他视频，请考虑捐款。
+So if you like this video or any of the other videos in the series, please consider donating.
+
+18
+00:01:08,880 --> 00:01:10,240
+好了，让我们进入正题。
+Okay, let's jump into the action.
+
+19
+00:01:10,400 --> 00:01:12,036
+首先，什么是 GPT？
+First, what is a GPT?
+
+20
+00:01:12,270 --> 00:01:20,228
+嗯，GPT 代表生成式预训练变换器，你可以把它核心理解为一个高级的自动补全。
+Well, GPT stands for Generative Pre-trained transformer, and you can think of it at its core as a fancy autocomplete.
+
+21
+00:01:20,480 --> 00:01:23,492
+它基本上是预测句子中的下一个词或标记。
+It basically predicts the next word or token in a sentence.
+
+22
+00:01:23,840 --> 00:01:33,920
+例如，你可以让 GPT 预测句子「猫是____」中的下一个词，
+它可能会给出一个像「猫是胖的」或者「猫是黑色的」或者任何介于两者之间的词。
+For example, you can have GPT predict the next word in the sentence, the cat is blank,
+and it could come up with something like the cat is fat or the cat is black or anything in between.
+
+23
+00:01:34,080 --> 00:01:36,640
+那么，为什么这件大事如此重要呢？
+Now, why is this such a big deal?
+
+24
+00:01:36,800 --> 00:01:48,772
+嗯，在过去的三年里，与 GPT 类似的模型已经变得如此强大，它们可以写代码，可以写邮件，
+可以做各种事情，有时甚至比人类还要出色。
+Well, for the past three years now, models similar to GPT have gotten so good that they can code, they can write emails,
+they can do all sorts of things, sometimes even better than humans.
+
+25
+00:01:48,960 --> 00:01:56,868
+例如，现在你可以通过 Ollama 在你的电脑上运行本地模型来帮你写代码，我觉得这非常酷。
+And for example, now you can have a local model running on your computer
+with Ollama that can code for you, which is pretty cool if you ask me.
+
+26
+00:01:57,120 --> 00:01:59,600
+这一切都是从这篇论文开始的。
+Now, all of this started at this paper.
+
+27
+00:01:59,758 --> 00:02:08,258
+它是 OpenAI 发表的，基本上他们描述了他们在训练 GPT-3 时的研究结果，
+GPT-3 是这种生成式预训练变换器的第三个版本。
+It was published by OpenAI, and basically they described their findings in training GPT-3,
+which was the third version of this generative pre-trained transformer.
+
+28
+00:02:08,479 --> 00:02:18,000
+他们发现这个高级自动补全实际上是一个少样本学习者，
+这意味着它可以在没有经过明确训练的情况下完成任务。
+And they saw that this fancy autocomplete was actually a few shot learner,
+which means that it can complete tasks without explicitly being trained for it.
+
+29
+00:02:18,080 --> 00:02:22,000
+你只需要要求它做任务，它通常就能做得很好。
+You can just ask it to do task and it will probably do a pretty good job at it.
+
+30
+00:02:22,160 --> 00:02:28,640
+我觉得这非常酷，而且我一直想构建自己的，这就
+是为什么我要做一个系列，来构建我自己的模型。
+Now, I think this is pretty cool, and I've always wanted to build my own, so that's why I'm making a series where I'm building my own.
+
+31
+00:02:28,720 --> 00:02:37,120
+在第一集里，为了弄懂所有内容，我仅使用 NumPy 从零开始构建了一个 GPT，
+这就是我们要在本视频中学习的内容。
+And in the first episode, to understand everything, I built a GPT from scratch only using NumPy,
+which is what we're gonna be learning in this video.
+
+32
+00:02:37,326 --> 00:02:43,172
+所以我们要学习 GPT 架构，虽然它相当长，但我们会把它讲清楚的。
+So we're gonna learn the GPT architecture, which is pretty it's it's decently long, but we'll get through it.
+
+33
+00:02:43,280 --> 00:02:48,868
+现在，在主频道视频中，我构建 GPT 的方式就像搭 Lego 城堡一样。
+Now, in the main channel video, what I did is I built a GPT like a Lego castle.
+
+34
+00:02:49,134 --> 00:03:02,628
+基本上，你先构建所有的这些小 Lego 零件，比如线性层、ReLU、前馈网络、一层、多头注意力，
+然后把它们一层层堆叠起来，直到你几乎完成了整个 GPT。
+Basically, you built all the little Lego pieces here, for example, linear, a Relu, and FFN, a layer, a multi-head attention,
+and then you stack things on top of each other until you pretty much have the whole GPT.
+
+35
+00:03:02,800 --> 00:03:05,120
+而这正是我们要在本视频中做的事情。
+And that's exactly what we're doing in this video.
+
+36
+00:03:05,280 --> 00:03:07,760
+这就是 GPT 的架构。
+And this is the architecture of a GPT.
+
+37
+00:03:07,950 --> 00:03:17,600
+你看，我们这里有输入，然后做一堆复杂的处理（稍后
+会讲到），最后得到输出概率，也就是 GPT 的输出。
+You see, we have our inputs here, then we do a bunch of mumbo jumbo, which we'll
+get to, and then we have the output probabilities, which are the outputs of a GPT.
+
+38
+00:03:17,774 --> 00:03:23,204
+记住，这些输出概率只是每个标记在句子中作为下一个标记出现的概率。
+And remember, these output probabilities are just the probability of each token coming next in the sentence.
+
+39
+00:03:23,440 --> 00:03:29,348
+我们还有交叉熵损失，它基本上是衡量我们的 GPT 在每次预测时有多不准确。
+We also have our cross-entropy loss, which basically measures how wrong our GPT is each time it predicts.
+
+40
+00:03:29,742 --> 00:03:33,040
+我们将在本视频中采用这种解释方式：从输入开始。
+And the way we're gonna explain this in this video, we're gonna start at the inputs.
+
+41
+00:03:33,120 --> 00:03:41,220
+我们将理解嵌入层，然后转向输出，理解输出概率、Softmax，尤其是交叉熵损失。
+We're gonna understand the embedding layer, then we're gonna move over to the outputs, understand the output probabilities,
+the softmax, and especially the cross-entropy loss.
+
+42
+00:03:41,520 --> 00:03:50,000
+最后，我们将通过解释 Transformer 块、注意力机制、层归一化和前馈网络，
+来理解我们是如何从输入移动到输出的。
+And finally, we're gonna understand how we move from the inputs to the outputs by
+explaining the transformer block, attention, layer norms, the feed for all network.
+
+43
+00:03:50,160 --> 00:03:54,116
+最后，我们将把所有内容整合在一起，理解一切是如何运作的。
+And finally, we're gonna put the whole thing together and understand how everything works.
+
+44
+00:03:54,480 --> 00:03:56,560
+好，让我们从嵌入层开始。
+Cool, let's start at the embedding layer.
+
+45
+00:03:56,720 --> 00:04:08,480
+你看，当你向 Chat GPT、Claude 或所有这些 AI 输入文本时，你的输入是文字，但在底层，
+所有这些 AI 做的都是把这些文字转换成数字。
+You see, when you write text to Chat GPT, Claude, or all of these other AIs, your input is text, but underneath the hood,
+what all of these AIs do is convert this text into numbers.
+
+46
+00:04:08,640 --> 00:04:15,844
+因为记住，归根结底，GPT 就是一堆数学运算，我们没法直接对文字进行数学运算。
+Because remember, at the end of the day, a GPT is just a bunch of math operations, and we can't really do math with text.
+
+47
+00:04:16,000 --> 00:04:20,356
+所以我们通过一个叫做标记化的过程将文字转换为数字。
+So we convert text into numbers through a process called tokenization.
+
+48
+00:04:20,543 --> 00:04:23,184
+现在，不用太担心这是怎么发生的。
+Now, don't worry too much about how this happens.
+
+49
+00:04:23,374 --> 00:04:24,864
+我们会在下一集解释。
+We'll explain in the next episode.
+
+50
+00:04:25,024 --> 00:04:28,384
+只要知道 GPT 的真实输入是标记就行了。
+Just know that the true input of a GPT is tokens.
+
+51
+00:04:28,544 --> 00:04:28,784
+好。
+Cool.
+
+52
+00:04:28,944 --> 00:04:30,276
+现在我们有了标记。
+So we now have the tokens.
+
+53
+00:04:30,464 --> 00:04:38,464
+现在第一个输入，也就是我们 GPT 的第一层是嵌入层，它所做的一切就是把每个标记转换成嵌入。
+Now the first input, the first layer of our GPT is the embedding layer, and all it does is convert each token to an embedding.
+
+54
+00:04:38,734 --> 00:04:40,224
+我们将详细解释这意味着什么。
+And we'll explain exactly what this means.
+
+55
+00:04:40,384 --> 00:04:46,692
+比如，你看这里我们有一组标记，意思是「我喜欢 Green Code 的视频」。
+Well, for example, you see here we have a list of tokens, which mean I love green code videos.
+
+56
+00:04:46,864 --> 00:04:54,180
+现在，一旦我们有了想要输入到 GPT 的标记，它们首先会通过嵌入层并被转换为嵌入。
+Now, once we have the tokens that we want to input into the GPT, they
+first pass through the embedding layer and get converted to embeddings.
+
+57
+00:04:54,304 --> 00:04:58,384
+而嵌入就是一个已知维度的数字序列。
+And an embedding is just a sequence of numbers of a known dimension.
+
+58
+00:04:58,606 --> 00:05:07,664
+例如，这里是「love」的标记，它被转换成「love」的
+嵌入，也就是这些看起来有点随机的数字，我不骗你。
+So for example, here the this is the token for love, and it gets converted into the embedding for love, which are just these numbers,
+which seem kind of random, I'm not gonna lie.
+
+59
+00:05:07,824 --> 00:05:11,664
+然而，嵌入不仅仅是一串随机数字。
+However, an embedding is much more than just a random list of numbers.
+
+60
+00:05:11,854 --> 00:05:14,404
+我给你举个例子，让你明白这意味着什么。
+And I'll give you an example so you understand what this means.
+
+61
+00:05:14,624 --> 00:05:22,224
+想象一下，我们得到一个嵌入模型，并让它对 king、man、
+woman 和 queen 的标记进行嵌入，然后我们得到了这个结果。
+Imagine we get an embedding model and we ask it to embed tokens for king, man, woman, and queen, and we get this thing.
+
+62
+00:05:22,304 --> 00:05:24,624
+显然，这是 2D 的，只是个例子。
+Obviously, this is in 2d it's just an example.
+
+63
+00:05:24,784 --> 00:05:30,372
+实际上，这发生在很多更多的维度中，但我们稍后会讲到。
+In reality, this this happens in like a lot of like more dimensions, but we'll get to that later.
+
+64
+00:05:30,544 --> 00:05:32,944
+但只要想象一下我们得到了这些嵌入，好吗？
+But just imagine that we get these embeddings, okay?
+
+65
+00:05:33,024 --> 00:05:36,784
+这是 man，这是 woman，这是 king，这是 queen。
+This is for man, this is for woman, this is for king, and this is for queen.
+
+66
+00:05:37,104 --> 00:05:44,224
+你可以看到，在这个空间里，相关的概念比如 man
+和 woman 靠得很近，king 和 queen 也是如此。
+And you see that in this space, related concepts like man and woman are close by, as well as king and queen.
+
+67
+00:05:44,384 --> 00:05:49,184
+但现在看看，如果我们用 king 减去 man，再加到 woman 上会发生什么。
+But now watch what happens if we subtract man from king and we sum it to woman.
+
+68
+00:05:49,344 --> 00:05:50,224
+我们现在就来做一下。
+Let's do that right now.
+
+69
+00:05:50,304 --> 00:06:02,784
+所以我们从 man 中减去这个向量，得到一个类似这样的向量，然后你可以看到，
+如果我们把这个向量加到 woman 上，我们得到的就非常接近 queen。
+So we subtract this vector from man, so we get a vector something like this, and then you can appreciate that if we sum this vector we
+just got to woman, we'll get something really similar to queen.
+
+70
+00:06:03,024 --> 00:06:07,024
+所以，从某种意义上说，这个嵌入空间里编码了信息。
+So, in a sense, this embedding space has information encoded into it.
+
+71
+00:06:07,246 --> 00:06:08,784
+我再给你们举个例子。
+I'll give you another example here.
+
+72
+00:06:08,864 --> 00:06:12,864
+我们有一个法国的嵌入，一个巴黎的嵌入，一个德国的嵌入，还有一个柏林的嵌入。
+We have an embedding for France, we have an embedding for Paris, for Germany, and Berlin.
+
+73
+00:06:13,024 --> 00:06:19,584
+你可以看到，将国家映射到首都的向量在两种情况下都非常相似。
+And you see that the vector that takes the country to its capital is kind of really similar in both scenarios.
+
+74
+00:06:19,758 --> 00:06:25,988
+所以，希望你能理解，嵌入不仅仅是一些随机数字的列表。
+So you can hopefully appreciate that an embedding is just much more than some random list of numbers.
+
+75
+00:06:26,224 --> 00:06:31,524
+它包含了嵌入在嵌入空间中的那个单词或标记的信息。
+It contains information about that word or token that's embedded in an embedding space.
+
+76
+00:06:31,744 --> 00:06:33,984
+现在，这些例子都是 2D 的。
+Now, these examples are in 2D.
+
+77
+00:06:34,064 --> 00:06:35,556
+让我给你们看一个 3D 的例子。
+Let me give you an example in 3D.
+
+78
+00:06:35,824 --> 00:06:38,064
+这就是我想展示给你们看的。
+And this is what I wanted to show you.
+
+79
+00:06:38,304 --> 00:06:45,344
+这是由 word2vec 嵌入模型生成的 10,000 个单词嵌入的 3D 表示。
+This is a 3D representation of 10,000 word embeddings embedded by the word to beg embedding model.
+
+80
+00:06:45,504 --> 00:06:53,504
+我现在不打算深入解释这是什么，只要知道每个单词
+都被表示为一个嵌入，然后被投影到 3D 空间中即可。
+And I'm not gonna get into what this is just now, just know that each word
+is represented as an embedding that then gets projected into a 3D space.
+
+81
+00:06:53,742 --> 00:06:55,184
+让我们探索一下这个空间。
+And let's explore this space a bit.
+
+82
+00:06:55,264 --> 00:06:57,904
+比如，让我们放大到这里的这个聚类。
+Let's zoom in, for example, to this cluster over here.
+
+83
+00:06:58,064 --> 00:07:01,604
+你可以看到，这个聚类里的单词就是美国的州。
+And you see that the words in this cluster are just the US states.
+
+84
+00:07:01,744 --> 00:07:06,144
+我们有科罗拉多州，有威斯康星州，这里的所有单词都是美国的州。
+We have Colorado, we have Wisconsin, all the words here are just the US space.
+
+85
+00:07:06,286 --> 00:07:10,944
+所以希望你能理解，在这个空间里，相似的概念会聚在一起。
+So you hopefully appreciate that in this space, similar concepts cluster together.
+
+86
+00:07:11,118 --> 00:07:16,224
+让我们放大到这里的另一个聚类，这似乎是与食物相关的聚类。
+Let's zoom into another another cluster here, and this is this seems to be the food-related cluster.
+
+87
+00:07:16,384 --> 00:07:23,264
+我们有土豆，有鸡肉，有豆子，同样，所有这些单词嵌入或标记嵌入都是相互关联的。
+We have potato, we have chicken, we have beans, and again, all these word embeddings or token embeddings are related to each other.
+
+88
+00:07:23,470 --> 00:07:31,664
+你可能会 wonder，我们是怎么达到这一点的，让每个单词嵌入都有其意义的丰富且有意义的表示？
+And you might wonder, how do we get to this point where each word embedding has a meaningful and rich representation of its meaning?
+
+89
+00:07:31,824 --> 00:07:33,744
+答案很简单，就是训练。
+And the answer is just training.
+
+90
+00:07:33,934 --> 00:07:41,664
+当我们教 GPT 预测下一个标记时，我们也在训练这些
+单词嵌入或标记嵌入，让它们拥有越来越丰富的意义。
+While we teach GPT to predict the next token, we're also training
+this word embedding or token embedding to have more and more meaning.
+
+91
+00:07:41,824 --> 00:07:42,064
+酷。
+Cool.
+
+92
+00:07:42,144 --> 00:07:53,104
+到目前为止，我先给你们看了一个二维例子，然后是三维例子，现在我希望你们意识到，
+这些事情并不是发生在二维或三维空间，而是发生在 768 维空间里。
+So so far I've given you a 2D example, then we did a 3D example, and now I want you to
+appreciate that these things don't happen in 2D or 3D, they happen in 768 dimensions.
+
+93
+00:07:53,264 --> 00:07:59,984
+这些是 GPT 2 模型的参数，它是 ChatGPT 发布之前的 GPT 3 前代版本。
+These are the parameters for the GPT 2 model, which was the previous version of GPT 3 before ChatGPT came out.
+
+94
+00:08:00,238 --> 00:08:04,420
+你会看到，这里的嵌入维度比二维或三维要好得多。
+And you'll see that the embedding dimensions here are way better than 2D or 3D.
+
+95
+00:08:04,528 --> 00:08:11,876
+显然，我们可以把这个可视化出来，因为我不知道你们的情况如何，
+但我真的没法想象五维或者 768 维的空间。
+Now, obviously, we can visualize this because I don't know about you, but I can't really think in like five or like 768 dimensions.
+
+96
+00:08:12,128 --> 00:08:22,288
+但你只需要知道，在这个空间里，每个标记嵌入都编码了意义，
+这有助于我们这个小 GPT 稍后做出决策。
+But all you gotta know is that in this space, each token embedding has meaning encoded into it,
+and that helps our little GPT here make decisions later on.
+
+97
+00:08:22,414 --> 00:08:31,968
+顺便提一下，这是我去年夏天做的一个项目，我把人类的
+故事，也就是人类写的文章，和 AI 写的文章进行了嵌入。
+And just as a side note, this is a project I did last summer where I was embedding
+human like stories, so stories written by humans, and then stories written by AI.
+
+98
+00:08:32,048 --> 00:08:33,668
+你可以看到明显的区别。
+And you can see there's a clear difference.
+
+99
+00:08:33,888 --> 00:08:38,048
+在我们继续之前，我想快速给你们展示一下嵌入层在代码中是什么样子的。
+And before we move on, I want to quickly show you how the embedding layer looks in code.
+
+100
+00:08:38,207 --> 00:08:39,727
+所以我们有一个初始化函数。
+And so we have an init function.
+
+101
+00:08:39,808 --> 00:08:46,608
+这只是一个包含前向方法、反向方法和初始化函数
+的类，初始化函数在我们初始化对象时在开头运行。
+This is just a class with a forward method, backward method, and then
+init which just runs at the beginning when we initialize an object.
+
+102
+00:08:46,768 --> 00:08:48,740
+希望你们熟悉类。
+Hopefully, you're familiar with classes.
+
+103
+00:08:49,088 --> 00:08:57,636
+第一件事，也是我们唯一要做的事，就是将其初始化为一些随机向量，我们把它变小一点，
+因为事实证明这样在初始化时效果更好。
+The first thing, and really the only thing we do, is initialize this to some random vector and we make it smaller because this has
+been proven to work better for initialization.
+
+104
+00:08:57,808 --> 00:09:03,364
+然后当我们想要运行这个嵌入层时，我们会得到一些输入，也就是标记。
+And then when we want to run this embedding layer, we get some inputs, which are just the tokens.
+
+105
+00:09:03,648 --> 00:09:12,368
+由于这是有序的，我们只需对这个嵌入层进行索引，为每个输入获取嵌入向量。
+And since this is ordered, we just like index into this embedding layer, and for each input we get the embedding vector.
+
+106
+00:09:12,528 --> 00:09:18,768
+我们还有一个用于反向路径的反向方法，但这属于下一集的内容，所以现在不用太担心这个。
+We also have a backwards method for the backwards paths but this is more for the next episode,
+so don't worry too much about this right now.
+
+107
+00:09:18,928 --> 00:09:21,008
+但这真的就这么多，非常简单。
+But that's really it, it's really simple.
+
+108
+00:09:21,088 --> 00:09:23,716
+这就是 GPT 的第一个输入。
+And that's really the first input to GPT.
+
+109
+00:09:23,888 --> 00:09:27,728
+现在，同样，在那之后，我们会做很多复杂的运算，我们将在下一节讲解。
+Now, again, after that, we do a lot of mumbo jumbo, which we'll cover next.
+
+110
+00:09:27,888 --> 00:09:34,532
+现在我想跳到最后一层，因为输入和输出是两个最重要的层。
+And now I want to move over to the last layer because these are really the two most important layers the input and the output.
+
+111
+00:09:34,768 --> 00:09:41,188
+现在，为了理解我们如何获得输出概率和交叉熵损失，我们首先需要理解 Softmax。
+Now, to understand how we get the output probabilities and the cross-entropy loss, we first need to understand softmax.
+
+112
+00:09:41,408 --> 00:09:43,168
+好，那我们直接进入正题。
+Okay, so let's jump right into it.
+
+113
+00:09:43,374 --> 00:09:47,408
+所以 Softmax，Softmax 层，它就是这个东西。
+So a softmax, the softmax layer, all it is is this thing here.
+
+114
+00:09:47,568 --> 00:09:50,980
+这是一个包含指数运算和求和的数学运算。
+It's a math operation with exponentials and a sum.
+
+115
+00:09:51,248 --> 00:09:59,888
+它的目标是将神经网络，或者在我们的例子中是 GPT，的原始最终输出转换为概率。
+And the goal of it is to convert raw final outputs of a neural network, or in our case, of a GPT, into probabilities.
+
+116
+00:10:00,110 --> 00:10:01,188
+这里的概率。
+The probabilities here.
+
+117
+00:10:01,488 --> 00:10:04,368
+这些原始最终输出也被称为 logit。
+And these raw final output is also called the logit.
+
+118
+00:10:04,608 --> 00:10:11,364
+例如，不，我们谈到了如何获取嵌入，我们计算这些复杂的运算，最后我们得到这里的一些数字。
+So for example, no, we talked about how we get the embeddings, we calculate this mumbo jumbo, and at the end we get some numbers here.
+
+119
+00:10:11,502 --> 00:10:16,608
+Softmax 的工作就是把这些数字转换成实际的概率。
+And the job of the softmax is to convert these numbers into actual probabilities.
+
+120
+00:10:16,688 --> 00:10:21,168
+记住，概率只是总和为一的一些数字。
+And remember, probabilities are just some numbers that in total sum up to one.
+
+121
+00:10:21,328 --> 00:10:24,048
+你可以看到这里有 34、7、56。
+You can see here we have 34, 7, 56.
+
+122
+00:10:24,142 --> 00:10:28,768
+如果你注意到，这些加起来等于 1，它们就像是在告诉你概率是多少。
+And if you notice, all this sum up to one, and they kind of tell you like what is the probability.
+
+123
+00:10:28,942 --> 00:10:39,940
+例如，在这种情况下，这里有 34% 的概率是猫，7% 的概率是热狗，可能还有 56% 的概率是披萨。
+For example, in this case, there's a 34% chance of something being a cat, here like a 7% chance of something being a hot dog,
+and maybe like a 56% chance of something being a pizza.
+
+124
+00:10:40,128 --> 00:10:45,568
+这些概率来自于我们从 GPT 或神经网络中获得的原始 logits。
+And these probabilities come from raw like logits that we get from GPT or a neural network.
+
+125
+00:10:45,774 --> 00:10:49,008
+让我再举个例子，一个更具体的 GPT 例子。
+Let me give you another example, and more concrete example for GPT.
+
+126
+00:10:49,198 --> 00:10:51,684
+对于 GPT，我们对所有的标记都这样做。
+For GPT, we do this for all the tokens.
+
+127
+00:10:51,888 --> 00:10:53,968
+所以输入是一句话，对吧？
+So the input is a sentence, no?
+
+128
+00:10:54,048 --> 00:10:57,248
+然后我们让 GPT 去预测这句话中的下一个标记。
+And then we ask GPT to predict the next token in that sentence.
+
+129
+00:10:57,408 --> 00:11:00,928
+假设这是词表，这是我们所有可能说的词。
+Let's say this is a vocabulary, this is all the possible words we could say.
+
+130
+00:11:01,088 --> 00:11:03,620
+想象一下，如果英语字典只有这些词。
+Imagine if the English dictionary was only these words.
+
+131
+00:11:03,888 --> 00:11:10,288
+我们必须给每一个标记或单词分配一个概率，看看它是否是这句话中的下一个词。
+We have to assign a probability to each token or word that it come it comes next in this sentence.
+
+132
+00:11:10,478 --> 00:11:13,088
+好，比如这里，我是瞎编的，对吧？
+Okay, so for example, here, I mean I made this up, right?
+
+133
+00:11:13,248 --> 00:11:16,288
+但是假设「猫是胖的」，有 25% 的概率。
+But like let's say the cat is fat, 25% chance.
+
+134
+00:11:16,368 --> 00:11:17,728
+我的意思是，很多猫都是胖的。
+I mean, a lot of cats are fat.
+
+135
+00:11:17,888 --> 00:11:19,808
+它也可以是黑色或白色。
+It could also be black or white.
+
+136
+00:11:20,014 --> 00:11:21,168
+它不能是蓝色的，对吧？
+It cannot be blue, right?
+
+137
+00:11:21,328 --> 00:11:23,808
+我的意思是，除非你给你的猫染色，否则它不会是蓝色的。
+I mean, unless you like tint your cat, it's not gonna be blue.
+
+138
+00:11:23,888 --> 00:11:25,568
+所以这个大概是 0% 的概率。
+So this has like 0% chance.
+
+139
+00:11:25,742 --> 00:11:34,404
+它也可以是聪明的，但我希望你们记住的是，基本
+上我们给每个标记分配概率，来看看接下来是什么。
+And it could also be smart, but what I want you to take away from this is that
+basically we assign probabilities to each one of the tokens to see what comes next.
+
+140
+00:11:34,608 --> 00:11:37,316
+为了得到这些概率，我们需要 Softmax。
+And to get these probabilities, we need a softmax.
+
+141
+00:11:37,488 --> 00:11:40,356
+好了，那我们来谈谈 Softmax 到底是什么。
+Alright, so let's talk about what exactly a softmax is.
+
+142
+00:11:40,528 --> 00:11:42,128
+首先我们先谈谈输入。
+And let's first talk about the input.
+
+143
+00:11:42,222 --> 00:11:45,700
+这里的 X 代表一个维度为 D 的向量。
+So this X over here represents a vector of dimension D.
+
+144
+00:11:45,888 --> 00:11:50,660
+例如，在这里，D 将是 4，因为我们有 4 个数字，对吧？
+For example, in here, D would be four because we have four numbers, right?
+
+145
+00:11:50,848 --> 00:11:55,888
+我们做的第一件事是对这个向量进行逐元素指数运算。
+And the first thing we do is do an element-wise exponentiation of this vector.
+
+146
+00:11:56,110 --> 00:12:03,300
+这就是把第一个数字做 e 的次方，第二个数字做 e 的
+次方，第三个数字做 e 的次方，还有 e 的 1.1 次方。
+And all this is is taking the first number and doing e to that number, e to the second number, e to the third number, e to 1.1.
+
+147
+00:12:03,408 --> 00:12:04,608
+然后我们就得到了结果。
+And then we get the results.
+
+148
+00:12:04,688 --> 00:12:07,328
+幸运的是我们有计算器，所以不需要手动计算。
+And luckily we have calculators, so no need to do this by hand.
+
+149
+00:12:07,598 --> 00:12:13,808
+记住，这里的 e 是 2.71，这是数学中一个非常重要的常数，它无处不在。
+And remember, e here is 2.71, which is a really important constant in mathematics, and it shows up everywhere.
+
+150
+00:12:13,968 --> 00:12:14,288
+酷。
+Cool.
+
+151
+00:12:14,448 --> 00:12:21,188
+拿到这个之后，我们看这个分母，我们只需要把之前计算好的结果加起来就行了。
+Once we have that, we look at the denominator of this fraction, and all we do here is just sum up what we already calculated.
+
+152
+00:12:21,328 --> 00:12:27,008
+所以 0.04 加 1.82 加 0.4 加 3，就得到了这个数字。
+So 0.04 plus 1.82 plus 0.4 plus 3 gives us this number.
+
+153
+00:12:27,182 --> 00:12:29,540
+这里有一个关键的区别，我想让你们注意一下。
+And there's a key difference here that I want you to notice.
+
+154
+00:12:30,048 --> 00:12:32,368
+这是一个逐元素操作。
+This is an element wise operation.
+
+155
+00:12:32,448 --> 00:12:36,208
+所以我们得到一个向量，输出也是一个向量。
+So we get a vector and we get a vector as the output.
+
+156
+00:12:36,624 --> 00:12:38,544
+但这是一个归约操作。
+But this is a reduce operation.
+
+157
+00:12:38,704 --> 00:12:41,744
+我们得到一个向量，但输出只是一个数字。
+We get a vector, and the output is just one number.
+
+158
+00:12:41,934 --> 00:12:42,224
+酷。
+Cool.
+
+159
+00:12:42,304 --> 00:12:45,156
+拿到这个之后，最后一步就是把所有东西都除一下。
+Once we have that, the last step is just dividing everything up.
+
+160
+00:12:45,424 --> 00:12:58,544
+所以我们拿这个东西，计算一下，然后把所有东西都除以分母，分母也是我们刚才计算出来的，
+这样我们就得到了漂亮的概率，就像这里的例子一样。
+So we take this thing from from this thing we just calculate it and then we divide everything by the denominator,
+which is what we also calculate it and we get some beautiful probabilities, which is the example also here.
+
+161
+00:12:58,734 --> 00:13:00,452
+你看，它们加起来一共是 1。
+And look, they all sum up to one.
+
+162
+00:13:00,544 --> 00:13:03,108
+所以它完成了我们想要 Softmax 实现的功能。
+So it's doing the job that we want softmax to do.
+
+163
+00:13:03,264 --> 00:13:04,944
+那在代码里它长什么样呢？
+Now, how does this look in code?
+
+164
+00:13:05,104 --> 00:13:06,464
+嗯，其实非常简单。
+Well, it's really simple.
+
+165
+00:13:06,624 --> 00:13:09,344
+我们只需要完全按照数学公式来写。
+We just literally follow the math formula.
+
+166
+00:13:09,584 --> 00:13:15,664
+我们对 x 向量做 NumPy.exp，然后除以相同数值的总和。
+We do NumPy.exp to the x vector divided by the sum of the same quantity.
+
+167
+00:13:15,886 --> 00:13:16,624
+就这么简单。
+And that's really it.
+
+168
+00:13:16,718 --> 00:13:23,620
+如果你以前没用过 NumPy，它就是一个 Python 包，能让你超级快速地进行数学运算。
+And if you haven't worked with numpy before, it's just the Python package that allows you to do math operations super duper fast.
+
+169
+00:13:23,886 --> 00:13:24,544
+好，完美。
+All right, perfect.
+
+170
+00:13:24,624 --> 00:13:28,064
+让我们进入终端，我来给你们演示一下它是怎么运行的。
+Let's jump into the terminal here and I'll show you exactly how this works.
+
+171
+00:13:28,304 --> 00:13:29,572
+首先导入 NumPy。
+Let's first import numpy.
+
+172
+00:13:29,824 --> 00:13:30,384
+漂亮。
+Beautiful.
+
+173
+00:13:30,624 --> 00:13:33,184
+然后我要做的第一件事就是定义一个 Softmax
+And then the first thing I'm going to do is define a softmax.
+
+174
+00:13:33,358 --> 00:13:36,944
+Softmax 函数，就是我们刚才看过的那个。
+Softmax function, the same thing we literally just looked like a second ago.
+
+175
+00:13:37,104 --> 00:13:37,424
+酷。
+Cool.
+
+176
+00:13:37,504 --> 00:13:40,868
+现在它定义好了，我们有了这个 Softmax 函数。
+So now it's defined and we have our softmax function here.
+
+177
+00:13:41,104 --> 00:13:43,940
+让我们用刚才计算过的那个例子。
+Let's just do the same example we just calculated.
+
+178
+00:13:44,064 --> 00:13:47,344
+所以我们来写 input 等于 np.array
+So let's do input equals np.array.
+
+179
+00:13:47,502 --> 00:13:50,864
+这些就是我刚才写过的那些数字。
+And these are just the same numbers I just wrote like a second ago.
+
+180
+00:13:51,024 --> 00:13:53,184
+我还在做一些操作，我稍后会解释。
+And I'm also doing something that I'll explain later.
+
+181
+00:13:53,344 --> 00:13:54,532
+现在先别太在意这个。
+Don't worry too much about it right now.
+
+182
+00:13:54,704 --> 00:13:54,944
+酷。
+Cool.
+
+183
+00:13:55,024 --> 00:13:56,224
+现在我们有了输入。
+So we have our input.
+
+184
+00:13:56,494 --> 00:13:56,964
+漂亮。
+Beautiful.
+
+185
+00:13:57,184 --> 00:13:59,428
+现在让我们把输入传给 Softmax。
+Now let's pass the input to our softmax.
+
+186
+00:14:00,334 --> 00:14:05,184
+漂亮，我们得到了刚才在例子中计算出的那些概率。
+And beautiful, we have literally the probabilities we just calculated in the example like a second ago.
+
+187
+00:14:05,344 --> 00:14:05,584
+酷。
+Cool.
+
+188
+00:14:05,744 --> 00:14:06,864
+但让我给你们展示点东西。
+But let me show you something.
+
+189
+00:14:07,024 --> 00:14:08,304
+让我们来做输入 2。
+Let's do input two.
+
+190
+00:14:08,544 --> 00:14:10,224
+好，我们把这里切换一下。
+Okay, let's switch this here.
+
+191
+00:14:10,382 --> 00:14:15,024
+然后最后一个数字，我们要加一个数字，它会是一个非常大的数字。
+And then the last number, we're gonna add one number, which is gonna be like a really large number.
+
+192
+00:14:15,184 --> 00:14:18,532
+比如，我们设为 27075。
+So 27075, let's say.
+
+193
+00:14:18,638 --> 00:14:20,704
+好，现在传给 Softmax。
+Okay, so let's pass softmax.
+
+194
+00:14:20,784 --> 00:14:24,580
+我们把这个输入 2 放进去，砰的一声，我们得到了一堆错误。
+Let's put this this input two, and boom, we get a bunch of errors.
+
+195
+00:14:24,910 --> 00:14:31,780
+比如这里出现了一些零，甚至还出现了一个 NaN 值，而且它提示运行时警告，exp 中遇到溢出。
+Like we get some zeros over here, we even get a NAN value, and it says runtime warning overflow encountered in exp.
+
+196
+00:14:32,144 --> 00:14:33,184
+所以这里发生了什么？
+So what's happening here?
+
+197
+00:14:33,344 --> 00:14:45,264
+嗯，我们遇到了数值不稳定，这基本上意味着计算机并不完美，
+我们在计算机中表示数字的方式有时无法反映出我们本该得到的数学值。
+Well, we have numerical instability, and this basically means that computers are not perfect,
+and the way we represent numbers in computers sometimes doesn't reflect that through mathematical values that we should be getting.
+
+198
+00:14:45,424 --> 00:14:57,300
+在这种情况下，发生的情况是，当我们在这里放入一个比其他数字大得多的数字时，
+当我们对这个数字求指数，也就是 e 的 275 次方时，我们得到一个字面意义上比这种数值类型
+And in this case, what is happening is that when we put such a large number compared to the others here,
+when we exponentiate this number, we do e to the 275, we get a number that's literally
+
+199
+00:14:57,300 --> 00:14:59,820
+在这种情况下，发生的情况是，当我们在这里放入一个比其他数字大得多的数字时，
+当我们对这个数字求指数，也就是 e 的 275 次方时，我们得到一个字面意义上比这种数值类型
+larger than the largest number that this type can represent, this numerical type.
+
+200
+00:14:59,820 --> 00:15:02,624
+能表示的最大数字还要大的数字。
+larger than the largest number that this type can represent, this numerical type.
+
+201
+00:15:02,784 --> 00:15:05,924
+这就是为什么我们在这里得到了 NaN 和一堆错误。
+And so that's why we get like an and a bunch of errors here.
+
+202
+00:15:06,144 --> 00:15:07,652
+那解决办法是什么呢？
+So what is the solution to this?
+
+203
+00:15:07,918 --> 00:15:15,620
+嗯，有一个非常简单的解决方案，就是减去最大的 logit，
+也就是减去这里的最大值，然后把结果传给 Softmax。
+Well, there's a really simple solution, which is just to subtract the max
+logit, subtract the largest value here and just pass that to the softmax.
+
+204
+00:15:15,984 --> 00:15:18,944
+这就是我们实际做的操作，而且它就像魔法一样有效。
+And that's literally what we do, and it works like magic.
+
+205
+00:15:19,184 --> 00:15:22,064
+但让我来说服你们为什么这样做是有效的。
+But let me convince you of why this works.
+
+206
+00:15:22,304 --> 00:15:25,104
+如果这部分对你们来说太复杂了，你们可以跳过。
+And if this is too much for you, you can skip this part.
+
+207
+00:15:25,184 --> 00:15:28,864
+我快速解释一下为什么 Softmax 实际上具有平移不变性。
+I'm quickly gonna explain why softmax is actually shift invariant.
+
+208
+00:15:29,024 --> 00:15:33,412
+所以如果你减去最大值，Softmax 操作保持不变。
+So if you subtract the maximum, the softmax operation stays the same.
+
+209
+00:15:33,550 --> 00:15:41,184
+所以所有的这些数学推导只是为了证明，如果我们加上一个常数，
+并且把这个常数放在指数函数里面，结果不会改变。
+So all this math is just to prove that if we add a constant and we put this constant inside the exponential, nothing changes.
+
+210
+00:15:41,344 --> 00:15:44,544
+这个表达式和这个表达式在字面意义上是完全一样的。
+This expression is literally the same as this expression.
+
+211
+00:15:44,718 --> 00:15:54,144
+但这个表达式的好处是，我们可以减去数组中的那个大数字，也就是最大的数字，
+然后我们就不会有数值不稳定问题了。
+But the nice thing about this expression is that we can subtract the large number,
+the largest number in the array, and then we have no numerical instability.
+
+212
+00:15:54,304 --> 00:15:57,904
+我们是通过一些对数性质来实现这一点的，我现在不打算解释这些性质。
+And we do this through some logarithmic properties that I'm not gonna explain right now.
+
+213
+00:15:58,094 --> 00:16:01,796
+但最终结果是我们能以数值稳定的方式计算 Softmax。
+But the end result is that we can calculate softmax in a numerical stable way.
+
+214
+00:16:01,934 --> 00:16:03,664
+这是这里的 Softmax 代码。
+And this is the code for softmax here.
+
+215
+00:16:03,744 --> 00:16:05,424
+你可以看到它没什么复杂的。
+You can see it's nothing fancy.
+
+216
+00:16:05,504 --> 00:16:10,784
+我们只需从输入中减去最大值，然后执行和之前一样的 Softmax 操作。
+We just subtract the max from the inputs and then we just do the same softmax operation as before.
+
+217
+00:16:10,944 --> 00:16:13,344
+同样，你可以在 GPT 代码中直接看到这个。
+And again, you can literally see this in the GPT code.
+
+218
+00:16:13,424 --> 00:16:23,076
+我们在这里有了 Softmax，用 npmax 计算最大 logit，
+然后执行同样的经典 Softmax 操作，并返回这个值。
+We have our softmax here, we calculate the max logit with npmax, and then
+we do the same, the classic softmax operation, and we return this value.
+
+219
+00:16:23,264 --> 00:16:29,892
+我们还会保存 Softmax 的输出，因为我们需要它来进行反
+向传播，正如你在这里看到的，但现在不用太在意那个。
+We also save the output of the softmax because we need it for the backwards pass, as you can see here,
+but don't worry too much about that right now.
+
+220
+00:16:29,984 --> 00:16:40,490
+现在，我之所以解释这个，有些人可能会觉得无聊，但如果你想用 NumPy 来做，
+稳定的 Softmax 是非常重要的，因为 Softmax 也被用于注意力层，
+Now, the reason I'm explaining to you this right now, and this might be boring for some, but a stable softmax,
+it's kind of important if you want to do this in NumPy, because softmax is also used in the attention layer,
+
+221
+00:16:40,490 --> 00:16:41,670
+现在，我之所以解释这个，有些人可能会觉得无聊，但如果你想用 NumPy 来做，
+稳定的 Softmax 是非常重要的，因为 Softmax 也被用于注意力层，
+and it's really important when you calculate the output probabilities, which at the end of the day is the whole point of a GPT.
+
+222
+00:16:41,670 --> 00:16:46,628
+而且在计算输出概率时非常重要，而这正是 GPT 的核心目的。
+and it's really important when you calculate the output probabilities, which at the end of the day is the whole point of a GPT.
+
+223
+00:16:46,784 --> 00:16:52,144
+另外，如果你对这个感兴趣，Jake Modi 有篇很棒的博客文章，我从那里学到了大部分信息。
+Also, if you're interested in this, Jake Modi has a great blog post about this where I learned most of this information.
+
+224
+00:16:52,398 --> 00:16:52,624
+酷。
+Cool.
+
+225
+00:16:52,704 --> 00:16:56,900
+现在我们有了 Softmax，并且理解了我们是如何获取输出概率的。
+So now we have the softmax and we understand how we get the output probabilities.
+
+226
+00:16:57,294 --> 00:17:02,116
+现在从输出概率出发，我们需要计算交叉熵损失。
+And now from the output probabilities, we need to calculate the cross entropy loss.
+
+227
+00:17:02,384 --> 00:17:08,784
+这在训练时更重要，但我认为我会在这一集解释它，因为它对于我完成这个项目至关重要。
+And this is more important when we train, but I think I'm gonna explain
+it in this episode because it's so crucial to how I did this project.
+
+228
+00:17:09,165 --> 00:17:15,172
+所以，交叉熵损失基本上就是一种衡量我们 GPT 表现有多差的方法。
+So, cross-entropy loss is basically just a way to measure how bad our GPT is.
+
+229
+00:17:15,470 --> 00:17:22,464
+它所做的只是分配一个数值，代表我们的 GPT 在预测下一个标记时表现有多差。
+And all it does is assign a numerical value that represents how bad our GPT is at predicting the next token.
+
+230
+00:17:22,670 --> 00:17:25,156
+所以这里的 L，这是交叉熵损失的符号。
+So this L here, this is the symbol for cross-entropy loss.
+
+231
+00:17:25,424 --> 00:17:28,144
+然后我们对所有可能的输出类别求和。
+Then we do a sum over all the possible output classes.
+
+232
+00:17:28,304 --> 00:17:31,264
+在我们的例子中，这是词表中所有可能的标记。
+In our case, this is all the possible tokens in our vocabulary.
+
+233
+00:17:31,424 --> 00:17:39,904
+而这个求和是目标概率或标签乘以 Softmax 预测的自然对数的乘积之和。
+And the sum is the sum of the product of the target probabilities or labels times the natural logarithm of the softmax prediction.
+
+234
+00:17:39,984 --> 00:17:43,104
+也就是我们一分钟前刚刚计算出的 Softmax。
+So the softmax we just calculated like a minute ago.
+
+235
+00:17:43,278 --> 00:17:44,784
+现在这看起来挺抽象的。
+Now this seems pretty abstract.
+
+236
+00:17:44,944 --> 00:17:46,212
+让我给你举个清晰的例子。
+Let me give you a clear example.
+
+237
+00:17:46,464 --> 00:17:49,344
+假设我们要求我们的 GPT 预测这个句子。
+Let's say we ask our GPT to predict the sentence.
+
+238
+00:17:49,390 --> 00:17:53,984
+我喜欢绿色空白。显然，这里的答案应该是“我喜欢绿色代码”。
+I love green blank Obviously, the answer here should be I love green code.
+
+239
+00:17:54,144 --> 00:18:00,484
+但假设我们的 GPT 非常笨，预测成了“我喜欢绿色愚蠢”，这显然毫无意义。
+But let's say our GPT is really stupid and predicts I love green dumb, which obviously makes no sense.
+
+240
+00:18:00,784 --> 00:18:04,260
+在这个例子中，目标概率看起来是这样的。
+In this example, the target probabilities will look like this.
+
+241
+00:18:04,544 --> 00:18:09,584
+所有内容都应该是零，然后应该是 100% 的概率是“绿色代码”。
+Everything should be zero, and then there should be a hundred percent chance of this being green code.
+
+242
+00:18:09,678 --> 00:18:10,944
+记住，这些是标签。
+And remember, these are the labels.
+
+243
+00:18:11,024 --> 00:18:15,264
+所以这就是我们的概率分布应该是怎样的。
+So this is this is what our probability distribution should look like.
+
+244
+00:18:15,504 --> 00:18:19,424
+但这是我们的 GPT 预测的，这可不太好。
+But this is what Jeep our GPT predicts, which is not good.
+
+245
+00:18:19,584 --> 00:18:29,824
+你可以看到，GPT 认为接下来的标记应该是 dumb，后面跟着一点点 code 的概率，
+但这显然是错的，我们需要它看起来更像这样。
+You see that the token that GPT thinks should come after this should be dumb, followed by some probability that it's code,
+but this is obviously wrong, and we need this to look more like this.
+
+246
+00:18:30,030 --> 00:18:32,292
+这就是交叉熵损失派上用武之地的地方。
+And this is where cross-entropy loss comes in.
+
+247
+00:18:32,464 --> 00:18:37,824
+我们需要一种方法来量化这种错误程度，这样我们才能更新模型并让它变得更好。
+We need a way to quantify how wrong this is so we can update our model and make it better.
+
+248
+00:18:37,934 --> 00:18:42,064
+让我给你们演示一下我们如何在具体的例子中计算交叉熵损失。
+And let me show you how we would calculate cross-entropy loss in this specific example.
+
+249
+00:18:42,286 --> 00:18:46,944
+公式就是这个，我们首先从真正的标记开始。
+So the formula is this, and we first start with like the really token.
+
+250
+00:18:47,024 --> 00:18:58,564
+在目标概率中，真正的标记概率是 0%，所以我们用 0
+乘以 Softmax 之后预测概率的自然对数，也就是 0.1。
+And the really token has a 0% percent chance of in the target probabilities, so we do 0
+times the natural logarithm of the predicted probability after the softmax, which is 0.1.
+
+251
+00:18:58,704 --> 00:19:00,544
+这显然就变成了 0。
+And this obviously goes to 0.
+
+252
+00:19:00,814 --> 00:19:05,504
+video、dumb、i、green 都是一样的，也就是这里的全部内容。
+Same for the videos, same for dumb, same for i, same for green, which is all of this here.
+
+253
+00:19:05,678 --> 00:19:09,984
+最后一个，也就是正确的那个，在这个 yi 位置上有一个 1。
+And the last one, which is the correct one, has a 1 here in this yi.
+
+254
+00:19:10,254 --> 00:19:17,584
+所以我们填入 1，然后乘以这个预测概率的自然对数，在这个例子中是 0.21。
+So we put a 1, and then we multiply this by the natural logarithm of this predicted probability, which in this case is 0.21.
+
+255
+00:19:17,806 --> 00:19:25,156
+如果你把这个输入到计算器里，它就会给出这个数字，这就是我们的损失，
+或者说基本上就是我们模型的错误程度。
+And if you put this in a calculator, it will give this number right here, which is our loss, or basically how wrong our model is.
+
+256
+00:19:25,422 --> 00:19:28,304
+让我给你们讲讲为什么要用这个公式的直观逻辑。
+So let me give you an intuition why we use this formula.
+
+257
+00:19:28,464 --> 00:19:32,544
+如果你还记得高中学过的，这是自然对数的函数图像。
+If you remember from high school, this is the graph of the natural logarithm.
+
+258
+00:19:32,704 --> 00:19:36,484
+现在，这里我们有一个 1，意味着这是正确的类别。
+Now, here where we have a 1, it means that this is the correct class.
+
+259
+00:19:36,704 --> 00:19:42,544
+所以整个公式的作用就是把其他所有项都变成 0，然后我们看这个类别的概率是多少。
+So all the formula does is zero out everything else and we look at what is the probability of this class.
+
+260
+00:19:42,766 --> 00:19:44,324
+我们看到它是 0.21。
+We see that it's 0.21.
+
+261
+00:19:44,624 --> 00:19:50,944
+因为这些是概率，如果你看对数图像，它们只能在 0 到 1 之间。
+And since these are probabilities, if you look at the graph of the logarithm, they can only be between 0 and 1.
+
+262
+00:19:51,024 --> 00:19:53,104
+所以它们只能在这个区域内。
+So they can only be in this region over here.
+
+263
+00:19:53,264 --> 00:19:57,984
+你可以看到，越接近 1，输出就越接近 0。
+And you can see that the closer it is to 1, the output will be 0.
+
+264
+00:19:58,144 --> 00:20:00,224
+显然，我们希望损失值减小。
+And obviously, we want our loss to decrease.
+
+265
+00:20:00,384 --> 00:20:02,404
+我们希望误差尽可能低。
+We want our error to be as low as possible.
+
+266
+00:20:02,784 --> 00:20:09,344
+而如果这个预测概率离 1 越远，它就会趋向于负无穷。
+Whereas if this predicted probability is further away from 1, it will go towards like negative infinity.
+
+267
+00:20:09,424 --> 00:20:12,704
+这就是为什么我们在公式前面加了一个负号的原因。
+And that's actually why we have an infinity in in front of the formula.
+
+268
+00:20:12,784 --> 00:20:15,664
+所以我们反转符号，就得到了一个非常大的数字。
+So we flip the sign and we get some really large number.
+
+269
+00:20:15,904 --> 00:20:22,144
+在这个例子中，我们的损失是 1.56，这是由 0.21 这个预测概率得出的。
+In this case, we have a loss of 1.56, which comes from this predicted probability of 0.21.
+
+270
+00:20:22,304 --> 00:20:25,264
+这就是交叉熵损失的基本全部内容。
+And this is basically all there is to cross entropy loss.
+
+271
+00:20:25,344 --> 00:20:29,220
+它只是一种衡量我们的 GPT 在预测 Nets 标记方面表现有多差的方法。
+It's just a way to measure how bad our GPT is at predicting the Nets token.
+
+272
+00:20:29,550 --> 00:20:37,824
+我们将在下一集看到，我们将使用这个损失来计算所有参数的更新，让我们的 GPT 变得越来越好。
+And we'll see that in the next episode, we use this loss to calculate
+all the updates to our parameters to make our GPT better and better.
+
+273
+00:20:37,984 --> 00:20:39,184
+这就是它如此重要的原因。
+That's why it's so important.
+
+274
+00:20:39,470 --> 00:20:43,824
+因为交叉熵损失如此重要，我们需要确保它是可靠的。
+And because cross-entropy loss is so important, we need to make sure it's reliable.
+
+275
+00:20:44,078 --> 00:20:47,664
+所以为了说明这一点，我这里用了和上面一样的公式。
+So here to illustrate this, I have the same formula as above.
+
+276
+00:20:47,744 --> 00:20:49,184
+我刚把它抄到这里。
+I just copied down here.
+
+277
+00:20:49,344 --> 00:20:56,304
+现在通过一些数学运算，我们可以把它展开成标签正确情况的求和。
+And now with some mathematical operations, we can expand this to be the sum of the case where the label is correct.
+
+278
+00:20:56,430 --> 00:21:00,224
+这就是这个情况，然后是其他所有情况，也就是所有这些。
+This would be this case, and then everything else, which is all of these.
+
+279
+00:21:00,464 --> 00:21:04,224
+因为所有这些都是零，所以这部分就变成了零。
+And since all of this is zero, this just becomes zero.
+
+280
+00:21:04,430 --> 00:21:06,064
+因为这个是 1，所以这部分就变成了 1。
+And since this is one, this becomes one.
+
+281
+00:21:06,304 --> 00:21:16,068
+所以实际上，交叉熵损失就是 Softmax 结果的负对数，也就是正确标记的对数。
+So in reality, the cross entropy loss is just the negative loss of
+the softmax of the logist, so the of the logic at the correct token.
+
+282
+00:21:17,294 --> 00:21:26,256
+但我们有个问题，因为在这个公式里，如果我们把 log 里
+面的值输入为零，它会爆炸成负无穷，这是我们不想要的。
+But we have a problem because in this formula, if we input here a zero inside the
+lock, this will blow up to minus infinity, which is something that we don't want.
+
+283
+00:21:26,478 --> 00:21:28,256
+让我举个例子，好让你们明白我的意思。
+Let me give you an example so you understand what I mean.
+
+284
+00:21:28,366 --> 00:21:30,884
+假设经过 Softmax 后，我们得到了类似这样的结果。
+Let's say after a SOG max, we get something like this.
+
+285
+00:21:31,056 --> 00:21:39,204
+我们的模型非常确定正确标记是最后一个，并给它分配了 100% 的概率，
+而给其他所有标记分配了 0% 的概率。
+Our model is super confident that the correct token is the last one and assigns a
+hundred percent chance to that one and a zero percent chance to everything else.
+
+286
+00:21:39,536 --> 00:21:44,416
+但假设实际上正确的标记是第二个。
+But let's say that the actually correct token is the second one.
+
+287
+00:21:44,686 --> 00:21:46,336
+所以是 0，1，2。
+So it would be zero, one, two.
+
+288
+00:21:46,576 --> 00:21:47,856
+所以正确的是这一个。
+So the correct one is this one.
+
+289
+00:21:48,046 --> 00:21:50,096
+所以我们的模型错得离谱。
+So our model is really, really wrong.
+
+290
+00:21:50,286 --> 00:22:03,056
+让我们把交叉熵损失定义为我们刚才解释的公式，也就是我们索引到正确的 Softmax 输出，
+也就是 0，然后我们计算它的对数。
+Let's define cross-entropy loss to be the formula we just explained like a second ago,
+where we're just indexing into the correct solve max solve max output, which will be zero, and then we calculate the log of that.
+
+291
+00:22:03,182 --> 00:22:09,536
+现在你们可能猜到如果我这样做会发生什么，那就是我们要对 0 取对数。
+Now you might guess what's gonna happen if I do this, which is that we're gonna take the log of zero.
+
+292
+00:22:09,710 --> 00:22:14,256
+这是不允许的，因为我们会得到无穷大，这不是我们想要的。
+And that's not allowed because we get infinity, which is not something that we like.
+
+293
+00:22:14,510 --> 00:22:15,396
+所以我们需要修复这个问题。
+So we need to fix this.
+
+294
+00:22:15,694 --> 00:22:16,576
+那我们该怎么修复呢？
+And how do we fix this?
+
+295
+00:22:16,656 --> 00:22:27,108
+好，惊喜来了，又是数学。我们取这个表达式，也就是表达式的这一部分，它实际上等于这个，
+因为我们只是把 Softmax 公式代入到这里。
+Well, surprise, surprise, more math. We take this expression, which is just this part of the expression, which equals this thing,
+really, because we just substitute the formula for softmax here.
+
+296
+00:22:27,296 --> 00:22:33,136
+然后利用对数的性质，我们把它展开成这个，因为分式变成了减法。
+Then using the properties of logarithms, we expand this to this, because fractions turn into subtractions.
+
+297
+00:22:33,296 --> 00:22:41,456
+接着利用更多的对数性质，我们把整块拿出来，得到 e 的自然对数，也就是 1。
+Then using more properties of logarithms, we take this whole thing out and we get the natural logarithm of e, which is just one.
+
+298
+00:22:41,776 --> 00:22:45,936
+最后，我们得到了这个表达式，其中每个 x 都是 logits。
+And finally, we have this expression where x, each x, is the logits.
+
+299
+00:22:46,176 --> 00:22:49,936
+所以记住，在 Softmax 之前，我们有这个东西。
+So remember before the softmax, we have this like thing here.
+
+300
+00:22:50,096 --> 00:22:50,948
+这些就是 logits。
+These are the logits.
+
+301
+00:22:51,296 --> 00:22:59,456
+所以我们得到所有的 logits，再次减去那个向量中的最大值，然后计算总和的负对数。
+So we get all the logits, we subtract again by the largest value in that vector, and then we calculate the negative love of the sum.
+
+302
+00:22:59,536 --> 00:23:02,244
+如果你还记得的话，这是从 Softmax 来的。
+And this comes from the softmax, if you remember.
+
+303
+00:23:02,416 --> 00:23:07,216
+这就是我们计算交叉熵损失的方法，也是最可靠的方法。
+And this is how we calculate cross-entropy loss, and it's the most reliable way to do so.
+
+304
+00:23:07,406 --> 00:23:09,136
+再次强调，你可以在代码中清楚地看到这一点。
+And again, you can clearly see this in the code.
+
+305
+00:23:09,216 --> 00:23:19,776
+如果我们用带 Softmax 的交叉熵损失，因为 Softmax 已经集成在交叉熵损失里了，
+所以我们得到和 Softmax 一样的结果，也就是计算最大值，就像这里一样。
+If we go to cross-entropy loss with softmax, because the softmax is integrated within cross-entropy loss,
+we have the same thing as softmax, so we calculate the max number, same as here.
+
+306
+00:23:19,950 --> 00:23:22,496
+然后我们计算差值，并执行这个操作。
+Then we calculate the difference, and we do this thing.
+
+307
+00:23:22,816 --> 00:23:25,936
+这就是我刚才解释了一秒钟的数学公式。
+This is the math formula I just explained a second ago.
+
+308
+00:23:26,096 --> 00:23:35,204
+最大值加上对数，我们从 logit 中减去这个值，
+这是一个扁平数组，我们在正确的标签上进行索引。
+The max number plus the logarithm, we subtract this from the logit, this is a flat array, and we index at the correct labels.
+
+309
+00:23:35,534 --> 00:23:44,096
+最后，我们还要把所有内容求和，求和是因为这些
+NumPy 数组也有批次维度，但你现在不需要了解这个。
+Finally, we also sum everything up, and the sum is because these numpy arrays also have a batch dimension,
+but you don't need to know about this right now.
+
+310
+00:23:44,176 --> 00:23:45,776
+我们会在下一集讲到这个。
+We'll get to this in the next episode.
+
+311
+00:23:45,870 --> 00:23:49,828
+剧透一下，这其实就是让我们能够训练 GPT 模型的原因。
+And spoiler, this is actually what allows us to train our GPT model.
+
+312
+00:23:50,016 --> 00:23:58,244
+这实际上是一个训练运行，我将使用我展示给你们的所有代码，
+仅使用 NumPy 从零开始训练一个 GPT，但我们会在下一集看到更多相关内容。
+This is actually a training run where I use all the code I'm showing you to train a GPT from scratch only using NumPy,
+but we'll see more of that in the next episode.
+
+313
+00:23:58,416 --> 00:24:01,316
+目前，我们已经解释了输入是如何工作的。
+For now, we have explained how the input works.
+
+314
+00:24:02,016 --> 00:24:08,900
+我们跳过这里的全部内容，解释 Softmax 是如何工作的，
+这对于交叉熵损失非常重要，对于注意力机制也是如此。
+we skip all of this here, and we explain how soft mic works, which is really important for cross-entropy laws, but also for attention.
+
+315
+00:24:09,296 --> 00:24:16,804
+然后我们现在知道了 GPT 的输出是什么，也就是概率，
+并且我们知道如何衡量我们的 GPT 错得有多离谱。
+And then we now know what the output of our GPT is, which is probabilities, and we know how to measure how wrong our GPT is.
+
+316
+00:24:17,262 --> 00:24:22,660
+现在，进入最后一部分，可能也是本视频最长的一部分，我们将解释 Transformer 块。
+Now, for the last part and probably the longest part of this video, we're going to explain the transformer block.
+
+317
+00:24:22,896 --> 00:24:29,616
+我们将从注意力机制开始，这可以说是 GPT 中最难的部分，但也是最关键的部分。
+And we're going to start with attention, which is arguably the hardest part of the GPT, but also the most critical.
+
+318
+00:24:29,856 --> 00:24:30,176
+酷。
+Cool.
+
+319
+00:24:30,256 --> 00:24:40,420
+所以为了理解注意力机制，我首先会给你们一点背景知识，让你们明白为什么需要它，
+然后我会给你们提供循序渐进的例子，让你们彻底理解所有内容。
+So to understand attention, I'm first going to give you a bit of a background so you understand why it's needed,
+and then I'm going to give you step-by-step examples so you understand everything.
+
+320
+00:24:40,736 --> 00:24:53,124
+注意力机制被发明的原因是，在 Transformer 出现之前，我们有这些被称为循环神经网络的东西，
+它们是深度学习架构，实际上效果相当不错，但它们有一个问题。
+And the reason attention was invented is because before transformers, we had these things called recurrent neural networks,
+which were deep learning architectures that actually worked pretty well, but they had a problem.
+
+321
+00:24:53,376 --> 00:24:57,056
+你看，在 RNNs 中，我们有一个编码器和一个解码器。
+You see, in RNNs, we have an encoder and a decoder.
+
+322
+00:24:57,262 --> 00:25:04,416
+编码器，编码器的唯一任务就是将输入句子表示为某种嵌入表示。
+An encoder, the only job an encoder has is to represent an input sentence into some sort of embedding representation.
+
+323
+00:25:04,622 --> 00:25:10,976
+然后解码器获取这个表示，连同句子开头，来预测下一个标记。
+Then the decoder takes this representation along with a start of sentence and predicts next token.
+
+324
+00:25:11,118 --> 00:25:12,996
+输入是「我喜欢 Green Code 的视频」。
+The input is I love green code videos.
+
+325
+00:25:13,166 --> 00:25:18,700
+解码器获取这个代表输入的嵌入，然后预测下一个标记。
+The decoder takes this embedding, which represents the inputs, and then predicts the next token.
+
+326
+00:25:18,896 --> 00:25:20,484
+但我不知道你们是否看到了这里的问题。
+But I don't know if you see a problem with this.
+
+327
+00:25:20,718 --> 00:25:25,348
+这个嵌入向量只是一个固定长度的数字序列。
+This embedding vector is just a sequence of numbers of fixed length.
+
+328
+00:25:25,550 --> 00:25:33,444
+所以基本上，我们试图把句子的全部含义编码到仅仅
+几个数字中，如果我们的文本非常短，那是没问题的。
+So basically, we're trying to encode the whole meaning of the sentence in just a few numbers,
+which is fine if we have like a really short text.
+
+329
+00:25:33,646 --> 00:25:37,476
+但想象一下，如果我们必须编码一整本书或者一个非常长的段落。
+But imagine we have to encode a whole book or like a really long paragraph.
+
+330
+00:25:37,696 --> 00:25:41,792
+你打算怎么把那些内容编码到仅仅像这里这样的东西里？
+How are you gonna encode that in just Like this thing here.
+
+331
+00:25:41,966 --> 00:25:44,132
+所以这造成了一个巨大的瓶颈。
+So this creates a huge bottleneck.
+
+332
+00:25:44,352 --> 00:25:46,112
+好，那他们是怎么解决这个问题的呢？
+Okay, so how do they solve this?
+
+333
+00:25:46,272 --> 00:26:01,480
+嗯，AI 领域的一些大牛写了一篇论文，提出与其把所有内容都编码到这个嵌入向量中，
+不如在用解码器预测时，我们也让它获取这里的所有信息，也就是编码器在每一步的内部表示。
+Well, there was this paper by some really big names in the AI space that proposed that instead of like encoding everything in this
+embedding vector, what if when we're predicting with the decoder, we also give it access to everything here,
+
+334
+00:26:01,480 --> 00:26:05,712
+嗯，AI 领域的一些大牛写了一篇论文，提出与其把所有内容都编码到这个嵌入向量中，
+不如在用解码器预测时，我们也让它获取这里的所有信息，也就是编码器在每一步的内部表示。
+and like the internal representation of the encoder at each step.
+
+335
+00:26:05,872 --> 00:26:12,420
+然后这些输入，我们会根据它们对预测这个标记的重要性来给它们分配权重。
+And then this, the the the inputs, we weigh them by how important they are to predict this token.
+
+336
+00:26:12,672 --> 00:26:15,952
+而且对于我们要预测的每个标记，我们还有所有这些箭头。
+And for each token we're predicting, we also have all of this arrow.
+
+337
+00:26:16,032 --> 00:26:21,392
+所以每当我们需要预测下一个标记时，我们都可以获取来自编码器的所有信息。
+So every time we need to predict the next token, we have access to all of the information from the encoder.
+
+338
+00:26:21,552 --> 00:26:24,484
+现在，这非常酷，而且它实际上效果好得多。
+Now, this is pretty cool, and it actually worked way better.
+
+339
+00:26:24,686 --> 00:26:32,992
+但后来谷歌的一些人在2017年，如果我没记错的话，他们提出了「注意力就是你所需要的一切」，
+这可能是整个AI领域最著名的论文。
+But then some people at Google in 2017, if I'm not mistaken, they came up with attention is all you need,
+which is probably the most famous paper in all of AI.
+
+340
+00:26:33,152 --> 00:26:42,752
+他们基本上提出的观点是，与其每次都这样按顺序操作，
+不如我们一次性完成所有操作，并且只保留注意力部分？
+And basically what they proposed is that instead of doing this sequentially every time,
+what if we do everything at once and we just keep the attention part?
+
+341
+00:26:42,912 --> 00:26:45,860
+这只是一个非常简略的总结，但基本上就是他们所做的。
+Now that's a pretty big summary, but that's basically what they did.
+
+342
+00:26:46,030 --> 00:26:50,660
+他们提出了Transformer架构，它同样包含编码器和解码器。
+And they came up with a transformer architecture, which also had an encoder and a decoder.
+
+343
+00:26:50,798 --> 00:26:59,392
+然后在2018到2019年，OpenAI的一些人说，如果我们把整个编码器部分删掉，只保留解码器呢？
+And then in 2018-2019, some people at OpenAI said, Well, what if we just delete this whole encoder thing and we just keep the decoder?
+
+344
+00:26:59,552 --> 00:27:01,188
+这就是GPT。
+And that's what a GPT is.
+
+345
+00:27:01,392 --> 00:27:04,164
+事实上，GPT是仅包含解码器的模型。
+In fact, GPTs are decoder-only models.
+
+346
+00:27:04,462 --> 00:27:04,752
+酷。
+Cool.
+
+347
+00:27:04,832 --> 00:27:17,632
+现在，为了理解他们是怎么做的，我们首先要创建一个简单的自注意力机制，然后增加难度，
+直到达到多头注意力，这基本上就是GPT或Transformer所具备的。
+Now, to understand how they did this, we're gonna first create an easy self-attention and we're gonna increase the difficulty until we
+reach to multi-head attention, which is basically what a GPT or a transformer has.
+
+348
+00:27:17,838 --> 00:27:21,312
+至于这整套东西，我并不是为了解释注意力机制而原创的。
+And this whole thing, I didn't come up with this idea to explain attention.
+
+349
+00:27:21,774 --> 00:27:25,552
+这是来自我读过的一本书，是Sebastian Rajka写的一本非常棒的书。
+This comes from a book I read, a really good book by Sebastian Rajka.
+
+350
+00:27:25,646 --> 00:27:29,792
+希望我的发音是对的，书名叫《从零开始构建大语言模型》。
+Hopefully I'm pronouncing that right, called Build a Large Language Model from Scratch.
+
+351
+00:27:29,952 --> 00:27:30,992
+这是一本非常好的书。
+And it's a really good book.
+
+352
+00:27:31,152 --> 00:27:32,068
+我推荐你们去买一本。
+I recommend you buy it.
+
+353
+00:27:32,272 --> 00:27:32,512
+酷。
+Cool.
+
+354
+00:27:32,672 --> 00:27:40,580
+所以为了理解注意力机制，我们将使用这个示例短语，这也是我在视频中用过的，
+即「我喜欢Green Code的视频」。
+So to understand attention, we're gonna use this example phrase, which I used also in the videos, which is I love green code videos.
+
+355
+00:27:40,832 --> 00:27:46,436
+我们假设这个句子已经转换成了标记，然后这些标记又转换成了嵌入。
+We're assuming that we already converted this sentence to tokens and then these tokens into embeddings.
+
+356
+00:27:46,672 --> 00:27:49,552
+那让我们进入代码看看这是长什么样的。
+So let's jump into the code to see what this looks like.
+
+357
+00:27:49,712 --> 00:27:49,952
+酷。
+Cool.
+
+358
+00:27:50,062 --> 00:27:52,004
+这就是我们将要使用的笔记本。
+So this is gonna be the notebook we're gonna use.
+
+359
+00:27:52,302 --> 00:28:03,972
+如果你不熟悉笔记本，它们只是运行代码的一种方式，而且非常简单，因为你可以看到，
+如果我运行这个，它就会在单元格里运行，我还可以放图片，非常酷。
+And if you're not familiar with notebooks, they're just a way to run code, and it's like really easy because you can see the like if I
+run this, it just runs in the cell, and I also can have like images, and it's pretty cool.
+
+360
+00:28:04,272 --> 00:28:04,548
+漂亮。
+Nice.
+
+361
+00:28:04,878 --> 00:28:07,232
+所以我们要导入NumPy，一如既往。
+So we're gonna import numpy, as always.
+
+362
+00:28:07,392 --> 00:28:12,356
+我们热爱NumPy，然后我们将从没有可训练权重的自注意力开始。
+We love numpy, and then we're gonna start with self-attention with no trendable weights.
+
+363
+00:28:12,782 --> 00:28:14,660
+好的，并准确解释这意味着什么。
+Okay, and explain exactly what this means.
+
+364
+00:28:14,912 --> 00:28:19,332
+但首先，对于整个笔记本，我们将有这个输入。
+But first, for this entire notebook, we're gonna have this input.
+
+365
+00:28:19,712 --> 00:28:26,724
+就像我们所有的注意力版本都会有这个输入，也就是每个标记的嵌入。
+Like every single attention version we have will have this input, which is just the embeddings of each of the tokens.
+
+366
+00:28:27,086 --> 00:28:27,460
+酷。
+Cool.
+
+367
+00:28:27,632 --> 00:28:30,592
+所以我们这里有五个标记。
+So we have five tokens here.
+
+368
+00:28:30,672 --> 00:28:39,872
+我喜欢 Green Code 的视频，为了让整个笔记本的内容易于处理，每个标记的嵌入维度都设为四。
+I love green code videos, and for this whole notebook, the embedding
+dimension of each of the tokens will be four, just to keep this manageable.
+
+369
+00:28:40,032 --> 00:28:44,868
+现在，我们要看的第一件事是单个嵌入的自注意力机制。
+Now, the first thing we're gonna look at is self-attention for a single embedding.
+
+370
+00:28:45,166 --> 00:28:49,188
+那我们跳到 iPad 上，我可以准确地展示它是如何运作的。
+So let's jump into the iPad and I can show you exactly how this works.
+
+371
+00:28:49,422 --> 00:28:54,272
+首先，为了给你们一点背景信息，记住我们有这个示例句子。
+First of all, to give you a bit of context, remember that we have this example sentence.
+
+372
+00:28:54,510 --> 00:28:58,724
+我喜欢 Green Code 的视频，但现在我们处于 GPT 的开头。
+I love green code videos, but right now we are at the beginning of the GPT.
+
+373
+00:28:59,152 --> 00:29:04,192
+所以这个嵌入或者说这个标记还没有与其他任何标记进行过交流。
+So this embedding or this token has not communicated with any of the other tokens.
+
+374
+00:29:04,272 --> 00:29:06,724
+它只知道自己的意思，它只知道 green。
+It just knows its meaning, it just knows green.
+
+375
+00:29:06,832 --> 00:29:12,112
+所以我在这里做的是复制这个 green 嵌入，就是这个东西。
+And so what I've done here is I've copied this green embedding, which is this thing here.
+
+376
+00:29:12,272 --> 00:29:15,472
+我简直就是把这个复制过来放到了这里。
+I just literally copied this and brought it here.
+
+377
+00:29:15,712 --> 00:29:20,356
+好，那我们如何让这个 green 嵌入与其他所有内容进行交流呢？
+Okay, so how do we communicate this green embedding with everything else?
+
+378
+00:29:20,912 --> 00:29:32,256
+嗯，我们在自注意力机制中做的事情，基本上就是把每
+一个其他的嵌入与这个 green 嵌入做点积，就是这个。
+Well, what in what we do in self attention is basically do a dot product of
+every single Other embedding with the green embedding, which is this one.
+
+379
+00:29:32,416 --> 00:29:33,616
+现在，我们为什么要这样做呢？
+Now, why do we do this?
+
+380
+00:29:33,776 --> 00:29:37,616
+嗯，点积有点像是在衡量相似度得分。
+Well, a dot product kind of measures like a similarity score.
+
+381
+00:29:38,062 --> 00:29:41,216
+比如，这个东西和它自己有多相似？
+Like, how similar is this thing with itself?
+
+382
+00:29:41,296 --> 00:29:44,016
+那……嗯，大概是非常相似，对吧？
+What well, like probably like really similar, right?
+
+383
+00:29:44,142 --> 00:29:45,060
+因为它就是它自己。
+It's like itself.
+
+384
+00:29:45,296 --> 00:29:48,896
+但是 green 和 videos，嗯，那就没那么有意义了。
+But green with videos, well, that doesn't make much sense.
+
+385
+00:29:49,056 --> 00:29:51,296
+我们通过点积来计算相似度。
+And we do a dot product to calculate the similarity.
+
+386
+00:29:51,536 --> 00:29:53,776
+所以我们拿这个东西去做点积。
+So we take this thing and a dot product.
+
+387
+00:29:53,856 --> 00:30:01,056
+如果你不记得或者没印象了，它基本上就是把这个乘以这个，这个乘以这个，这个乘以这个。
+If you don't remember or don't recall, it's basically we multiply this by this, this by this, this by this.
+
+388
+00:30:01,136 --> 00:30:04,336
+所以就像是 element-wise multiplication，好吗？
+So like it's an element-wise multiplication, okay?
+
+389
+00:30:04,558 --> 00:30:07,376
+然后我们把所有东西加起来，就得到了一个得分。
+And then we sum everything up and we get a score.
+
+390
+00:30:07,630 --> 00:30:15,684
+好，现在我们有了得分，也就是这个 green 嵌入与句子中每一个其他嵌入的相似度。
+Okay, so now we have like the scores, which is a similarity of this
+embedding of green with every single other embedding in the sentence.
+
+391
+00:30:15,950 --> 00:30:16,176
+酷。
+Cool.
+
+392
+00:30:16,256 --> 00:30:19,936
+现在你会注意到，这些得分并没有加起来等于一。
+Now you'll notice that these scores, they don't really add up to one.
+
+393
+00:30:20,110 --> 00:30:24,068
+所以我们要使用我们之前学过的 Softmax。
+So this is we use when we use a softmax, which we learned about before.
+
+394
+00:30:24,270 --> 00:30:29,316
+我们要确保所有这些得分基本上加起来等于一。
+And we want to make sure this all the all of these scores basically sum up to one.
+
+395
+00:30:29,536 --> 00:30:32,324
+基本上现在我们得到了所谓的权重。
+And basically now we have what we call weights.
+
+396
+00:30:32,782 --> 00:30:49,216
+所以这些基本上就是相似度得分，但它们加起来等于一，这样我们就可以根据权重来计算每个嵌
+入，把所有内容加总，从而得到一个考虑到周围所有信息的「green」词的新嵌入。
+So these are basically just the similarity scores, but they add up to one so that we can weigh each of these embeddings by its weight
+to sum everything up and get a new embedding for the word green that takes into account everything in its proximity.
+
+397
+00:30:49,456 --> 00:30:51,236
+完美，让我们跳到代码部分。
+Perfect, let's jump here into the code.
+
+398
+00:30:51,536 --> 00:31:03,296
+基本上，我们目前所做的只是对之前提到的输入注意力矩阵进行索引，
+这个矩阵包含了每个标记的嵌入。
+And basically, all we're doing here so far is just indexing into this previously what I previously mentioned,
+this input attention matrix, which just has the embeddings for each of the tokens.
+
+399
+00:31:03,470 --> 00:31:09,028
+例如，对于「green」，我们有这四个数字，它们和之前的例子一样，所以一切都很清晰。
+So, for example, for green, we have these four numbers, which are the same as the example, so everything makes sense.
+
+400
+00:31:09,536 --> 00:31:16,516
+我们只是对这个矩阵进行索引，现在我们有了这里的查询向量，它和例子中的一样。
+And we're just index into this thing, into this this matrix, and now we have the query vector here, which is the same as the example.
+
+401
+00:31:17,134 --> 00:31:17,508
+漂亮。
+Nice.
+
+402
+00:31:17,710 --> 00:31:20,740
+现在我们要做的基本上就是做点积，好吗？
+Now what we have to do is basically do the dot product, okay?
+
+403
+00:31:21,056 --> 00:31:32,016
+在 NumPy 中，我们这样做是使用 向量 dot dot，这可能有点让人困惑，
+然后是你想与之做点积的另一个向量，好吗？
+And the the way we do that in in numpy is we do vector dot dot, which is kind of confusing, I guess,
+and then the other vector you want to dot product with, okay?
+
+404
+00:31:32,096 --> 00:31:33,936
+如果我们运行这个，就会得到这些数字。
+And if we run this, we get these numbers.
+
+405
+00:31:34,096 --> 00:31:34,496
+太棒了。
+Beautiful.
+
+406
+00:31:34,670 --> 00:31:45,136
+这里之所以有这个 @ 符号，是因为在 NumPy 中你也
+可以用这个加号运算符，而且得到的结果完全一样。
+The reason there is like this at symbol here is because this in numpy
+you can also do by this add operator, and you get exactly the same thing.
+
+407
+00:31:45,326 --> 00:31:46,256
+这就是我这么做的原因。
+So that's why I do it.
+
+408
+00:31:46,446 --> 00:31:56,452
+但是没错，基本上就是这样，然后我们将这一组注意力得分存储到一个 NumPy 数组中，
+就是这里的这个，它和例子中的一样。
+But yeah, basically there's that, and then we store this list of attention scores
+into just a numpy array, which is this thing here, which is the same as the example.
+
+409
+00:31:56,846 --> 00:32:06,736
+现在我们有了得分，我们定义一个 Softmax，幸运的是我们知道怎么做，
+所以我打算跳过整个解释，基本上我们只需要把这个应用到得分上。
+Now we have the scores, we define a softmax, which luckily we know how to do, so I'm gonna skip this whole explanation,
+and basically we just apply this to the to the to the to the scores.
+
+410
+00:32:06,816 --> 00:32:12,256
+我们应用 Softmax，这样它们就全部整齐地加起来等于一，你可以在这里清楚地看到。
+We apply a softmax so it's all nice and sums up to one, which you can clearly see here.
+
+411
+00:32:12,494 --> 00:32:12,736
+酷。
+Cool.
+
+412
+00:32:12,816 --> 00:32:16,388
+现在我们有了注意力权重，这就是我们想要的。
+And now we have the attention weights, which is what we wanted.
+
+413
+00:32:16,496 --> 00:32:23,616
+现在所有内容都加起来等于一，我们有一种方法可以知道
+对于这里的这个「green」向量来说，哪些信息更重要。
+Now we have everything summed up to one, and we have a way to know what is more important to this green vector right here.
+
+414
+00:32:23,790 --> 00:32:31,876
+我们实际上就是取出注意力权重的每一个权重，然后将其乘以每个标记的嵌入。
+And we literally just take every weight of this of this of the attention weights,
+and we just multiply it by each of the token embeddings.
+
+415
+00:32:32,176 --> 00:32:37,936
+显然，我们用 for 循环来做，因为我们是程序员而且很懒，
+所以我们不想把所有这些东西都写出来。
+Obviously, we do this with a for loop because we're programmers and we're lazy, so we don't want to write all this thing out.
+
+416
+00:32:38,016 --> 00:32:42,496
+但我还是把整套代码都写出来了，这样你就能看到它基本上是一样的。
+But I just I also wrote this whole thing out so you see like that it's basically the same.
+
+417
+00:32:42,656 --> 00:32:49,296
+我们只需取第一个注意力权重并乘以第一个标记嵌入，第二个乘以第二个，以此类推。
+We just take the first attention weight and multiply it by the first token embedding, the the second by the second, blah blah.
+
+418
+00:32:49,376 --> 00:32:54,628
+我们将所有内容加总，现在我们有了上下文嵌入，它也能感知到周围的环境。
+We sum everything up, and now we have uh context embedding, which is also aware of its surroundings.
+
+419
+00:32:54,896 --> 00:32:55,136
+酷。
+Cool.
+
+420
+00:32:55,296 --> 00:33:01,936
+既然我们知道如何针对单个向量这样做，现在让我们一次性处理所有其他向量。
+Now that we know how to do this for just a single vector, let's do everything all at once for every other vector.
+
+421
+00:33:02,016 --> 00:33:06,532
+因为记住，每个标记都必须与其他所有标记进行通信。
+Because remember, like every token has to communicate with every other token.
+
+422
+00:33:06,760 --> 00:33:10,884
+而且我们必须更新每一个嵌入，而不仅仅是「green」的嵌入。
+and we just we have to update every embedding, not just the green embedding.
+
+423
+00:33:11,056 --> 00:33:20,644
+我会试着说服你，这个东西基本上和那个东西是一
+样的，只是效率更高，而且是同时处理所有内容。
+And I'll try to convince you that this thing is this thing is basically the same as this thing,
+just much more efficient and doing everything all at once.
+
+424
+00:33:21,198 --> 00:33:28,016
+为了理解这一点，你可能需要熟悉矩阵乘法是如何工作的，以及什么是转置。
+And to understand this, you kind of need to be familiar with how matrix multiplication works and what is a transpose.
+
+425
+00:33:28,654 --> 00:33:33,252
+但对于那些不知道的人，我会快速解释一下，让你有一点背景知识。
+But for those who don't know, I'll just explain really quickly so you have like a bit of background.
+
+426
+00:33:33,456 --> 00:33:34,736
+所以这是一个矩阵，对吧？
+So this is a matrix, no?
+
+427
+00:33:34,816 --> 00:33:36,336
+这是和之前一样的矩阵。
+This is the same matrix as before.
+
+428
+00:33:36,416 --> 00:33:39,396
+我们只是把它复制到这里，现在它们都在一起了。
+We just copied it here and it's like all together now.
+
+429
+00:33:39,726 --> 00:33:42,656
+基本上，它所做的转置，就是这里的这个 T。
+And basically, what it transposes, this this T here.
+
+430
+00:33:43,246 --> 00:33:48,644
+我们所做的就是把这个矩阵的行和列对调。
+What we're doing is taking this matrix and swapping the rows for the columns.
+
+431
+00:33:49,006 --> 00:33:51,748
+比如，你看这里的这个标记嵌入。
+So for example, you see this token embedding here.
+
+432
+00:33:52,718 --> 00:33:56,016
+如果你把它转置，这一行就会变成这一列。
+if you transpose it, this row will become this column.
+
+433
+00:33:56,176 --> 00:34:01,092
+你可以检查一下，这些数字完全是一样的。
+And you can like check out that these are exactly the same numbers.
+
+434
+00:34:01,678 --> 00:34:04,336
+我们对整个矩阵都这样做。
+And we do this for the for the whole matrix.
+
+435
+00:34:04,416 --> 00:34:07,856
+所以这个 love 嵌入，现在变成了垂直的。
+So this love embedding, now it's like vertical.
+
+436
+00:34:08,045 --> 00:34:09,732
+好了，现在我们知道什么是转置了。
+Okay, so now we know what a transpose is.
+
+437
+00:34:10,382 --> 00:34:13,380
+让我们看看这个矩阵乘法在做什么。
+Let's see what this matrix multiplication is doing.
+
+438
+00:34:13,616 --> 00:34:24,324
+矩阵乘法我们所做的就是，取这里的第一行，也就是这四个数字，
+然后与这个转置矩阵的第一列进行对应元素相乘。
+All we do with a matrix multiply is we take the first row here, so these four numbers,
+and we element-wise multiply it by the first column of this transpose matrix.
+
+439
+00:34:24,813 --> 00:34:26,496
+但这个操作可以适用于任何矩阵。
+But this with this could work with any matrix.
+
+440
+00:34:26,656 --> 00:34:36,452
+假设我们有一个很大的矩阵，我们也会取第一行并乘以第
+一列，这将给我们第一个条目，也就是这里的第一个条目。
+Let's say we have like a large matrix, we would also take the first row and multiply by the first column,
+and this will give us the first entry, the first entry here.
+
+441
+00:34:36,815 --> 00:34:39,235
+让我们看看之前的例子。
+Let's let's take a look at the example before.
+
+442
+00:34:39,456 --> 00:34:49,123
+当我们乘以这个绿色，当我们对绿色嵌入和它自身做点积时，我们得到了这个数字。
+When we multiply this green, when we do the dot product between the green embedding and itself, and and we get this number back.
+
+443
+00:34:49,966 --> 00:34:53,027
+所以如果我们看这里，这就是绿色嵌入所在的位置。
+so if we look here, this is where the green embedding is.
+
+444
+00:34:53,454 --> 00:35:01,880
+在矩阵乘法中，我们对第一行和第一列这样做，但我们也会对第一行和第二列、第三列、
+第四列以及第五列这样做，这就是我们得到所有这些数字的方法。
+And in matrix multiplication, we do this for the first with the first row and the first column,
+but we also do the first row and the second column and the third column and the
+
+445
+00:35:01,880 --> 00:35:05,776
+在矩阵乘法中，我们对第一行和第一列这样做，但我们也会对第一行和第二列、第三列、
+第四列以及第五列这样做，这就是我们得到所有这些数字的方法。
+fourth column and the fifth column, and that's how we get all of these numbers.
+
+446
+00:35:06,094 --> 00:35:20,416
+所以对于这里的绿色嵌入，如果我们把它作为第三行，如果我们把它与这里的整个部分做点积或
+者说对应元素相乘，这意味着我们应该得到一个和最后一个例子非常相似的结果。
+So for the green embedding here, if we make this is the third row, and if we dot product it or like element-wise,
+multiply it by this whole thing here, this means we should get something which is really similar to the to the last example.
+
+447
+00:35:20,496 --> 00:35:22,016
+事实上，它完全一样。
+And in fact, it's exactly the same thing.
+
+448
+00:35:22,158 --> 00:35:29,376
+它只是四舍五入了，它是四舍五入的，但这是 1.147，而我们这里得到的结果是一样的，
+只是四舍五入了，这样看起来更整齐点。
+It just rounded, it's it's rounded, but this is 1.147, and this we just get the same thing, but it's rounded, so it's nicer to see.
+
+449
+00:35:29,582 --> 00:35:35,652
+好了，让我再给你们举个最后的例子，为了 100% 让你们相信这就是它的工作原理。
+Okay, and let me just give you like a final example just to like 100% convince you that this is how it works.
+
+450
+00:35:35,936 --> 00:35:40,496
+让我们看看这个点积在更大的例子中在哪里。
+Let's do let's see where this dot product is in the in the bigger example.
+
+451
+00:35:40,656 --> 00:35:43,056
+所以我们在这里，正在做点积。
+So let we're here, we're dot producting.
+
+452
+00:35:43,136 --> 00:35:45,188
+我把这个当成动词用，我不知道它是不是动词。
+I'm using this as a verb, I don't know if it's a verb.
+
+453
+00:35:45,710 --> 00:35:48,932
+我们正在对 code 和 green 做点积。
+We're doing the dot product between code and green.
+
+454
+00:35:49,070 --> 00:35:55,376
+好了，我们做这个操作，记住是对应元素相乘，然后把所有结果加起来，我们就得到了这个数字。
+Okay, so we do this thing, it's element-wise, remember, multiplication, and then we sum everything up and we get this number.
+
+455
+00:35:55,536 --> 00:35:57,616
+好了，我们要到这里。
+Okay, so we're gonna go here.
+
+456
+00:35:57,696 --> 00:36:03,376
+所以这是 code，这是第四行，我们乘以这个绿色向量。
+So this is code, this is the fourth row, and we multiply by this green vector.
+
+457
+00:36:03,536 --> 00:36:05,856
+所以是第四行，第三列。
+So fourth row, third column.
+
+458
+00:36:06,016 --> 00:36:13,188
+如果我们看这里，第四行，第三列，是 0.81，这和这里的数值是一样的。
+And if we go here, fourth row, third column, which is 0.81, which is the same thing here.
+
+459
+00:36:13,454 --> 00:36:18,976
+所以如果你意识到，我们只是在做这个操作，但基本上是同时对所有内容进行操作。
+So if you realize we're just doing this, but basically for everything all at once.
+
+460
+00:36:19,150 --> 00:36:19,376
+酷。
+Cool.
+
+461
+00:36:19,456 --> 00:36:22,176
+现在我们有了分数，再次强调，非常简单。
+So now we have the scores, and again, really simple.
+
+462
+00:36:22,256 --> 00:36:25,456
+我们应用 Softmax，这样所有数值加起来就正好是 1。
+We apply a softmax, so everything is nice and sums up to one.
+
+463
+00:36:25,710 --> 00:36:30,576
+再次强调，我会让你相信这就是我们之前在做的事情，我们有了分数，现在有了权重。
+And again, I'll convince you that this is the same thing we're doing before, and we have the scores, and now we have the weights.
+
+464
+00:36:30,656 --> 00:36:38,496
+所以是 0.17，0.2，0.3，所以这里应该是：0.17，0.21，0.3。
+So 0.17, 0.2, 0.3, so this should be here: 0.17, 0.21, 0.3.
+
+465
+00:36:38,736 --> 00:36:40,016
+所以这里是一样的。
+So it's the same thing here.
+
+466
+00:36:40,176 --> 00:36:40,484
+酷。
+Cool.
+
+467
+00:36:40,656 --> 00:36:50,736
+现在对于每个标记，我们都有这些非常完美的权重，基
+本上告诉我们应该对每一个其他标记投入多少注意力。
+So now for each token, we have like these really nice weights that basically
+tell us how much attention we should be paying to every single other token.
+
+468
+00:36:50,896 --> 00:36:51,216
+酷。
+Cool.
+
+469
+00:36:51,376 --> 00:36:54,016
+现在到了最后一步，非常简单。
+And now we have the final bit, which is really easy.
+
+470
+00:36:54,096 --> 00:36:59,296
+我们只需获取权重，并将它们乘以所有之前的标记。
+We just get the get the get the weights and multiply them by all the previous tokens.
+
+471
+00:36:59,376 --> 00:37:06,372
+所以我们得到了所有之前的标记嵌入，从而得到最终的上下文向量，它考虑了所有其他标记。
+So we get like all the previous token embedding so we get the final context vector, which takes into account all the other tokens.
+
+472
+00:37:06,576 --> 00:37:11,364
+为了做到这一点，令人吃惊的是，我们在这里又做了一次矩阵乘法。
+And to do this, shocker, we're doing another matrix multiplication here.
+
+473
+00:37:11,696 --> 00:37:13,536
+再次强调，这很容易看出来。
+And again, this is really easy to see.
+
+474
+00:37:13,616 --> 00:37:15,216
+让我们再拿绿色的例子来说明一下。
+Let's take the green example again.
+
+475
+00:37:15,406 --> 00:37:17,092
+所以我们这里有这些分数。
+So we have this the scores here.
+
+476
+00:37:17,518 --> 00:37:23,876
+我们将这个东西与列进行点积，我们得到了这个结果，这和这里是一样的。
+We dot product this thing with the column, and we get this this thing here, which is the same.
+
+477
+00:37:24,622 --> 00:37:25,060
+就像这里一样。
+As here.
+
+478
+00:37:25,200 --> 00:37:31,360
+现在我们有了漂亮的上下文嵌入，而且不仅仅是针对 green，而是针对每个标记。
+So now we have our beautiful context embeddings, but not just for green, for every token.
+
+479
+00:37:31,440 --> 00:37:37,764
+所以我们现在有了 I 的嵌入，love 的嵌入，还有 green，code videos 的嵌入。
+So we have now we have this embedding for I this embedding for love, this embedding for green, code videos.
+
+480
+00:37:38,160 --> 00:37:39,200
+非常完美。
+And it's perfect.
+
+481
+00:37:39,360 --> 00:37:39,600
+漂亮。
+Nice.
+
+482
+00:37:39,680 --> 00:37:42,960
+我快速给你们看一下代码，这样你们也能看到代码里长什么样。
+I'll just show you the code real quick so you also see how this looks in code.
+
+483
+00:37:43,040 --> 00:37:51,520
+正如你在这里看到的，在开头，我们只是在做点积，我们在输入和它的转置矩阵之间做点积。
+As you can see here at the beginning, we're just dot producting and we're
+doing a dot product between the the inputs and its transposed matrix.
+
+484
+00:37:51,790 --> 00:37:53,600
+这就是我们获取分数的方法，正如我们所解释的那样。
+That's how we get the scores, as we explain.
+
+485
+00:37:53,966 --> 00:37:55,120
+然后我们做 Softmax。
+Then we do a softmax.
+
+486
+00:37:55,374 --> 00:37:58,880
+顺便说一下，我之前没提到，但这个就像是行 Y。
+And the softmax, by the way, I didn't mention this, but this is like row Y.
+
+487
+00:37:59,040 --> 00:38:01,476
+所以我们希望这些行加起来等于 1。
+So we want the the rows to sum up to one.
+
+488
+00:38:01,920 --> 00:38:03,908
+总之，嗯，现在我们有了 Softmax。
+Anyway, um now we have the softmax.
+
+489
+00:38:04,160 --> 00:38:08,720
+嗯，所有这些加起来等于 1，也就是我们之前得到的东西。
+Um all of this sums up to to one, which is uh the same thing we have.
+
+490
+00:38:08,880 --> 00:38:09,348
+它在哪？
+Where is it?
+
+491
+00:38:09,440 --> 00:38:10,640
+呃，就是我们这里有的东西。
+Uh the same thing we have here.
+
+492
+00:38:10,800 --> 00:38:17,520
+最后一步基本上就是把这些权重再次与输入进行矩阵乘法。
+And the last step is to basically do a matrix multiplication of this this weights by the inputs again.
+
+493
+00:38:17,774 --> 00:38:23,172
+所以我们基本上是用输入本身来加权这些权重。
+So we basically weigh all these weights by by the inputs themselves.
+
+494
+00:38:23,726 --> 00:38:28,640
+现在我们得到了这个漂亮的矩阵，它和这里的矩阵完全一样。
+And now we get this beautiful matrix here, which is just the same as this matrix here.
+
+495
+00:38:28,800 --> 00:38:29,040
+酷。
+Cool.
+
+496
+00:38:29,134 --> 00:38:34,948
+现在我们对所有的嵌入都做了自注意力机制，这真
+的很酷，你应该为自己感到自豪，因为这并不容易。
+Now we did self-attention for all of the embeddings, which is really cool, and you should congratulate yourself because it's not easy.
+
+497
+00:38:35,790 --> 00:38:38,960
+但现在我们想要更接近 GPT 实际运行的方式。
+but now we want to get closer to what a GPT actually does.
+
+498
+00:38:39,246 --> 00:38:56,708
+所以我们要引入一个新概念，就是不再只是反复使用不同形式的输入，
+比如普通的输入或者转置后的输入，我们基本上想根据它们扮演的角色来改变这些输入。
+So we're gonna introduce a new concept, which is instead of just using the inputs again and again in different forms,
+like the normal input and maybe transposed, we want to basically change this inputs depending on what role they play.
+
+499
+00:38:57,006 --> 00:39:05,604
+所以你会看到我们基本上用我们称之为查询、键和值的东西来替换这三个矩阵。
+So you'll see that we basically replace these three matrices by something we call queries, keys, and values.
+
+500
+00:39:05,840 --> 00:39:08,036
+我们将依次讲解每一个词的含义。
+And we'll go through what each of these mean.
+
+501
+00:39:08,240 --> 00:39:15,396
+一如既往，在对所有嵌入执行这些操作之前，我们先
+对一个嵌入进行操作，这样你就明白它是如何运作的。
+And as always, before doing this for all the all the embeddings, we're
+just gonna do it for one embedding so you understand how this works.
+
+502
+00:39:15,760 --> 00:39:16,000
+酷。
+Cool.
+
+503
+00:39:16,110 --> 00:39:25,220
+所以让我们再次拿那个绿色的嵌入，基本上我们有
+这三个矩阵，也就是查询矩阵、键矩阵和值矩阵。
+So let's take again the green embedding, and basically we have these three
+matrices, which is the query matrix, the key matrix, and the value matrix.
+
+504
+00:39:25,760 --> 00:39:30,160
+这些矩阵基本上是我们通过训练来学习的。
+And these matrices are basically we we learn them through training.
+
+505
+00:39:30,400 --> 00:39:35,044
+在这个例子中，不用太在意这些数值，它们只是为了让例子能跑通。
+for this example, don't worry too much about the values, it just it just so the example works.
+
+506
+00:39:35,360 --> 00:39:43,492
+让我们拿这个绿色嵌入，我们做的第一件事就是想用一个新东西来替换它，我们称之为查询。
+Let's take this green embedding, and the first thing we do, we want to replace this thing with a new thing we're gonna call queries.
+
+507
+00:39:43,918 --> 00:39:50,080
+所以这里的查询，你可以想象一下我们把它与这个查询矩阵进行矩阵乘法。
+So a query here, you can imagine this with that we matrix multiply it by this query matrix.
+
+508
+00:39:50,160 --> 00:40:03,520
+记住，这只是把每一行分别与第一列、第二列……对不起，是与第一列、第二列、第三列……
+所有这些列做点积，这就是我们得到这些值的方法。
+And remember, this is just taking each row and multiplying it by the first column, by the second dot dot product thing, sorry,
+doing a dot product by the first column, the second column, the third column, all these columns, and that's how we get these values.
+
+509
+00:40:03,680 --> 00:40:06,960
+现在我们有了这个查询。
+And now we have this query thing here.
+
+510
+00:40:07,440 --> 00:40:13,040
+最好的理解方式是把它想象成一个问题，这很方便，因为它是以 Q 开头的。
+And the best way to imagine this thing is like a question, which is convenient because it starts by Q.
+
+511
+00:40:13,360 --> 00:40:20,720
+所以当我们用这个矩阵转换这个嵌入时，我们把它转换成一个问题。
+So when we transform this embedding with this matrix, we transform it into a question.
+
+512
+00:40:20,800 --> 00:40:26,000
+而答案，答案就是键嵌入或者键向量，你想怎么称呼它都可以。
+And the answer, the answer are the key embeddings or the key vectors, whatever you want to call it.
+
+513
+00:40:26,160 --> 00:40:30,276
+我们做完全相同的事情，只不过是用键矩阵。
+We do the same exact thing, but with the key matrix.
+
+514
+00:40:30,560 --> 00:40:40,030
+所以再次强调，记住，这里是同一个绿色嵌入，比如在这里，
+我们只是通过这个矩阵乘法把它转换成每个标记的键嵌入，正如你在这里看到的。
+So again, we just take, remember, this is the same embedding for green, for example, here,
+and we just transform it through this matrix multiplication into something,
+
+515
+00:40:40,030 --> 00:40:43,556
+所以再次强调，记住，这里是同一个绿色嵌入，比如在这里，
+我们只是通过这个矩阵乘法把它转换成每个标记的键嵌入，正如你在这里看到的。
+into a key embedding for each of the tokens, as you can see here.
+
+516
+00:40:43,760 --> 00:40:46,720
+最后，我们对值做同样的事情。
+And finally, we do the same thing for values.
+
+517
+00:40:46,800 --> 00:40:51,044
+我们拿所有的标记嵌入，并将它们转换成值嵌入。
+We take all the token embeddings and we transform them into value embeddings.
+
+518
+00:40:51,440 --> 00:41:03,076
+我想让你们看到，在可训练权重的情况下，我们只需要
+用查询来替换这个，用键来替换那个，用值来替换这个。
+And I want you to see that all we're gonna do with this trainable weights scenario is that we're gonna replace this thing by the
+queries, this thing by the keys, and this thing by the values.
+
+519
+00:41:03,280 --> 00:41:08,880
+这样一来，我们就不用反复使用输入，而是获得了更强的表达能力。
+And this way, the instead of just using like the inputs again and again, we have way more expressivity.
+
+520
+00:41:08,960 --> 00:41:21,120
+GPT 可以为所有这些矩阵学习不同的东西，从而能够表达更复杂的函数，
+并处理各种我们甚至无法理解的奇怪操作。
+We like the GPT can learn like different things for all of these matrices, and GPT will be able to express like much more complex
+functions and do all sort of weird things that we don't really understand.
+
+521
+00:41:21,360 --> 00:41:21,760
+漂亮。
+Nice.
+
+522
+00:41:21,966 --> 00:41:26,020
+所以我们有了查询，有了键，有了值。
+So We have the query, we have the keys, we have the values.
+
+523
+00:41:26,416 --> 00:41:31,216
+而这里这个东西，如果你还记得的话，其实和这里是一样的。
+And this thing here, if you remember, this is just the same thing as here.
+
+524
+00:41:31,376 --> 00:41:40,976
+但区别在于，现在我们取这里的查询嵌入，并与这里的所有键嵌入做点积，也就是这个矩阵。
+But the difference is that now we take this query embedding here and we do a
+dot product with all of the key embeddings here, which is just this matrix.
+
+525
+00:41:41,056 --> 00:41:45,056
+我们直接把它放在这里，和第一个例子是一样的。
+We just like put it right here, which is the same thing as in the first example.
+
+526
+00:41:45,216 --> 00:41:48,976
+但我们不再使用输入，而是使用这里的键。
+But instead of using the inputs, we use the keys here.
+
+527
+00:41:49,326 --> 00:41:49,696
+酷。
+Cool.
+
+528
+00:41:49,856 --> 00:41:51,492
+然后我们就得到了一些分数。
+And then we get some scores.
+
+529
+00:41:51,696 --> 00:41:54,724
+很漂亮，但记住这些分数加起来并不等于一。
+Beautiful, but remember these scores don't sum up to one.
+
+530
+00:41:54,976 --> 00:41:56,016
+所以这就不太行。
+So that's not cool.
+
+531
+00:41:56,110 --> 00:41:57,924
+所以我们需要应用一个 Softmax。
+So we need to apply a softmax.
+
+532
+00:41:58,510 --> 00:42:06,628
+另外，这里我们要引入一个小细节，就是除以嵌入维度，然后再做 Softmax。
+And also, this is where we introduce a little detail, which is that we divide by the embedding dimension, and then we do a softmax.
+
+533
+00:42:06,958 --> 00:42:08,708
+记住，这就是我们获取权重的方法。
+And remember, this is how we get the weights.
+
+534
+00:42:09,038 --> 00:42:18,736
+这种架构的精妙之处在于，根据 GPT 认为什么是最好的，以及根据训练情况，
+我们可以得到完全不同的权重结果。
+And the beauty of this architecture is that depending of what the GPT decides it's best, and depending on training,
+we can get really different answers to these weights right here.
+
+535
+00:42:18,896 --> 00:42:23,972
+最后，我们再次取这些权重，并用它们去乘以向量本身。
+And finally, again, we take this weights and just multiply them by the vectors itself.
+
+536
+00:42:24,302 --> 00:42:36,576
+只不过这一次，我们不是乘以这里的标记嵌入，而是乘以值嵌入，
+这是赋予 GPT 架构更多表达能力的另一种方式。
+Only this time, instead of just multiplying by the the the token embeddings here, we're multiplying by the value embeddings,
+which is yet another way to like give more expressivity to to the GPT architecture.
+
+537
+00:42:36,750 --> 00:42:38,976
+现在我们有了这个漂亮的上下文嵌入。
+And now we have this beautiful context embedding.
+
+538
+00:42:39,136 --> 00:42:43,616
+假设现在我们不是只针对一个标记，而是想对所有标记都做这一整套操作。
+Let's say now instead of just one token, we want to do this whole thing for all the tokens.
+
+539
+00:42:43,696 --> 00:42:46,176
+也就是说，针对 green，针对 love，针对所有内容。
+So for green, for love, for everything.
+
+540
+00:42:46,350 --> 00:42:48,176
+这里的这些东西其实不会变。
+These things here don't really change.
+
+541
+00:42:48,336 --> 00:42:54,736
+我们得到相同的键和值，因为这些是为这里的每个标记重复生成的。
+We get the same keys and values because these are just repeated for each one of the tokens here.
+
+542
+00:42:55,022 --> 00:43:03,684
+现在唯一的区别是，我们不再只获取一个查询嵌入，而是将输入乘以查询矩阵。
+And the only difference now is that instead of just getting one query embedding, we just multiply this the inputs by the query matrix.
+
+543
+00:43:03,936 --> 00:43:14,404
+为了再次向你们证明，如果你取 green，乘以这个矩阵，
+你应该得到这个向量，也就是我们在这里得到的那个。
+So and just to convince you again, if you take green, you multiply it by this matrix,
+you should get these vector, this this vector, which is exactly what we get here.
+
+544
+00:43:14,896 --> 00:43:16,804
+所以是 0.33，0.33。
+So 0.33, 0.33.
+
+545
+00:43:17,376 --> 00:43:23,908
+如果你看这里，暂停视频检查一下，它们几乎是一样的，只是保留到两位小数而已。
+And all of this, if you see here, if you pause the video and check it
+out, it's pretty much the same, just run it to like two decimal points.
+
+546
+00:43:24,176 --> 00:43:33,604
+最后要解释的一点是，我们取查询，并将其与键矩阵的转置进行矩阵乘法。
+And really the last thing here to explain is that we take the query
+and just mult matrix multiply it by the transpose of the key matrix.
+
+547
+00:43:33,936 --> 00:43:47,136
+现在，我们再次除以嵌入维度的平方根，应用 Softmax，得到所有这些漂亮的权重，
+你可以看到这比我们之前的表达能力强得多。
+Now, again, we divide by the embed by the square root of the embedding dimension, we apply softmax, we get all these beautiful ways,
+which you can see this is like a lot more expressive than what we have before.
+
+548
+00:43:47,296 --> 00:43:59,876
+现在我们有了权重，再次用它和值进行矩阵乘法，这和我们刚才做的操作一样，
+只不过是针对每一行，然后我们就得到了这些漂亮的上下文嵌入。
+And now that we have the weights, we again matrix multiply it by the values, which is the same thing we're doing here,
+but basically for every row, and we get our beautiful context embeddings.
+
+549
+00:44:00,206 --> 00:44:03,456
+好，让我们快速过一遍代码，让你更透彻地理解所有内容。
+Cool, let's quickly go through the code so you understand everything even more.
+
+550
+00:44:03,598 --> 00:44:16,340
+这有点好笑，因为这是带有可训练权重的自注意力机制，但我们刚刚解释的全部内容，
+其实可以用这一行数学公式来概括。我觉得如果你至少先过一遍我们刚才解释的所有内容，
+And it's kind of funny because this is self-attention with trainable weights, but the whole thing we just explained,
+it can be summarized into this one line of math. I do think that it's like way nicer if like you at least go through at least once
+
+551
+00:44:16,340 --> 00:44:18,040
+这有点好笑，因为这是带有可训练权重的自注意力机制，但我们刚刚解释的全部内容，
+其实可以用这一行数学公式来概括。我觉得如果你至少先过一遍我们刚才解释的所有内容，
+through everything we just explained, and then you understand this like way more, and it serves more like a summary.
+
+552
+00:44:18,040 --> 00:44:22,496
+然后再去理解这一行，它会更清晰，更像是一个总结。
+through everything we just explained, and then you understand this like way more, and it serves more like a summary.
+
+553
+00:44:22,896 --> 00:44:23,936
+让我们来看看这段代码。
+let's go through this code.
+
+554
+00:44:24,016 --> 00:44:28,656
+所以我做的第一件事基本上就是声明这三个矩阵。
+So the first thing I'm doing here is declaring basically the these three matrices.
+
+555
+00:44:28,782 --> 00:44:30,016
+它们和例子中的一样。
+They're the same as the example.
+
+556
+00:44:30,190 --> 00:44:41,670
+记住，这些是参数，它们不是输入，也不是输出，它们只是通过梯度下降由我们的 GPT 学习到的
+东西，这样它就能学习到很多我们人类其实不太理解的复杂函数。
+And remember, these are parameters, these are not like inputs, these are not outputs,
+these are just things that through gradient descent our GPT learns, and so it can like like basically learn a bunch of like complex
+
+557
+00:44:41,670 --> 00:44:44,548
+记住，这些是参数，它们不是输入，也不是输出，它们只是通过梯度下降由我们的 GPT 学习到的
+东西，这样它就能学习到很多我们人类其实不太理解的复杂函数。
+functions that we don't really understand as humans.
+
+558
+00:44:44,736 --> 00:44:47,856
+我们现在就过一遍第一个例子，应该很快就能完成。
+And we're just gonna go through the first example, which should be really quick.
+
+559
+00:44:48,016 --> 00:44:57,056
+同样，我们先获取 green 的第一个嵌入向量，然后用它和查询矩阵进行矩阵乘法。
+Again, we just get the first embedding vector for green, and we just do a matrix multiply by the matrix query.
+
+560
+00:44:57,216 --> 00:45:09,124
+我们对键和值做同样的操作，就是把输入乘以这两个矩
+阵，你会看到，如果你暂停视频，这和这两个是一样的。
+We do the same thing we explained for the keys and values, we just multiply the inputs by these two matrices,
+and you'll see that this, if you pause the video, is the same thing as these two.
+
+561
+00:45:09,358 --> 00:45:10,948
+现在我们有了键和值。
+And now we have keys and values.
+
+562
+00:45:11,694 --> 00:45:20,656
+最后，我们把所有的点积乘起来，也就是计算查询向量与每个键向量之间的点积。
+And finally, we're just multiplying all of these dot products by calculating the dot
+product between the query vector and each of the key vectors in each of the keys.
+
+563
+00:45:20,878 --> 00:45:24,708
+如果我们这样做，应该能得到和例子中一样的数字，而且确实是这样。
+If we do this, we should get the same numbers as in the example, which we do.
+
+564
+00:45:24,976 --> 00:45:36,496
+然后我们除以嵌入维度的平方根，并且对所有这些内容做 Softmax，
+然后我们就得到了这里的这些值，这些值应该和这些值一样。
+Then we divide by the square root of the embedding dimension, and we also uh do a softmax on all this,
+and we get these values over here, which should be the same as these values.
+
+565
+00:45:36,656 --> 00:45:38,628
+我们还知道所有这些值的总和是 1。
+And we also know that everything sums up to one.
+
+566
+00:45:38,816 --> 00:45:39,136
+漂亮。
+Nice.
+
+567
+00:45:39,310 --> 00:45:48,176
+同样，就像第一个例子一样，我们取每一个权重，每一个权重，然后乘以值。
+And again, just like the first example, we take each each weight, each one of these weights, and we multiply by the values.
+
+568
+00:45:48,336 --> 00:45:51,776
+在第一个例子中，这是乘法。
+In the first example, this was a multiplication.
+
+569
+00:45:53,006 --> 00:45:54,276
+是的，乘以输入。
+Yes, by the inputs.
+
+570
+00:45:54,480 --> 00:45:58,532
+嗯，在这种情况下，我们乘以值。
+Um, in this case, we're we multiply by the values.
+
+571
+00:45:58,880 --> 00:45:59,200
+酷。
+Cool.
+
+572
+00:45:59,360 --> 00:46:01,284
+现在我们对所有的嵌入都这样做。
+Now we do this for all the embeddings.
+
+573
+00:46:01,520 --> 00:46:04,720
+我们获取查询、键和值。
+We just get the queries, the the keys, the values.
+
+574
+00:46:04,910 --> 00:46:09,380
+通过这个矩阵乘法，我们得到了所有的注意力分数。
+We get the attention scores, all the attention scores by doing this matrix multiplication.
+
+575
+00:46:09,646 --> 00:46:13,680
+同样，我们做 Softmax，并除以嵌入维度的平方根。
+Again, we do a softmax and we divide by the square root of the embedding dimension.
+
+576
+00:46:13,838 --> 00:46:26,660
+最后，我们进行最后一次矩阵乘法，乘以值，这给了我们这个漂亮的上下文矩阵，
+其中每一行都是每个标记更新后的上下文嵌入。
+And finally, we do a final matrix multiplication by the values, which gives us this beautiful context matrix where each row is the
+updated context embedding of each of the tokens.
+
+577
+00:46:26,800 --> 00:46:34,212
+现在所有的标记都有了更漂亮、更丰富的语义及其周围环境的表示。
+And now all the tokens have like beautiful and much more rich representation of their meaning and their surroundings.
+
+578
+00:46:34,606 --> 00:46:36,960
+好，让我们来理解什么是因果注意力。
+Cool, let's understand what causal attention is.
+
+579
+00:46:37,070 --> 00:46:46,180
+其实我在主频道系列的第二集里解释过这个，但我认为我还是在这里解释一下，
+把注意力机制讲清楚，这样所有内容就都通顺了。
+And I actually explained this in the second episode of the main channel series, but I thought I would explain it here just to get
+attention out of the way and so that everything makes sense.
+
+580
+00:46:46,480 --> 00:46:53,360
+基本上，这里要看的核心概念是，到目前为止我们一直在把所有东西混在一起，对吧？
+And basically, the key concept to see here is that so far we've been just mixing everything together, no?
+
+581
+00:46:53,520 --> 00:46:58,084
+就像，让我们回到第一个例子，句子是「I love green code videos」。
+Like, let's go back to the first example, and we have the sentence, I love green code videos.
+
+582
+00:46:58,382 --> 00:47:04,708
+在第一个例子中，我们只是在计算，比如，嗯，green 和 code 的点积。
+And in the first example, we're just calculating uh green, for example, um, the dark product with green and with like code.
+
+583
+00:47:05,102 --> 00:47:10,148
+但如果你注意到，code 在 green 后面，它就像是一个未来的标记。
+But if you notice, code comes after green, it's like a future token.
+
+584
+00:47:10,414 --> 00:47:20,880
+所以如果我们想训练一个 GPT 来预测，比如，在 I love green 之后的下一个标记，
+也就是 code，那我们实际上就是在给它答案。
+So if we're trying to like if we're training a GPT to predict, for example, the the next token after I love green,
+which should be code, we're literally giving it the answer.
+
+585
+00:47:20,960 --> 00:47:22,148
+所以那样是行不通的。
+So that's not gonna work.
+
+586
+00:47:22,400 --> 00:47:31,780
+所以我们需要基本上采取反作弊措施，确保我们的 GPT 不看未来，这就是因果注意力。
+So we need to like basically apply anti-cheat measures to make sure that
+our GPD doesn't look at the future, which is what causal attention is.
+
+587
+00:47:32,000 --> 00:47:39,844
+当我们有了这里的得分时，基本上我们是在查询和键的转置之间进行这个矩阵乘法。
+When we have the scores here, this is basically we do this this matrix
+multiplication between the the queries and the transpose of the keys.
+
+588
+00:47:40,320 --> 00:47:45,380
+在应用 Softmax 之前，我们实际上必须在这里应用这个掩码操作。
+And before we apply the softmax, we actually have to apply this masking thing here.
+
+589
+00:47:45,600 --> 00:47:48,068
+我们只是得到一堆负无穷。
+We just get a bunch of minus infinities.
+
+590
+00:47:48,800 --> 00:47:59,600
+这样一来，当我们计算 Softmax 时，这些全部都会变成零，这是完美的，
+因为当我们试图预测 i 之后的下一个标记，也就是 love 时，我们不会注意到 love。
+And this way, when we calculate the softmax, it just all this goes to zero, which is perfect because when we're trying to predict the
+next token to i, which should be love, we pay no attention to love.
+
+591
+00:47:59,840 --> 00:48:00,880
+所以我们没有作弊。
+So we're not cheating.
+
+592
+00:48:01,070 --> 00:48:02,400
+是的，剩下的部分都一样。
+And yeah, the rest is the same.
+
+593
+00:48:02,480 --> 00:48:06,404
+我们只需与值进行矩阵乘法，然后得到上下文嵌入。
+We just do a matrix multiplication by the values and then get the context.
+
+594
+00:48:06,702 --> 00:48:09,600
+酷，让我们快速过一遍代码，这样你就能更透彻地理解这一点。
+Cool, let's quickly go through the code so you understand this even more.
+
+595
+00:48:09,760 --> 00:48:13,924
+还有一件事我忘了提，就是为什么要用负无穷。
+And and one thing I did forget to mention is why we do minus infinity.
+
+596
+00:48:14,160 --> 00:48:25,760
+如果你回到 Softmax 公式，你会看到分母基本上是所有指数的和，而分子只是对应得分的指数。
+And if you go back to the softmax formula, you'll see that it's basically on the denominator,
+there's like a sum of all the exponentials, and then on top, there's just like an exponential to like just the the the score.
+
+597
+00:48:25,998 --> 00:48:32,720
+如果我们将得分设为负无穷，根据 e 的 x 次方的函数原理，你会看到它就变成了零。
+If we set the score to be minus infinity by how the e to the x function works, you'll see that it just it will just be zero.
+
+598
+00:48:32,878 --> 00:48:34,960
+这就是为什么在这种情况下我们使用负无穷。
+So that's why we use minus infinity in this case.
+
+599
+00:48:35,120 --> 00:48:35,280
+酷。
+Cool.
+
+600
+00:48:35,374 --> 00:48:36,292
+那我们来看看代码。
+So let's go through the code.
+
+601
+00:48:36,480 --> 00:48:37,120
+挺简单的。
+It's pretty easy.
+
+602
+00:48:37,280 --> 00:48:42,720
+唯一可能让你困惑的是这里的整套语法，我承认这确实有点让人困惑。
+The the the only thing that might confuse you is this whole syntax here, which I'll admit is it's a bit confusing.
+
+603
+00:48:42,800 --> 00:48:44,240
+而且语法没那么重要。
+And the syntax is less important.
+
+604
+00:48:44,526 --> 00:48:53,600
+np.triu，它就像是第一条对角线以上的三角形数组，而在这个完整函数中，
+我们有一个标记数量乘以标记数量的矩阵。
+NP3U, it's just like a triangle array of the first diagonal, and we have this
+matrix of like number of tokens by number of tokens in this full function.
+
+605
+00:48:53,774 --> 00:48:55,748
+填充值就是负无穷。
+The field value is just minus infinity.
+
+606
+00:48:56,000 --> 00:48:56,932
+这就是我们得到它的方法。
+So that's how we get this.
+
+607
+00:48:57,230 --> 00:49:02,720
+然后我们只需把它加到注意力得分上，你会看到这里我们得到和例子中一样的结果。
+Then we just add this to the attention scores, and you'll see here that we get the same thing as the example.
+
+608
+00:49:02,894 --> 00:49:12,612
+然后就像之前一样，我们做 Softmax，除以嵌入维度的平方根，然后与值进行矩阵乘法，
+这给了我们这些漂亮的上下文嵌入。
+And then just like before, we do the softmax, we divide by the square root of the embedding dimension,
+and we do a matrix multiplication by the values, which gives us these beautiful context embeddings.
+
+609
+00:49:12,910 --> 00:49:13,600
+太酷了。
+That's so cool.
+
+610
+00:49:13,760 --> 00:49:15,840
+这就是全部内容，全部整合在一起。
+This is everything like just together.
+
+611
+00:49:16,000 --> 00:49:21,200
+如果你想自己练习一下，DeepML 里也有这个完全一样的题目，非常酷。
+If you want to practice it yourself, again, DeepML has this exact problem, which is so cool.
+
+612
+00:49:21,360 --> 00:49:21,760
+完美。
+Perfect.
+
+613
+00:49:21,920 --> 00:49:24,068
+所以现在我们知道了什么是因果注意力。
+So we now know what is causal attention.
+
+614
+00:49:24,240 --> 00:49:29,284
+我们知道如何用这些矩阵来进行所有这些复杂的矩阵乘法。
+We know how to do all these complicated matrix multiplies with all these matrices.
+
+615
+00:49:29,838 --> 00:49:31,812
+现在让我们来做多头注意力。
+Now let's do multi-head attention.
+
+616
+00:49:31,920 --> 00:49:35,040
+嗯，首先让我介绍一下我所说的慢速实现。
+And um first let me introduce it what I call the slow way.
+
+617
+00:49:35,200 --> 00:49:42,400
+我们的做法是，我们有这些被称为「头」的东西，它们只是以不同的方式在做注意力机制。
+What we do, we have this things called heads, which they're just doing attention differently.
+
+618
+00:49:42,560 --> 00:49:48,720
+它们有不同的参数矩阵，但整个过程其实就是我们把同样的事情做了两次。
+They have different different parameter matrices, but the whole the whole thing is just we're doing the same thing twice.
+
+619
+00:49:48,910 --> 00:49:53,120
+与其只做一次，我们用不同的参数把同样的事情做了两次。
+Instead of doing just once, we do the same thing twice and with different parameters.
+
+620
+00:49:53,280 --> 00:49:56,836
+显然，当我们有不同的参数时，我们就是在提问不同的问题。
+So obviously, when we have different parameters, we're asking different questions.
+
+621
+00:49:57,070 --> 00:50:01,200
+唯一棘手的地方就是要把维度搞对。
+The the the only tricky thing is to get the the dimensions right.
+
+622
+00:50:01,422 --> 00:50:10,596
+因为显然，注意力机制的输入是我们的标记嵌入，我们希望输出的嵌入维度也和输入一样。
+Because obviously, we the input to attention is our token embedded, and and we
+want the the embedding dimension of the output to also be the same as the input.
+
+623
+00:50:10,800 --> 00:50:14,160
+为此，我们基本上得把总数除掉。
+And for that, we have to like basically divide the total.
+
+624
+00:50:14,320 --> 00:50:20,160
+这里是 4，嵌入维度是 4，我们得把总嵌入维度除以头的数量。
+This is four, the the embedding dimension is four, we have to divide the total embedding dimension by the number of heads.
+
+625
+00:50:20,240 --> 00:50:24,720
+所以在这种情况下，我们有两个头，所以头维度就是 2。
+So in this case, we have two heads, so the the the head dimension will be two.
+
+626
+00:50:25,070 --> 00:50:34,310
+然后一旦我们以独立的方式计算出这些，我们就把所有内容拼接在一起，
+这就是「拼接」这个高级词汇的意思，就是我们把这个，也就是这个，
+And then once we calculate this in an independent fashion, and we just concat everything together,
+which is a fancy word of saying we just we take this, which is this,
+
+627
+00:50:34,310 --> 00:50:34,850
+然后一旦我们以独立的方式计算出这些，我们就把所有内容拼接在一起，
+这就是「拼接」这个高级词汇的意思，就是我们把这个，也就是这个，
+and we just like append it to or concat it to this whole thing here.
+
+628
+00:50:34,850 --> 00:50:37,956
+然后把它追加到或者拼接到这里的整个部分。
+and we just like append it to or concat it to this whole thing here.
+
+629
+00:50:38,190 --> 00:50:42,880
+与其只做一次注意力，我们做了注意力。
+And instead of just doing attention once, we do attention.
+
+630
+00:50:43,406 --> 00:50:46,752
+两次通过不同的头，我们得到了一个低维度的输出。
+Two times through different heads, we get a lower dimensional output.
+
+631
+00:50:46,862 --> 00:50:47,872
+我们可以把它们拼在一起。
+We can cut it together.
+
+632
+00:50:47,982 --> 00:50:54,112
+然后还有一个最后的细节，就是在计算完所有这些之后，我们有一个最终的线性层。
+And then there's like one final detail, which is that after we calculate all this, we have a final linear layer.
+
+633
+00:50:54,192 --> 00:50:56,272
+我们有一个最终的矩阵乘法。
+We have a final matrix multiply.
+
+634
+00:50:56,432 --> 00:50:59,712
+好了，让我们过一遍代码，更深入地理解一切。
+All right, let's go through the code and understand everything even more.
+
+635
+00:50:59,918 --> 00:51:13,764
+所以我们首先过一遍慢速实现，这基本上就是我在脑子里构思多头注意力的逻辑，
+但我们也得了解快速实现，也就是计算机上真正发生的，以及人们是如何编写多头注意力的。
+So we're gonna first go through the slow way, which for me is how I essentially conceptualize multi-head attention in my head,
+but we also gotta learn about the fast way, which is how really it happens in computers and how people program multi-head attention.
+
+636
+00:51:13,872 --> 00:51:18,032
+基本上慢速实现就是独立地做两次注意力。
+And basically the slow way is just doing attention twice independently of each other.
+
+637
+00:51:18,112 --> 00:51:21,712
+所以我们分开做，然后对结果进行拼接。
+So we do it separately and then doing a concat on the results.
+
+638
+00:51:21,934 --> 00:51:23,072
+所以我们可以在这里看到这个。
+So we can see this here.
+
+639
+00:51:23,232 --> 00:51:27,872
+我们只是定义了一些矩阵，让例子能正确运行。
+We just define some matrices so the example works correctly.
+
+640
+00:51:28,174 --> 00:51:36,516
+我们在这里做的所有事情都是因果注意力，因为记住，即使这是多头注意力，
+我们仍然得防止我们的 GPT 作弊。
+And all we're doing here is we're doing causal attention because remember, we still have to, even though this is multi-head attention,
+we still have to prevent our GPT from cheating.
+
+641
+00:51:36,752 --> 00:51:41,924
+所以我们依然会，我们依然会从每个头中屏蔽掉未来的标记。
+So we do, we still do uh we block out future tokens from each of the heads.
+
+642
+00:51:42,352 --> 00:51:46,912
+所以在这里我们得到所有结果，然后结果会被拼接在一起。
+So here we get all the result, and the result is then concatenated together.
+
+643
+00:51:47,054 --> 00:51:50,032
+所以我们得到了这个漂亮的输出，基本上就这样了。
+So we have this beautiful output, and this is pretty much it.
+
+644
+00:51:50,254 --> 00:51:53,632
+噢对，最后我们还要在这里做一个最终的线性层。
+Oh yeah, and finally we also do a final linear layer here.
+
+645
+00:51:53,806 --> 00:51:56,432
+这样我们就得到了和示例一样的结果。
+So we get the same results as the example.
+
+646
+00:51:56,654 --> 00:52:05,092
+让我们来看看快速实现，它稍微复杂一点，涉及到更多的重塑操作以及我们如何管理多维张量。
+Let's go to the fast way, which is a bit more complicated, and it has to do
+more with like reshape operations and how we manage multidimensional tensors.
+
+647
+00:52:05,518 --> 00:52:18,050
+正如我们解释的，第一步是，嗯，在这里我们将所有头拼接在一起，
+因为在多头注意力中的快速实现，基本上就是把输入乘以一个大矩阵中的查询向量，
+So, as we explained, the first thing we do, well, here we concatenate all the heads because in multi-head attention, the fast way,
+basically we just multiply the inputs by the query vectors in a big matrix,
+
+648
+00:52:18,050 --> 00:52:18,750
+正如我们解释的，第一步是，嗯，在这里我们将所有头拼接在一起，
+因为在多头注意力中的快速实现，基本上就是把输入乘以一个大矩阵中的查询向量，
+even though parts of the matrix correspond to head one or head two.
+
+649
+00:52:18,750 --> 00:52:22,112
+尽管矩阵的一部分对应于头一或头二。
+even though parts of the matrix correspond to head one or head two.
+
+650
+00:52:22,510 --> 00:52:32,772
+但我们把所有操作一起做了，因为矩阵乘法的工作原理，我们在这里会得到头零的所有输出，
+这里会得到头一的所有输出，也就是第一个和第二个头。
+But we do everything together because of how matrix multiplication works, we'll get all the outputs of head zero here and all the
+outputs for head one here, or the first and the second head.
+
+651
+00:52:33,230 --> 00:52:33,552
+酷。
+Cool.
+
+652
+00:52:33,632 --> 00:52:34,592
+这就是我们要做的。
+So this is what we do.
+
+653
+00:52:34,752 --> 00:52:39,492
+如果你想看看这是什么样子的，这是查询矩阵，这就是我们要乘的东西。
+And if you want to see how this looks, this is the query matrix, this is what we multiply by.
+
+654
+00:52:40,174 --> 00:52:41,872
+然后这就是我刚才说的内容。
+And then this is exactly what I was talking about.
+
+655
+00:52:41,952 --> 00:52:46,372
+我们只需将输入与这个查询矩阵进行矩阵乘法。
+We just do a matrix multiplication of the inputs by this query matrix.
+
+656
+00:52:46,638 --> 00:52:48,708
+输出就是 5x4。
+And the output is just five by four.
+
+657
+00:52:49,072 --> 00:52:50,272
+那现在该怎么办？
+So what now?
+
+658
+00:52:50,512 --> 00:52:52,752
+嗯，我们需要重塑这个东西。
+Well, we need to reshape this thing.
+
+659
+00:52:52,912 --> 00:53:02,432
+我们需要重塑输出来分离两个头维度，这就是我们进
+入多维张量的地方，希望你们对这个稍微熟悉一点。
+We need to reshape the output to separate the two head dimensions, and this is where
+we get into multidimensional tensors, which hopefully you're a bit familiar with.
+
+660
+00:53:02,592 --> 00:53:04,708
+如果没熟悉的话，这可能有点难懂。
+If not, this might be a bit hard to follow.
+
+661
+00:53:05,006 --> 00:53:13,636
+但我们从标记数量和嵌入维度开始，初始维度是 5，
+因为我喜欢 Green Code 视频，所以是 5 个标记。
+But we start with the number of tokens and the dimension of the embedding, which to start with is five,
+because it's I love green code video, so that's five tokens.
+
+662
+00:53:13,952 --> 00:53:20,708
+嗯，然后我们做一个重塑，我们将这个 D 分离成头数量（也就是 2）和头维度。
+Um, we then do a reshape, so we separate this D out into the number of heads, which is two, and the head dimension.
+
+663
+00:53:20,974 --> 00:53:22,912
+所以 4 除以 2 等于 2。
+So four divided by two is two.
+
+664
+00:53:23,152 --> 00:53:25,552
+所以这将是 5, 2, 2。
+So this will be five, two, two.
+
+665
+00:53:26,062 --> 00:53:34,430
+然后因为我们想分离头维度，我们基本上做一个转置，这有点棘手，
+因为你必须小心处理这里的索引，但我们基本上是把头维度从中间移到外面，
+And then because we want to separate the head dimension, we basically do a transpose,
+and this is a bit tricky because this you have to be careful with the indexes here,
+
+666
+00:53:34,430 --> 00:53:38,900
+然后因为我们想分离头维度，我们基本上做一个转置，这有点棘手，
+因为你必须小心处理这里的索引，但我们基本上是把头维度从中间移到外面，
+and but we basically move the head dimension instead of being in the middle, we want it to be on the outside,
+as to not bother us when we do some sort of calculation.
+
+667
+00:53:38,900 --> 00:53:42,512
+这样在进行某些计算时就不会干扰我们。
+and but we basically move the head dimension instead of being in the middle, we want it to be on the outside,
+as to not bother us when we do some sort of calculation.
+
+668
+00:53:42,672 --> 00:53:47,632
+如果你好奇这在多维张量中是什么样子的，基本上就是这样。
+And if you're curious how this looks in multidimensional tensors, this is basically how it looks.
+
+669
+00:53:47,712 --> 00:53:55,236
+有很多括号，有点让人困惑，但对我来说，这种表示方式至少是最好理解的。
+There's a lot of brackets and it's a bit confusing, but this for me, this way of representing,
+is what makes the most sense for me at least.
+
+670
+00:53:55,822 --> 00:53:59,712
+现在我们只需做我们在整个笔记本中一直在做的事情。
+And now we just do like everything we've been doing this whole notebook.
+
+671
+00:53:59,792 --> 00:54:04,580
+我们只需获取查询，然后我们呃，转置键矩阵。
+We just get the queries and we do uh we transpose the the key matrix.
+
+672
+00:54:05,006 --> 00:54:06,112
+呃，抱歉，是键。
+Uh the sorry, the keys.
+
+673
+00:54:06,192 --> 00:54:09,444
+我们转置键，同样，你必须小心如何转置它。
+We transpose the keys, and again, you have to be careful how you transpose this.
+
+674
+00:54:09,552 --> 00:54:17,252
+你希望从标记数量和头维度转变为头维度和标记数量，这样一切才能正确运行。
+You want to go from the number of tokens and the head dimension to the number
+the head dimension and the number of tokens so everything works out correctly.
+
+675
+00:54:17,632 --> 00:54:26,272
+然后所有这些分数将给我们这个矩阵，是头数量和标记数量乘以标记数量，就像这里一样。
+And all these scores will then give us this matrix, will be number of
+heads and number of tokens by number of tokens, which is exactly like here.
+
+676
+00:54:26,672 --> 00:54:32,912
+现在，我们只需要应用这个掩码，幸运的是，如果你熟悉广播，就没必要做任何操作了。
+Now, all we have to do is to apply this mask, which luckily, if you're familiar with broadcasting, there's no need to do anything.
+
+677
+00:54:32,992 --> 00:54:36,512
+你只需要在这里求和，它就会在头维度上进行广播。
+You just sum it here and it will broadcast through the head dimensions.
+
+678
+00:54:36,592 --> 00:54:37,552
+所以这真的很酷。
+So that's really cool.
+
+679
+00:54:37,806 --> 00:54:38,884
+然后我们做个 Softmax。
+And then we do a softmax.
+
+680
+00:54:39,072 --> 00:54:44,452
+我们还要除以嵌入维度的平方根，然后我们就得到了这两个漂亮的东西。
+We also divide by the square root of the embedding dimension, and we get these beautiful two things.
+
+681
+00:54:44,686 --> 00:54:50,672
+最后，和整个笔记本一样，我们做权重与值的矩阵乘法。
+And finally, as always, as this entire notebook, we do the matrix multiplication of the weights by the values.
+
+682
+00:54:50,832 --> 00:54:56,356
+之后，我们得到一个向量，也就是上下文头，其维度是头数、标记数和头维度。
+After this, we get a vector, the context head, which is the number of heads, the number of tokens at the head dimension.
+
+683
+00:54:56,558 --> 00:55:01,232
+现在我们基本上需要把这个东西转换成正确的输出维度。
+And now we basically need to transform this thing into the correct dimension of the outputs.
+
+684
+00:55:01,312 --> 00:55:05,764
+因为现在我们有一个三维张量，我们想合并头，所以它就像输入一样。
+Because now we have a three dimensional tensor and we want to merge heads, so it's just like the input.
+
+685
+00:55:06,384 --> 00:55:07,908
+这就是我们操作的方法。
+And this is how we do this.
+
+686
+00:55:08,144 --> 00:55:09,424
+我们做一个转置。
+We do a transpose.
+
+687
+00:55:09,710 --> 00:55:15,904
+所以我们从头数、标记数、头维度，变成这里的标记数、头数、头维度。
+So we go from number of heads, number of tokens, head dimension, to number of tokens, number of heads, head dimension here.
+
+688
+00:55:16,110 --> 00:55:19,264
+现在我们基本上只是想合并这两个维度。
+And now we basically we just want to join these two dimensions.
+
+689
+00:55:19,424 --> 00:55:24,260
+所以我们接着把所有内容拼接起来，这就是我们在这里做重塑操作的地方。
+So we go on to concatenate everything, and that's where we do this reshape operation here.
+
+690
+00:55:24,544 --> 00:55:29,796
+我们得到了标记数和输出，输出就是嵌入维度，也就是 4。
+And we get number of tokens and the out, which is just the embedding dimension, which is four.
+
+691
+00:55:30,158 --> 00:55:34,064
+我们得到了这些数字，它们和例子中的一样。
+And we get these numbers, which are the same as the example.
+
+692
+00:55:34,144 --> 00:55:44,772
+而且，如果我们用 np.allclose，你会看到这是成立的，因为慢速实现和快速实现完全一样，
+但快速实现更好，因为它更高效。
+And also, if we do NP all close, you'll see that this is true because the slow way it's is exactly the same as the fast way,
+but the fast way it's better because it's more efficient.
+
+693
+00:55:44,944 --> 00:55:53,024
+最后，我们只需做最后的矩阵乘法，就能得到输出，它们在每个例子中都是一样的。
+And finally, we just do a final matrix multiplication and we get the outputs, which are just the same in every example.
+
+694
+00:55:53,262 --> 00:55:58,624
+如果你想练习这个，第一个视频的赞助商 DeepML 有很多你可以练习的题目。
+If you want to practice this, the sponsor of the first video, DeepML, has a lot of problems that you can practice on.
+
+695
+00:55:58,862 --> 00:55:59,584
+它们真的很酷。
+They're really cool.
+
+696
+00:55:59,744 --> 00:56:06,224
+现在我们要做的就是看看我刚才解释的所有这些内容，最终在 NumPy 代码中是如何呈现的。
+And now what we're gonna do is gonna see all this thing that I just explained finally in the Anton Numpy code.
+
+697
+00:56:06,384 --> 00:56:06,624
+酷。
+Cool.
+
+698
+00:56:06,704 --> 00:56:11,172
+现在我们到了 NumPy 代码，也就是这个系列第一集的代码。
+So now we're at the Anton NumPy code, which is the code for the first episode of this series.
+
+699
+00:56:11,504 --> 00:56:18,624
+如果我们去看多头注意力类，你会看到我们刚刚解释的所有内容，简直就是逐行写出来的。
+And if we go to the multi-head attention class, you'll see everything we just explained, like literally written out.
+
+700
+00:56:18,704 --> 00:56:25,796
+也许语法有点不同，因为我使用的是线性层类，而不是只用原始矩阵来进行矩阵乘法。
+Maybe the syntax is a bit different because I'm using linear classes, not just raw matrices to do matrix multiplications.
+
+701
+00:56:26,064 --> 00:56:32,036
+但我们过去 30 到 45 分钟解释的所有内容，字面上就是这些行代码。
+But everything we've been explaining for the past like 30-45 minutes is literally just these lines of code.
+
+702
+00:56:32,270 --> 00:56:34,464
+到现在，你已经理解了关于它们的一切。
+By now you understand everything about them.
+
+703
+00:56:34,702 --> 00:56:35,364
+所以这真的很酷。
+So that's pretty cool.
+
+704
+00:56:35,824 --> 00:56:39,584
+唯一的区别是我们还要小心处理这个批次维度。
+the only difference is that we also gotta be careful with this batch dimension.
+
+705
+00:56:39,744 --> 00:56:49,028
+这更多地涉及到训练是如何工作的，因为当我们进行训练时，我们是按批次训练的，
+比如每批 32 个样本，这样训练就会更平滑、更好。
+This relates more to how training works, because when we do training, we train in
+batches, so maybe batches of 32 examples, just so training is smoother and better.
+
+706
+00:56:49,504 --> 00:56:52,224
+没错，但其他所有内容都是完全一样的。
+And yeah, but everything else is exactly the same.
+
+707
+00:56:52,464 --> 00:56:58,464
+我们通过矩阵乘法得到查询，在这种情况下，它就是前向传播，也就是一个线性层。
+We get the queries by doing a matrix multiplication, which in this case is a forward, is uh is a linear layer.
+
+708
+00:56:58,624 --> 00:57:02,660
+我们用同样的方法得到键和值，只是使用的矩阵不同。
+We get the keys the same way, values the same way, just with different matrices.
+
+709
+00:57:03,104 --> 00:57:10,064
+是的，我们还需要进行重塑，让头维度放在最前面，基本上就这样了。
+And yeah, we also have to reshape so the head dimension is at the beginning here, and that's pretty much it.
+
+710
+00:57:10,224 --> 00:57:13,380
+这就是这两次重塑和转置操作。
+This is these are the two reshape and transpose operations.
+
+711
+00:57:13,710 --> 00:57:20,544
+然后我们用查询乘以最后两个维度转置后的键，其他一切保持不变。
+Then we do queries, matrix multiplied by the keys transposed on the last two dimensions, everything else stays the same.
+
+712
+00:57:20,846 --> 00:57:25,264
+我们除以嵌入维度的平方根，加上掩码，然后进行前向传播。
+We divide by the square root of the embedding dimension, we add the mask, we do a forward.
+
+713
+00:57:25,518 --> 00:57:33,668
+这是最终的向量，这就是当我们乘以注意力权重，并与值进行矩阵乘法，
+从而得到最终的上下文嵌入时的情况。
+This is the final vector, this is when we multiply the attention weights, we do
+a matrix multiplication by the values so we get our final context embeddings.
+
+714
+00:57:33,934 --> 00:57:39,584
+我们还会做一些转置和重塑，只是为了让维度匹配，其他都保持不变。
+We also do some transpose, some reshapes just so the dimensions match and everything stays the same.
+
+715
+00:57:39,744 --> 00:57:43,664
+我们做一个最终的投影，也就是最后一个线性层，就这样了。
+We do a final projection, a final linear layer, and that's it.
+
+716
+00:57:43,822 --> 00:57:45,824
+这就是我们在这里返回的最终向量。
+That's the final vector that we return here.
+
+717
+00:57:46,030 --> 00:57:47,984
+这里还有一大堆用于反向传播的代码。
+There's also a bunch of code for backwards.
+
+718
+00:57:48,174 --> 00:57:49,824
+现在先别太在意这些。
+Don't worry too much about this right now.
+
+719
+00:57:49,904 --> 00:57:51,428
+我们可以在下一个视频里讲到它。
+We can cover it in the next video.
+
+720
+00:57:51,824 --> 00:57:55,204
+但多头注意力基本上就是这样了。
+But that's basically it for multi-head attention.
+
+721
+00:57:55,424 --> 00:57:59,172
+太棒了，我们快要完成整个 GPT 了。
+Perfect, and we're getting pretty close to finishing the whole GPT.
+
+722
+00:57:59,264 --> 00:58:06,544
+所以我们已经完成了嵌入，完成了所有这些复杂的玩意儿，输出概率，
+还有花了点时间搞定的注意力机制。
+So we've done embeddings, we've done all this mumbo jumbo, the output probabilities, we've done attention, which took a while.
+
+723
+00:58:06,704 --> 00:58:08,864
+希望你还没点开这个视频。
+Hopefully, you didn't like click off this video.
+
+724
+00:58:09,006 --> 00:58:10,020
+如果你已经点开了，那也没关系。
+And if you did, that's fine.
+
+725
+00:58:10,224 --> 00:58:18,704
+现在我们只需要讲一下层归一化和前馈网络，希望能很快讲完，
+然后我们就可以把所有内容整合在一起，圆满收工了。
+And now we're just going to cover layer norms and feed forward, which hopefully should be really quick,
+and then we can put everything together and call it a day.
+
+726
+00:58:18,864 --> 00:58:21,092
+酷，让我们先来看看层归一化。
+Cool, let's go through layer normalization first.
+
+727
+00:58:21,184 --> 00:58:24,932
+这个层非常简单，但功能却出奇地强大。
+And this layer is really simple but surprisingly powerful.
+
+728
+00:58:25,262 --> 00:58:32,036
+所以，这里的 y 是输出，x 是输入，而 x 就是我们今天一直在看到的经典例子。
+So, y here, this is the output, and x is the input, and x, this is the classic example we've been seeing all day.
+
+729
+00:58:32,224 --> 00:58:39,344
+是的，我们有每个标记的标记嵌入，这里的 x 代表这些嵌入中的单个值。
+But yeah, so we have the token embeddings for each of the tokens, and x here represents a single value of these embeddings.
+
+730
+00:58:39,438 --> 00:58:41,508
+所以 x 可能是这个，或者是这个，或者是这个。
+So x could be this or this or this.
+
+731
+00:58:42,094 --> 00:58:42,304
+酷。
+Cool.
+
+732
+00:58:42,478 --> 00:58:51,664
+所以我们首先要做的是计算嵌入维度的均值和方差，然后从这些数字中减去均值。
+So what we do first is we calculate the mean across the embedding dimension as well as the variance,
+and then we subtract the mean from the numbers.
+
+733
+00:58:51,758 --> 00:59:00,944
+例如，在这种情况下，我们会做 0.42 减去这个数字，然后除以方差加极小值的平方根。
+So in this case, for example, we would do 0.42 minus this number, and then we divide by the square root of the variance plus epsilon.
+
+734
+00:59:01,024 --> 00:59:10,564
+这里的极小值是一个非常小的数字，比如 0.00001 之类
+的，这样我们就永远不会除以零，因为那会非常糟糕。
+And epsilon here is a really small number, like 0.00001 or something like
+that, so that we never divide by zero, because that would be really bad.
+
+735
+00:59:10,864 --> 00:59:11,264
+漂亮。
+Nice.
+
+736
+00:59:11,424 --> 00:59:13,424
+这就是我们在这里做的操作。
+So this is exactly what we do here.
+
+737
+00:59:13,504 --> 00:59:18,144
+我们计算均值，计算方差，然后就执行这个操作。
+We calculate the main, we calculate the variance, and then we just do this operation.
+
+738
+00:59:18,224 --> 00:59:20,304
+到目前为止，这些都只是数学运算。
+And so far, these are just math operations.
+
+739
+00:59:20,494 --> 00:59:27,236
+这个过程每次都完全一样，但我们还会乘以一个增益并加上一个偏置。
+This happens identically each time, but then we also multiply by a gain and we add a bias.
+
+740
+00:59:27,344 --> 00:59:31,264
+这里用伽马符号和贝塔符号来表示。
+And this is represented with the gamma symbol and beta symbol here.
+
+741
+00:59:31,792 --> 00:59:33,700
+基本上，这些就是参数。
+And basically, these are parameters.
+
+742
+00:59:33,792 --> 00:59:35,552
+所以我们通过学习来获取这些，它们是可训练的。
+So we learn this, they are trainable.
+
+743
+00:59:35,712 --> 00:59:37,092
+我们通过训练来学习这些。
+We learn this through training.
+
+744
+00:59:37,472 --> 00:59:42,308
+基本上，我们就是把这些数字中的每一个都乘以这个数字。
+And basically, we just multiply each of these numbers by this number.
+
+745
+00:59:42,766 --> 00:59:47,428
+所以嵌入向量的每个位置都会跨标记进行乘法运算。
+So every position of the embedding vector gets multiplied across tokens.
+
+746
+00:59:47,726 --> 00:59:50,032
+然后我们以同样的方式加上偏置。
+And then we add the bias also in the same way.
+
+747
+00:59:50,192 --> 00:59:52,068
+所以所有这些都会加上偏置。
+So all of these get added the bias.
+
+748
+00:59:52,430 --> 00:59:54,672
+在这种情况下，我们只有 1 和 0。
+And in this case, we just have ones and zeros.
+
+749
+00:59:54,832 --> 00:59:59,300
+所以如果我们乘以 1 并加上 0，我们就会得到完全相同的数字。
+So if we multiply by one and sum by zero, we'll get the same exact number.
+
+750
+00:59:59,552 --> 01:00:01,312
+但重点是这些是可训练的。
+But the point is that these are trainable.
+
+751
+01:00:01,392 --> 01:00:07,748
+所以 GPT 实际上可以学习如何按它认为最方便的方式来缩放这些。
+So you can actually, the GPT can learn to scale this however way it finds more convenient.
+
+752
+01:00:08,302 --> 01:00:11,632
+让我稍微给你们讲讲我们为什么要这么做的直观原因。
+And let me just give you a bit of intuition why we do this whole thing.
+
+753
+01:00:11,822 --> 01:00:14,912
+原因和我们做特征缩放的原因是一样的。
+The reason is the same reason we also do feature scaling.
+
+754
+01:00:15,152 --> 01:00:19,268
+当我们训练神经网络或深度学习架构时，我们想要特征。
+When we train a neural network or a deep learning architecture, we want the features.
+
+755
+01:00:19,694 --> 01:00:27,552
+当我提到特征时，我是指嵌入向量层级的每一个位置，我们希望这些特征能被相似地缩放。
+When I say features, I mean each of these positions at the embedding vector level, we want the features to be scaled similarly.
+
+756
+01:00:27,662 --> 01:00:34,532
+因为如果它们是这样，损失函数景观，或者基本上就是 GPT 学习的方式，就会变得非常平稳。
+Because if they are, the lost landscape, or basically how we how the GPT learns, will be kind of like very well behaved.
+
+757
+01:00:34,926 --> 01:00:43,652
+而如果你不进行缩放，那么一切都会变得扭曲，优化器更难工作，训练更难，所有事情都会变难。
+Whereas if you don't scale, then everything gets kind of twisted and it's harder
+for the optimizer and it's harder for training and it's harder for everything.
+
+758
+01:00:43,982 --> 01:00:51,232
+这就是为什么在 GPT 中，我们实际上在整个模型中散布层归一化，只是为了让训练更稳定。
+So that's why in the GPT we actually sprinkle layer normalizations throughout the model just to make training more stable.
+
+759
+01:00:51,438 --> 01:01:03,780
+酷的一点是，这稳定了训练，但我们也给 GPT 或神经网络提供了一个缩放或添加偏置的选项，
+这样就不会损失表达能力和数学复杂度。
+And the cool thing is that this stabilizes training, but we also give the GPT or the neural net an option to scale or add a bias so as
+to not lose expressivity and mathematical complexity.
+
+760
+01:01:04,046 --> 01:01:05,312
+这段代码非常简单。
+The code for this is really simple.
+
+761
+01:01:05,392 --> 01:01:07,364
+再次，我在 GPT.py 文件里。
+Again, I'm at the GPT.py.
+
+762
+01:01:07,502 --> 01:01:10,276
+基本上，我们有 极小值，它有很多个零。
+Basically, we have epsilon, which is a lot of zeros.
+
+763
+01:01:10,512 --> 01:01:18,752
+我们通过嵌入的维度计算均值，然后在这里定义这个 mu，也就是输入减去均值。
+We calculate the mean through the dimension across the dimension of the of the
+embedding, and then we define this mu here, which is the inputs minus the mean.
+
+764
+01:01:18,912 --> 01:01:25,668
+我们还计算方差和标准差，即方差加 极小值 的平方根，这只是为了数值稳定性。
+We also calculate the variance and the standard deviation, which is the
+square root of the variance plus epsilon, just for numerical stability.
+
+765
+01:01:25,966 --> 01:01:33,312
+然后就是输出，也就是增益乘以这里的 mu 这一项，除以标准差，再加上偏置。
+And then just the output, the gain, times this mu thing here divided by the standard deviation plus the bias.
+
+766
+01:01:33,552 --> 01:01:34,832
+这些东西都是参数。
+These things are parameters.
+
+767
+01:01:35,022 --> 01:01:36,672
+这里还有反向传播。
+There's also the backwards pass here.
+
+768
+01:01:36,910 --> 01:01:38,272
+不用太担心那个。
+Don't worry too much about that.
+
+769
+01:01:38,432 --> 01:01:44,432
+我花了一整天时间才通过这个人的帖子搞懂这些，他的帖子写得非常好。
+This took me like just a whole day to understand through this guy's post, which is really good.
+
+770
+01:01:44,592 --> 01:01:46,592
+致敬 Robot Shingua。
+Shout out to Robot Shingua.
+
+771
+01:01:46,832 --> 01:01:47,872
+希望我的发音是对的。
+Hopefully I'm pronouncing that right.
+
+772
+01:01:47,952 --> 01:01:48,912
+但那真的是个非常棒的帖子。
+But it's a really good post.
+
+773
+01:01:48,992 --> 01:01:53,872
+在推导整套内容之前，我把这些全部过了一遍，尽量去理解它们。
+I just went through all this and tried to understand it as much as possible before deriving this whole thing.
+
+774
+01:01:53,952 --> 01:01:56,512
+如果你们感兴趣的话，我们会在下一集讲到这个。
+But we'll get to this in the next episode if you guys are interested.
+
+775
+01:01:56,672 --> 01:02:02,404
+现在，我们要进入 Transformer 博客中的最后一个层之一，也就是前馈网络。
+For now, we're gonna move forward to one of the last layers in the transformer blog, which is the feed forward network.
+
+776
+01:02:02,638 --> 01:02:04,672
+说实话，这个层挺简单的。
+And this layer is kind of easy, to be honest.
+
+777
+01:02:04,752 --> 01:02:11,392
+我们只需要一个线性层，记住线性层就是矩阵乘法，就像你在这里看到的。
+We just have a linear layer, which remember linear layers are just matrix multiplications, as you can see here.
+
+778
+01:02:11,598 --> 01:02:13,792
+我们还包含一个偏置，但这不是必须的。
+We also include a bias, but this is optional.
+
+779
+01:02:14,032 --> 01:02:17,444
+实际上，在 GPT 的很多层中，我们不包含偏置。
+Actually, in a lot of layers of the GPD, we don't include bias.
+
+780
+01:02:17,742 --> 01:02:22,192
+事实证明，如果不包含偏置，效果反而更好，而且参数更少。
+It it's been proven that it kind of works better and there's less parameters if we don't include bias.
+
+781
+01:02:22,272 --> 01:02:24,112
+这就是为什么我在这里放了这个参数。
+So that's why I have this parameter here.
+
+782
+01:02:24,334 --> 01:02:29,472
+所以我们在前馈网络中做的就是经典的神经网络架构。
+And so all we do in a feed forward network is the classic neural network architecture.
+
+783
+01:02:29,678 --> 01:02:37,712
+我们进行前向传播，然后应用一个激活函数，在这个例子中是 ReLU，
+接着再进行一次前向传播或者说一次矩阵乘法。
+We do our forward pass, then we apply an activation function, which is this case is a RELU,
+and then we do another forward pass or another matrix multiplication.
+
+784
+01:02:37,934 --> 01:02:44,420
+关于 ReLU，如果你不熟悉的话，它是最简单的激活函数。
+And the Relu, if you're not familiar with the RELU, it's literally the simplest activation function possible.
+
+785
+01:02:44,592 --> 01:02:50,180
+所有负值我们都变成零，所有非负值我们保持不变。
+Everything that's negative, we turn it into zero, and everything that's not negative, we live it as it is.
+
+786
+01:02:50,414 --> 01:02:59,076
+还有一个最后的细节，就是隐藏单元的数量大约是输入单元数量的四倍，这是大多数情况。
+And there's a final detail here, which is that the hidden units are
+roughly normal, like in most cases, four times the number of input units.
+
+787
+01:02:59,406 --> 01:03:01,712
+让我切换到 iPad，这样我可以解释得更清楚点。
+And let me jump to the iPad so I can explain this better.
+
+788
+01:03:01,872 --> 01:03:04,132
+所以，这就是前馈网络的样子。
+So, this is how a feed forward network looks.
+
+789
+01:03:04,352 --> 01:03:06,032
+它就是一个线性层。
+It's just a linear layer.
+
+790
+01:03:06,222 --> 01:03:16,700
+所以我们进行矩阵乘法，也就是用一个矩阵去乘另一个矩阵，希望到这一步，
+在搞定所有那些复杂的注意力机制之后，你们已经觉得很熟悉了，我们还要加上一个偏置，
+So we multiply, we do a matrix multiply by a matrix, which hopefully at this point, after all the attention mumbo jumbo,
+you're comfortable with, and we also sum a bias, we get these are the inputs, and we get something, typically the hidden layers,
+
+791
+01:03:16,700 --> 01:03:19,350
+这些是输入，我们得到一些东西，通常是隐藏层，
+这就是我刚才说的，我们得到的东西比输入大得多。
+So we multiply, we do a matrix multiply by a matrix, which hopefully at this point, after all the attention mumbo jumbo,
+you're comfortable with, and we also sum a bias, we get these are the inputs, and we get something, typically the hidden layers,
+
+792
+01:03:19,350 --> 01:03:23,076
+这些是输入，我们得到一些东西，通常是隐藏层，
+这就是我刚才说的，我们得到的东西比输入大得多。
+this is what I was saying, we get something way bigger than the inputs.
+
+793
+01:03:23,662 --> 01:03:27,472
+然后我们应用 ReLU 激活函数，它看起来是这样的。
+And and then we apply a ReLU activation function, which looks like this.
+
+794
+01:03:27,694 --> 01:03:35,172
+所有正输入保持不变，然后我们基本上就是把所有负输入都限制为零。
+All the positive inputs stay the same, and then we just like clamp every negative input to the to zero, basically.
+
+795
+01:03:35,470 --> 01:03:43,780
+所以你可以看到这个例子，比如我们有 0.05，它保持不变，而 -0.69 被映射到零。
+So you can see here in this example, for example, we have 0.05, this stays the same, minus 0.69 gets mapped to a zero.
+
+796
+01:03:43,982 --> 01:03:46,852
+通过这种方式，我们可以表达非线性激活函数。
+And this way we can express nonlinear activation functions.
+
+797
+01:03:47,214 --> 01:03:56,068
+最后，我们将整个东西转换回低维表示，如果你注意到的话，它的尺寸和输入是一样的。
+And finally, we transform this whole thing back to a lower-dimensional
+representation, which is, if you notice, the same size as the inputs.
+
+798
+01:03:56,366 --> 01:03:59,392
+你可能会 wondering 为什么我们需要这样做？
+And you might be wondering why do we need to do this?
+
+799
+01:03:59,552 --> 01:04:01,072
+就像我们已经有了注意力机制一样。
+Like we already have attention.
+
+800
+01:04:01,232 --> 01:04:02,052
+那我们为什么还需要这样做呢？
+Why do we need to do this?
+
+801
+01:04:02,432 --> 01:04:07,232
+嗯，注意力机制，你可以把它看作是 Transformer 的通信阶段。
+Well, attention, you can think of attention as the communication face of the transformer.
+
+802
+01:04:07,312 --> 01:04:11,232
+实际上，这个类比是 Andrej Karpathy 提出的，我简直太喜欢它了。
+And actually, Andrej Karpathy came up with this analogy, and I freaking love it.
+
+803
+01:04:11,312 --> 01:04:14,512
+它帮我理解了很多关于 GPT 是如何运作的原理。
+It's it helped me understand a lot of how GPTs work.
+
+804
+01:04:14,672 --> 01:04:17,072
+但在注意力层中，我们基本上是在进行通信。
+But in the attention layer, we basically communicate.
+
+805
+01:04:17,712 --> 01:04:19,876
+就是在所有的标记之间。
+With like throughout all the tokens.
+
+806
+01:04:20,110 --> 01:04:22,432
+然后到了计算层，这就是计算层。
+And then in the compute layer, this is the compute layer.
+
+807
+01:04:22,512 --> 01:04:27,072
+这是我们在计算的时候，比如 GPT 会在更高维度上计算出更多的表示。
+This is when we compute, like the GPT computes even more representations in higher dimensions.
+
+808
+01:04:27,246 --> 01:04:29,444
+这样我们就能给 GPT 提供更强的表达能力。
+So we give the GPT even more expressivity.
+
+809
+01:04:29,774 --> 01:04:33,412
+这里酷的一点是，这个前馈网络是逐点的。
+And the cool thing here is that this feed forward network is point-wise.
+
+810
+01:04:33,678 --> 01:04:37,540
+所以标记之间没有任何通信。
+So there's no communication between any of the tokens.
+
+811
+01:04:37,712 --> 01:04:40,996
+它只是发生在每一个维度位置上。
+It just happens at each one of this dimension positions.
+
+812
+01:04:41,582 --> 01:04:44,868
+所以这就是我们为什么需要它的基本直觉。
+So that's basically the intuition for why we need this.
+
+813
+01:04:45,134 --> 01:04:53,732
+伙计们，这太让人兴奋了，因为现在我们知道如何构建 Transformer 块了，
+它就是我们整个视频中构建的所有 Lego 组件的组合。
+And guys, this is so exciting because now we know how to build a transformer block,
+which is just a combination of all the Lego pieces we've been building throughout the video.
+
+814
+01:04:54,112 --> 01:05:06,500
+所以这是多头注意力，然后我们做层归一化，接着做前馈神经网络，就是我们刚才解释的那个，
+它的隐藏维度是输入维度的四倍。
+So this is the multi-head attention, then we do a layer norm, then we do a feed forward neural network, which we just explained,
+and where the hidden dimensions are four times that of the input ones.
+
+815
+01:05:06,912 --> 01:05:10,112
+记住，感谢 Andrew Karpathy 提供这个类比。
+And remember, thank you to Andrew Garpathy for this analogy.
+
+816
+01:05:10,542 --> 01:05:14,212
+但基本上，这是 Transformer 块的通信阶段。
+But basically, this is the communication phase of the transformer block.
+
+817
+01:05:14,478 --> 01:05:18,852
+所有的标记都在互相通信，并了解各自的含义。
+All the tokens communicate with each other and know about their respective meanings.
+
+818
+01:05:19,278 --> 01:05:31,380
+我们还需要稳定训练，然后我们做 GPT 的计算部分，也就是做逐点计算，所以标记之间没有通信，
+但它允许我们的模型拥有更高的复杂度、更强的特异性，并最终完成更多的计算。
+We also need to stabilize training, and then we do the compute part of the GPT, where we do position-wise,
+so there's no communication across tokens, but it allows our model to have more complexity, more specificity,
+
+819
+01:05:31,380 --> 01:05:34,212
+我们还需要稳定训练，然后我们做 GPT 的计算部分，也就是做逐点计算，所以标记之间没有通信，
+但它允许我们的模型拥有更高的复杂度、更强的特异性，并最终完成更多的计算。
+and just do more computations at the end of the day.
+
+820
+01:05:34,382 --> 01:05:37,668
+实际上，层归一化出现在不同的位置。
+There's actually different positions where the layer norm comes in.
+
+821
+01:05:38,062 --> 01:05:47,792
+在原始的 GPT 论文中，我相信他们使用的是后置，
+意思是先做输入乘以注意力，然后再应用层归一化。
+On the original GPT paper, I believe they used post, which means that
+you do inputs times the head attention and then you apply a layer norm.
+
+822
+01:05:48,032 --> 01:05:59,872
+而在这种前置架构中，你会先对输入应用层归一化，然后再把它们送入注意力机制和多头注意力。
+Whereas in this pre architecture, you do the inputs and you first apply a layer norm through the inputs before putting them through
+the the attention and the multi-head attention.
+
+823
+01:05:59,952 --> 01:06:01,316
+但这基本上就是唯一的区别。
+But that's basically the only difference.
+
+824
+01:06:01,872 --> 01:06:09,152
+既然我们现在知道怎么做这个了，我想让你们注意这里的加号，因为它们非常重要。
+And now that we know how to do this, I want to direct your attention to these plus signs here, because they're really important.
+
+825
+01:06:09,312 --> 01:06:12,752
+让我切到 iPad 上，这样你们就能看到这些是什么了。
+And let me jump into the iPad so you can see what these are.
+
+826
+01:06:12,942 --> 01:06:16,192
+这里的加号，它们只是残差连接。
+These plus signs here, they're just residual connections.
+
+827
+01:06:16,272 --> 01:06:17,988
+这就是技术术语。
+That's that's the technical term.
+
+828
+01:06:18,192 --> 01:06:24,228
+实际上，我们只是从输入到输出取了一条小捷径。
+In reality, all we do is take a little shortcut from the input to the output.
+
+829
+01:06:24,654 --> 01:06:31,460
+例如，我们在这里应用一个前馈网络，所以我们得
+到输入，进行所有这些复杂的计算，然后得到输出。
+We apply a feed forward network here, for example, and so we get the
+input, we do all this mumbo jumbo calculations, we get the output.
+
+830
+01:06:31,792 --> 01:06:36,592
+但接着我们要做的，是把输入也加到这个输出上。
+But then what we do is we also, to the output of this, we also sum the input.
+
+831
+01:06:36,782 --> 01:06:37,632
+你可以看到这里。
+And you can see this here.
+
+832
+01:06:37,712 --> 01:06:40,260
+不是，是这个 X 加 F(X)。
+No, this X plus F of X.
+
+833
+01:06:40,512 --> 01:06:40,992
+就是这个。
+This is it.
+
+834
+01:06:41,198 --> 01:06:43,620
+你可能会 wondering，为什么要这样做？
+And you might be wondering, why do we need to do this?
+
+835
+01:06:44,014 --> 01:06:52,032
+在解释原因之前，我只想指出，这些就是你在经典的 GPT 图示中看到的箭头。
+And before we explain why we do this, just I want to like point out
+that these are the arrows you see in the in the classic GPT drawing.
+
+836
+01:06:52,112 --> 01:06:55,940
+所以这整套意思就是，我们把输入加到输出上。
+So all this means is we take the input and we sum it to the output.
+
+837
+01:06:56,238 --> 01:07:01,444
+而且这个架构实际上是后层归一化架构，而不是 Pre-LN 架构。
+And this architecture is actually the post architecture, not the pre-layer norm architecture.
+
+838
+01:07:01,792 --> 01:07:04,912
+这就是原始 GPT 论文中的构建方式。
+This is how it was built in the original GPT paper.
+
+839
+01:07:05,102 --> 01:07:10,432
+现代 LLM 在层之前做这个，是因为它被认为更稳定。
+Modern LLMs get this thing before the layers because it's supposed to be more stable.
+
+840
+01:07:10,592 --> 01:07:22,300
+实际上，我们这样做是因为 2015 年，Microsoft 的研究人员推出了 ResNet 架构，
+基本上就是整个东西，我是说，它比这更复杂，但你
+And actually, the reason we do this is because in 2015, these researchers at Microsoft came out with the ResNet architecture,
+which is basically just the whole thing, is just I mean, it's more complex than this, but you sum the inputs to the outputs,
+
+841
+01:07:22,300 --> 01:07:24,430
+把输入加到输出上，他们证明了这样做实际上更好。
+And actually, the reason we do this is because in 2015, these researchers at Microsoft came out with the ResNet architecture,
+which is basically just the whole thing, is just I mean, it's more complex than this, but you sum the inputs to the outputs,
+
+842
+01:07:24,430 --> 01:07:26,992
+把输入加到输出上，他们证明了这样做实际上更好。
+and they proved that actually this is better.
+
+843
+01:07:27,152 --> 01:07:36,672
+之所以更好，是因为现在你可以堆叠更多的这些层，这最终提高了模型的准确性和性能。
+And the reason this is better is that now you can stack way more of these layers together,
+which ultimately improves the accuracy and performance of the model.
+
+844
+01:07:36,832 --> 01:07:42,352
+人们以前一直在苦苦挣扎，试图让更深的深度学习架构真正跑通。
+People were actually struggling to make deeper deep learning architectures actually work.
+
+845
+01:07:42,606 --> 01:07:49,060
+他们遇到了梯度消失以及各种训练问题，而这些问题在他们引入 ResNets 之后就得到了解决。
+They had problems with banishing gradients and all of these training problems that got solved once they introduced RasNets.
+
+846
+01:07:49,472 --> 01:07:51,812
+同样的思路也应用到了 GPT 上。
+And the same idea is applied to GPTs.
+
+847
+01:07:52,352 --> 01:07:55,524
+我们基本上就是把输入加到输出上。
+We just basically take the input and sum it to the output.
+
+848
+01:07:55,712 --> 01:08:05,540
+之所以有效，是因为在训练开始时，如果你只是堆叠更多的
+这些层并随机初始化它们，它们就像是恒等函数一样工作。
+And the reason that this works is that at the beginning of training, if you just stuck more of these layers and initialize them
+randomly, they function kind of an identity function.
+
+849
+01:08:05,774 --> 01:08:11,392
+所以你并没有真正改变它，性能不会下降，因为它只是把 X 映射到 X。
+So you're not really changing that the performance doesn't degrade because it just it map you map X to X.
+
+850
+01:08:11,472 --> 01:08:12,804
+它变化并不大。
+It doesn't change that much.
+
+851
+01:08:13,232 --> 01:08:19,620
+但随着你进入训练并进行更多训练，它们会一点一点地开始提高模型的准确性。
+But as you move into training and you do more training, little by little they start improving the model's accuracy.
+
+852
+01:08:19,792 --> 01:08:25,952
+实际上有一段非常好的视频，是 Wells Labs 大约一个月前发布的，专门解释这个想法。
+There's actually a really good video by Wells Labs that he published like a month ago explaining literally this idea.
+
+853
+01:08:26,032 --> 01:08:28,004
+它有 35 分钟，非常值得一看。
+It's 35 minutes and it's worth a watch.
+
+854
+01:08:28,112 --> 01:08:29,551
+所以如果你有时间，就去看看吧。
+So go watch it if you have time.
+
+855
+01:08:29,712 --> 01:08:33,470
+为了进一步说明我所说的内容，这就是我对这个东西的理解。
+And to further illustrate what I was saying, this is kind of how I see this thing.
+
+856
+01:08:33,551 --> 01:08:38,308
+这个由这本深度学习书来展示，这本书非常好，你们应该去看看。
+This this illustrated by uh this book, this deep learning book, which is so good, you should check it out.
+
+857
+01:08:38,511 --> 01:08:39,844
+这就是直观上的理解。
+This is kind of the intuition.
+
+858
+01:08:40,192 --> 01:08:47,470
+通过做这些事情，即添加最初只是恒等函数的层，我们并没有改变函数本身。
+By doing things that initially, by adding layers that initially are just the identity function, we don't change the function itself.
+
+859
+01:08:47,551 --> 01:08:49,604
+所以性能永远不会真正下降。
+So performance can never really degrade.
+
+860
+01:08:49,952 --> 01:08:55,232
+我们只是扩展了可以用那个深度学习架构来表示的函数领域。
+We just expand this domain of functions that we can represent with that deep learning architecture.
+
+861
+01:08:55,341 --> 01:08:59,555
+女士们先生们，我们已经走过了嵌入层、Softmax，以及交叉熵损失。
+And ladies and gents, we went through the embedding layer through softmax, through cross entropy laws.
+
+862
+01:08:59,725 --> 01:09:03,332
+我们还讲了线性层、Relu、前馈网络、层归一化和多头注意力。
+We also went through linear, relu, ffn, layer norm, multi head attention.
+
+863
+01:09:03,551 --> 01:09:08,192
+我们还没讲位置编码，但我们会在下一集讲到它们。
+We didn't go through positional encodings, but we'll cover them in the next episode.
+
+864
+01:09:08,462 --> 01:09:13,348
+我们讲完了 Transformer 块，所以我们已经准备好去讲整个 GPT 类了。
+We went through the transformer blog, so we're ready to go through the entire GPT class.
+
+865
+01:09:14,192 --> 01:09:16,100
+我们现在只有嵌入层。
+we just have the embedding layer.
+
+866
+01:09:16,590 --> 01:09:19,492
+接着是位置编码，我们会在下一个视频里解释。
+We then have position encodings, which we'll explain in the next video.
+
+867
+01:09:20,301 --> 01:09:26,692
+我们做了一堆 Transformer 块，基本上就是把 Transformer 块一个接一个地堆叠起来。
+We do a bunch of transformer blocks, which is just we basically stack transformer block after transformer block.
+
+868
+01:09:27,054 --> 01:09:31,716
+我们做最后的层归一化，最后的线性层，然后应用交叉熵损失。
+We do a final layer norm, a final linear, and we apply cross-entropy loss.
+
+869
+01:09:32,238 --> 01:09:33,080
+这就是前向传播。
+And this is the forward.
+
+870
+01:09:33,390 --> 01:09:44,960
+这正是我刚才提到的：嵌入层、位置编码、包含每个解码器块的 for 循环，
+然后是最后的层归一化、最后的线性层，就这样。
+This is exactly what I just mentioned embedding layer, positional encodings, a for loop with each of the decoder blocks, and yeah,
+a final layer norm, final linear layer, and that's it.
+
+871
+01:09:45,326 --> 01:09:49,475
+我们仅仅使用 NumPy 就从零开始构建了一个 GPT。
+We just built a GPT from scratch only using NumPy.
+
+872
+01:09:49,613 --> 01:09:54,400
+如果你喜欢这个视频，也请考虑捐款支持我的癌症研究筹款活动。
+If you like this video, also please consider donating to my Cancer Research Fundraiser.
+
+873
+01:09:54,720 --> 01:09:56,320
+我只是在为慈善机构筹款。
+I'm just raising money for charity.
+
+874
+01:09:56,494 --> 01:10:00,880
+到目前为止，我们已经筹到了 18,000 欧元，看到这个结果真的很酷。
+So far, which we have raised 18,000 euros, which is so cool to see.
+
+875
+01:10:01,198 --> 01:10:02,080
+所以，基本上就是这样。
+So yeah, that's pretty much it.
+
+876
+01:10:02,222 --> 01:10:03,428
+希望你们能从中受益。
+Hopefully, you enjoyed something.
+
+877
+01:10:03,600 --> 01:10:05,760
+显然，我是免费发布这个视频的。
+And obviously, I'm posting this video for free.
+
+878
+01:10:05,920 --> 01:10:07,920
+我不是要求你们为这个视频付钱。
+I'm not asking you to pay money for this video.
+
+879
+01:10:08,000 --> 01:10:08,772
+这不是一个课程。
+This is not a course.
+
+880
+01:10:09,070 --> 01:10:10,916
+这是免费提供给所有人在 YouTube 上观看的。
+This is for free for everyone to see on YouTube.
+
+881
+01:10:11,280 --> 01:10:19,680
+我唯一的要求是，如果你从视频中学到了东西，或者收
+获了什么，并且想感谢我，就请捐款支持我的筹款活动。
+And the only thing I ask is that if you learned something or you took something
+away from the video and you want to thank me for it, donate to my fundraiser.
+
+882
+01:10:19,920 --> 01:10:21,360
+所有的钱都会用于癌症研究。
+It all goes to cancer research.
+
+883
+01:10:21,440 --> 01:10:29,680
+我不会动任何钱，它们会直接捐给巴塞罗那的 By the Bron 肿瘤研究所，用于癌症研究。
+I don't touch any of the money, it just goes directly to the By the
+Bron Instituto de Oncologia in Barcelona, which goes to Cancer Research.
+
+884
+01:10:29,934 --> 01:10:31,268
+所以，基本上就是这样。
+So yeah, that's pretty much it.
+
+885
+01:10:31,534 --> 01:10:32,320
+希望你们喜欢。
+Hopefully you enjoy.
+
+886
+01:10:32,480 --> 01:10:43,000
+如果足够多的人观看这个视频，而且我收到很多支持性的评论，
+也许我真的会制作这个系列的第二部分，解释我们
+And if enough people watch this video and and I let uh and I get a lot of supportive comments,
+maybe hopefully I'll make a part two of the series where I explain basically how we train our own GPT from scratch in NumPy.
+
+887
+01:10:43,000 --> 01:10:47,428
+基本上如何在 NumPy 中从零开始训练自己的 GPT。
+And if enough people watch this video and and I let uh and I get a lot of supportive comments,
+maybe hopefully I'll make a part two of the series where I explain basically how we train our own GPT from scratch in NumPy.
+
+888
+01:10:47,520 --> 01:10:52,068
+现在我们构建了它，下一步基本上就是在 NumPy 中从零开始训练它。
+So now we build it, and the next step is basically training it from scratch in NumPy.
+
+889
+01:10:52,320 --> 01:10:53,520
+所以，基本上就是这样。
+So yeah, that's pretty much it.
+
+890
+01:10:53,680 --> 01:10:58,880
+如果你在不知道这段内容要持续多久之后还在这里，我觉得这个视频大概会有两个小时长。
+If you're still here after I don't know how long this is gonna be, but this I think this is gonna be like two hour long video.
+
+891
+01:10:59,040 --> 01:10:59,920
+感谢观看。
+Thank you for watching.
+
+892
+01:11:00,080 --> 01:11:00,560
+我不知道。
+I don't know.
+
+893
+01:11:00,814 --> 01:11:05,680
+这是我第一次做这种讲解视频，所以可能有些内容听起来不太通顺。
+This is my first time doing an explainer, so like maybe a lot of the stuff won't make that much sense.
+
+894
+01:11:05,934 --> 01:11:08,612
+不过，希望你们喜欢，感谢观看。
+But yeah, hopefully you enjoyed it, and thank you for watching.
+

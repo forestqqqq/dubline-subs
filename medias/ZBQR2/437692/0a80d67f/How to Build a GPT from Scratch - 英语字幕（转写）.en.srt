@@ -1,0 +1,3488 @@
+1
+00:00:00,160 --> 00:00:05,200
+In this video, we're gonna learn how to build your own GPT from scratch only using NumPy.
+
+2
+00:00:05,360 --> 00:00:14,160
+We're gonna go through all the code, understand it properly, and I even have my little iPad notes here so I can explain everything as clearly as possible.
+
+3
+00:00:14,350 --> 00:00:15,360
+But first, who am I?
+
+4
+00:00:15,534 --> 00:00:16,480
+Well, I'm GreenCode.
+
+5
+00:00:16,880 --> 00:00:24,400
+I make this AI YouTube videos on the internet, and recently I launched a series where I'm building my own LLM from scratch.
+
+6
+00:00:24,590 --> 00:00:26,880
+Some of you watched it, which I'm pretty stoked about.
+
+7
+00:00:27,040 --> 00:00:32,452
+However, the problem with making 13-minute long videos is that I have to skip a lot of the detail.
+
+8
+00:00:32,640 --> 00:00:35,200
+For example, all of the all of this math over here.
+
+9
+00:00:35,440 --> 00:00:43,280
+So I have decided that for each episode of this series, I'm gonna be making a long form video where I explain everything in more detail.
+
+10
+00:00:43,520 --> 00:00:45,840
+Before we get into the action, a few warnings.
+
+11
+00:00:46,000 --> 00:00:48,080
+First of all, I am not an expert, okay?
+
+12
+00:00:48,240 --> 00:00:49,828
+I will probably make mistakes.
+
+13
+00:00:50,080 --> 00:00:52,640
+Actually, I will make mistakes 100%.
+
+14
+00:00:53,166 --> 00:00:57,280
+So if you catch some, let me know in the comments and I can put it in the video description or something.
+
+15
+00:00:57,440 --> 00:01:00,320
+And second, I'm fundraising money for cancer research.
+
+16
+00:01:00,526 --> 00:01:03,600
+In fact, we've already raised 16k, which I'm so stoked about.
+
+17
+00:01:03,680 --> 00:01:08,708
+So if you like this video or any of the other videos in the series, please consider donating.
+
+18
+00:01:08,880 --> 00:01:10,240
+Okay, let's jump into the action.
+
+19
+00:01:10,400 --> 00:01:12,036
+First, what is a GPT?
+
+20
+00:01:12,270 --> 00:01:20,228
+Well, GPT stands for Generative Pre-trained transformer, and you can think of it at its core as a fancy autocomplete.
+
+21
+00:01:20,480 --> 00:01:23,492
+It basically predicts the next word or token in a sentence.
+
+22
+00:01:23,840 --> 00:01:33,920
+For example, you can have GPT predict the next word in the sentence, the cat is blank, and it could come up with something like the cat is fat or the cat is black or anything in between.
+
+23
+00:01:34,080 --> 00:01:36,640
+Now, why is this such a big deal?
+
+24
+00:01:36,800 --> 00:01:48,772
+Well, for the past three years now, models similar to GPT have gotten so good that they can code, they can write emails, they can do all sorts of things, sometimes even better than humans.
+
+25
+00:01:48,960 --> 00:01:56,868
+And for example, now you can have a local model running on your computer with Ollama that can code for you, which is pretty cool if you ask me.
+
+26
+00:01:57,120 --> 00:01:59,600
+Now, all of this started at this paper.
+
+27
+00:01:59,758 --> 00:02:08,260
+It was published by OpenAI, and basically they described their findings in training GPT-3, which was the third version of this generative pre-trained transformer.
+
+28
+00:02:08,480 --> 00:02:18,000
+And they saw that this fancy autocomplete was actually a few shot learner, which means that it can complete tasks without explicitly being trained for it.
+
+29
+00:02:18,080 --> 00:02:22,000
+You can just ask it to do task and it will probably do a pretty good job at it.
+
+30
+00:02:22,160 --> 00:02:28,640
+Now, I think this is pretty cool, and I've always wanted to build my own, so that's why I'm making a series where I'm building my own.
+
+31
+00:02:28,720 --> 00:02:37,120
+And in the first episode, to understand everything, I built a GPT from scratch only using NumPy, which is what we're gonna be learning in this video.
+
+32
+00:02:37,326 --> 00:02:43,172
+So we're gonna learn the GPT architecture, which is pretty it's it's decently long, but we'll get through it.
+
+33
+00:02:43,280 --> 00:02:48,868
+Now, in the main channel video, what I did is I built a GPT like a Lego castle.
+
+34
+00:02:49,134 --> 00:03:02,628
+Basically, you built all the little Lego pieces here, for example, linear, a Relu, and FFN, a layer, a multi-head attention, and then you stack things on top of each other until you pretty much have the whole GPT.
+
+35
+00:03:02,800 --> 00:03:05,120
+And that's exactly what we're doing in this video.
+
+36
+00:03:05,280 --> 00:03:07,760
+And this is the architecture of a GPT.
+
+37
+00:03:07,950 --> 00:03:17,600
+You see, we have our inputs here, then we do a bunch of mumbo jumbo, which we'll get to, and then we have the output probabilities, which are the outputs of a GPT.
+
+38
+00:03:17,774 --> 00:03:23,204
+And remember, these output probabilities are just the probability of each token coming next in the sentence.
+
+39
+00:03:23,440 --> 00:03:29,348
+We also have our cross-entropy loss, which basically measures how wrong our GPT is each time it predicts.
+
+40
+00:03:29,742 --> 00:03:33,040
+And the way we're gonna explain this in this video, we're gonna start at the inputs.
+
+41
+00:03:33,120 --> 00:03:41,220
+We're gonna understand the embedding layer, then we're gonna move over to the outputs, understand the output probabilities, the softmax, and especially the cross-entropy loss.
+
+42
+00:03:41,520 --> 00:03:50,000
+And finally, we're gonna understand how we move from the inputs to the outputs by explaining the transformer block, attention, layer norms, the feed for all network.
+
+43
+00:03:50,160 --> 00:03:54,116
+And finally, we're gonna put the whole thing together and understand how everything works.
+
+44
+00:03:54,480 --> 00:03:56,560
+Cool, let's start at the embedding layer.
+
+45
+00:03:56,720 --> 00:04:08,480
+You see, when you write text to Chat GPT, Claude, or all of these other AIs, your input is text, but underneath the hood, what all of these AIs do is convert this text into numbers.
+
+46
+00:04:08,640 --> 00:04:15,844
+Because remember, at the end of the day, a GPT is just a bunch of math operations, and we can't really do math with text.
+
+47
+00:04:16,000 --> 00:04:20,356
+So we convert text into numbers through a process called tokenization.
+
+48
+00:04:20,544 --> 00:04:23,184
+Now, don't worry too much about how this happens.
+
+49
+00:04:23,374 --> 00:04:24,864
+We'll explain in the next episode.
+
+50
+00:04:25,024 --> 00:04:28,384
+Just know that the true input of a GPT is tokens.
+
+51
+00:04:28,544 --> 00:04:28,784
+Cool.
+
+52
+00:04:28,944 --> 00:04:30,276
+So we now have the tokens.
+
+53
+00:04:30,464 --> 00:04:38,464
+Now the first input, the first layer of our GPT is the embedding layer, and all it does is convert each token to an embedding.
+
+54
+00:04:38,734 --> 00:04:40,224
+And we'll explain exactly what this means.
+
+55
+00:04:40,384 --> 00:04:46,692
+Well, for example, you see here we have a list of tokens, which mean I love green code videos.
+
+56
+00:04:46,864 --> 00:04:54,180
+Now, once we have the tokens that we want to input into the GPT, they first pass through the embedding layer and get converted to embeddings.
+
+57
+00:04:54,304 --> 00:04:58,384
+And an embedding is just a sequence of numbers of a known dimension.
+
+58
+00:04:58,606 --> 00:05:07,664
+So for example, here the this is the token for love, and it gets converted into the embedding for love, which are just these numbers, which seem kind of random, I'm not gonna lie.
+
+59
+00:05:07,824 --> 00:05:11,664
+However, an embedding is much more than just a random list of numbers.
+
+60
+00:05:11,854 --> 00:05:14,404
+And I'll give you an example so you understand what this means.
+
+61
+00:05:14,624 --> 00:05:22,224
+Imagine we get an embedding model and we ask it to embed tokens for king, man, woman, and queen, and we get this thing.
+
+62
+00:05:22,304 --> 00:05:24,624
+Obviously, this is in 2d it's just an example.
+
+63
+00:05:24,784 --> 00:05:30,372
+In reality, this this happens in like a lot of like more dimensions, but we'll get to that later.
+
+64
+00:05:30,544 --> 00:05:32,944
+But just imagine that we get these embeddings, okay?
+
+65
+00:05:33,024 --> 00:05:36,784
+This is for man, this is for woman, this is for king, and this is for queen.
+
+66
+00:05:37,104 --> 00:05:44,224
+And you see that in this space, related concepts like man and woman are close by, as well as king and queen.
+
+67
+00:05:44,384 --> 00:05:49,184
+But now watch what happens if we subtract man from king and we sum it to woman.
+
+68
+00:05:49,344 --> 00:05:50,224
+Let's do that right now.
+
+69
+00:05:50,304 --> 00:06:02,784
+So we subtract this vector from man, so we get a vector something like this, and then you can appreciate that if we sum this vector we just got to woman, we'll get something really similar to queen.
+
+70
+00:06:03,024 --> 00:06:07,024
+So, in a sense, this embedding space has information encoded into it.
+
+71
+00:06:07,246 --> 00:06:08,784
+I'll give you another example here.
+
+72
+00:06:08,864 --> 00:06:12,864
+We have an embedding for France, we have an embedding for Paris, for Germany, and Berlin.
+
+73
+00:06:13,024 --> 00:06:19,584
+And you see that the vector that takes the country to its capital is kind of really similar in both scenarios.
+
+74
+00:06:19,758 --> 00:06:25,988
+So you can hopefully appreciate that an embedding is just much more than some random list of numbers.
+
+75
+00:06:26,224 --> 00:06:31,524
+It contains information about that word or token that's embedded in an embedding space.
+
+76
+00:06:31,744 --> 00:06:33,984
+Now, these examples are in 2D.
+
+77
+00:06:34,064 --> 00:06:35,556
+Let me give you an example in 3D.
+
+78
+00:06:35,824 --> 00:06:38,064
+And this is what I wanted to show you.
+
+79
+00:06:38,304 --> 00:06:45,344
+This is a 3D representation of 10,000 word embeddings embedded by the word to beg embedding model.
+
+80
+00:06:45,504 --> 00:06:53,504
+And I'm not gonna get into what this is just now, just know that each word is represented as an embedding that then gets projected into a 3D space.
+
+81
+00:06:53,742 --> 00:06:55,184
+And let's explore this space a bit.
+
+82
+00:06:55,264 --> 00:06:57,904
+Let's zoom in, for example, to this cluster over here.
+
+83
+00:06:58,064 --> 00:07:01,604
+And you see that the words in this cluster are just the US states.
+
+84
+00:07:01,744 --> 00:07:06,144
+We have Colorado, we have Wisconsin, all the words here are just the US space.
+
+85
+00:07:06,286 --> 00:07:10,944
+So you hopefully appreciate that in this space, similar concepts cluster together.
+
+86
+00:07:11,118 --> 00:07:16,224
+Let's zoom into another another cluster here, and this is this seems to be the food-related cluster.
+
+87
+00:07:16,384 --> 00:07:23,264
+We have potato, we have chicken, we have beans, and again, all these word embeddings or token embeddings are related to each other.
+
+88
+00:07:23,470 --> 00:07:31,664
+And you might wonder, how do we get to this point where each word embedding has a meaningful and rich representation of its meaning?
+
+89
+00:07:31,824 --> 00:07:33,744
+And the answer is just training.
+
+90
+00:07:33,934 --> 00:07:41,664
+While we teach GPT to predict the next token, we're also training this word embedding or token embedding to have more and more meaning.
+
+91
+00:07:41,824 --> 00:07:42,064
+Cool.
+
+92
+00:07:42,144 --> 00:07:53,104
+So so far I've given you a 2D example, then we did a 3D example, and now I want you to appreciate that these things don't happen in 2D or 3D, they happen in 768 dimensions.
+
+93
+00:07:53,264 --> 00:07:59,984
+These are the parameters for the GPT 2 model, which was the previous version of GPT 3 before ChatGPT came out.
+
+94
+00:08:00,238 --> 00:08:04,420
+And you'll see that the embedding dimensions here are way better than 2D or 3D.
+
+95
+00:08:04,528 --> 00:08:11,876
+Now, obviously, we can visualize this because I don't know about you, but I can't really think in like five or like 768 dimensions.
+
+96
+00:08:12,128 --> 00:08:22,288
+But all you gotta know is that in this space, each token embedding has meaning encoded into it, and that helps our little GPT here make decisions later on.
+
+97
+00:08:22,414 --> 00:08:31,968
+And just as a side note, this is a project I did last summer where I was embedding human like stories, so stories written by humans, and then stories written by AI.
+
+98
+00:08:32,048 --> 00:08:33,668
+And you can see there's a clear difference.
+
+99
+00:08:33,888 --> 00:08:38,048
+And before we move on, I want to quickly show you how the embedding layer looks in code.
+
+100
+00:08:38,208 --> 00:08:39,728
+And so we have an init function.
+
+101
+00:08:39,808 --> 00:08:46,608
+This is just a class with a forward method, backward method, and then init which just runs at the beginning when we initialize an object.
+
+102
+00:08:46,768 --> 00:08:48,740
+Hopefully, you're familiar with classes.
+
+103
+00:08:49,088 --> 00:08:57,636
+The first thing, and really the only thing we do, is initialize this to some random vector and we make it smaller because this has been proven to work better for initialization.
+
+104
+00:08:57,808 --> 00:09:03,364
+And then when we want to run this embedding layer, we get some inputs, which are just the tokens.
+
+105
+00:09:03,648 --> 00:09:12,368
+And since this is ordered, we just like index into this embedding layer, and for each input we get the embedding vector.
+
+106
+00:09:12,528 --> 00:09:18,768
+We also have a backwards method for the backwards paths but this is more for the next episode, so don't worry too much about this right now.
+
+107
+00:09:18,928 --> 00:09:21,008
+But that's really it, it's really simple.
+
+108
+00:09:21,088 --> 00:09:23,716
+And that's really the first input to GPT.
+
+109
+00:09:23,888 --> 00:09:27,728
+Now, again, after that, we do a lot of mumbo jumbo, which we'll cover next.
+
+110
+00:09:27,888 --> 00:09:34,532
+And now I want to move over to the last layer because these are really the two most important layers the input and the output.
+
+111
+00:09:34,768 --> 00:09:41,188
+Now, to understand how we get the output probabilities and the cross-entropy loss, we first need to understand softmax.
+
+112
+00:09:41,408 --> 00:09:43,168
+Okay, so let's jump right into it.
+
+113
+00:09:43,374 --> 00:09:47,408
+So a softmax, the softmax layer, all it is is this thing here.
+
+114
+00:09:47,568 --> 00:09:50,980
+It's a math operation with exponentials and a sum.
+
+115
+00:09:51,248 --> 00:09:59,888
+And the goal of it is to convert raw final outputs of a neural network, or in our case, of a GPT, into probabilities.
+
+116
+00:10:00,110 --> 00:10:01,188
+The probabilities here.
+
+117
+00:10:01,488 --> 00:10:04,368
+And these raw final output is also called the logit.
+
+118
+00:10:04,608 --> 00:10:11,364
+So for example, no, we talked about how we get the embeddings, we calculate this mumbo jumbo, and at the end we get some numbers here.
+
+119
+00:10:11,502 --> 00:10:16,608
+And the job of the softmax is to convert these numbers into actual probabilities.
+
+120
+00:10:16,688 --> 00:10:21,168
+And remember, probabilities are just some numbers that in total sum up to one.
+
+121
+00:10:21,328 --> 00:10:24,048
+You can see here we have 34, 7, 56.
+
+122
+00:10:24,142 --> 00:10:28,768
+And if you notice, all this sum up to one, and they kind of tell you like what is the probability.
+
+123
+00:10:28,942 --> 00:10:39,940
+For example, in this case, there's a 34% chance of something being a cat, here like a 7% chance of something being a hot dog, and maybe like a 56% chance of something being a pizza.
+
+124
+00:10:40,128 --> 00:10:45,568
+And these probabilities come from raw like logits that we get from GPT or a neural network.
+
+125
+00:10:45,774 --> 00:10:49,008
+Let me give you another example, and more concrete example for GPT.
+
+126
+00:10:49,198 --> 00:10:51,684
+For GPT, we do this for all the tokens.
+
+127
+00:10:51,888 --> 00:10:53,968
+So the input is a sentence, no?
+
+128
+00:10:54,048 --> 00:10:57,248
+And then we ask GPT to predict the next token in that sentence.
+
+129
+00:10:57,408 --> 00:11:00,928
+Let's say this is a vocabulary, this is all the possible words we could say.
+
+130
+00:11:01,088 --> 00:11:03,620
+Imagine if the English dictionary was only these words.
+
+131
+00:11:03,888 --> 00:11:10,288
+We have to assign a probability to each token or word that it come it comes next in this sentence.
+
+132
+00:11:10,478 --> 00:11:13,088
+Okay, so for example, here, I mean I made this up, right?
+
+133
+00:11:13,248 --> 00:11:16,288
+But like let's say the cat is fat, 25% chance.
+
+134
+00:11:16,368 --> 00:11:17,728
+I mean, a lot of cats are fat.
+
+135
+00:11:17,888 --> 00:11:19,808
+It could also be black or white.
+
+136
+00:11:20,014 --> 00:11:21,168
+It cannot be blue, right?
+
+137
+00:11:21,328 --> 00:11:23,808
+I mean, unless you like tint your cat, it's not gonna be blue.
+
+138
+00:11:23,888 --> 00:11:25,568
+So this has like 0% chance.
+
+139
+00:11:25,742 --> 00:11:34,404
+And it could also be smart, but what I want you to take away from this is that basically we assign probabilities to each one of the tokens to see what comes next.
+
+140
+00:11:34,608 --> 00:11:37,316
+And to get these probabilities, we need a softmax.
+
+141
+00:11:37,488 --> 00:11:40,356
+Alright, so let's talk about what exactly a softmax is.
+
+142
+00:11:40,528 --> 00:11:42,128
+And let's first talk about the input.
+
+143
+00:11:42,222 --> 00:11:45,700
+So this X over here represents a vector of dimension D.
+
+144
+00:11:45,888 --> 00:11:50,660
+For example, in here, D would be four because we have four numbers, right?
+
+145
+00:11:50,848 --> 00:11:55,888
+And the first thing we do is do an element-wise exponentiation of this vector.
+
+146
+00:11:56,110 --> 00:12:03,300
+And all this is is taking the first number and doing e to that number, e to the second number, e to the third number, e to 1.1.
+
+147
+00:12:03,408 --> 00:12:04,608
+And then we get the results.
+
+148
+00:12:04,688 --> 00:12:07,328
+And luckily we have calculators, so no need to do this by hand.
+
+149
+00:12:07,598 --> 00:12:13,808
+And remember, e here is 2.71, which is a really important constant in mathematics, and it shows up everywhere.
+
+150
+00:12:13,968 --> 00:12:14,288
+Cool.
+
+151
+00:12:14,448 --> 00:12:21,188
+Once we have that, we look at the denominator of this fraction, and all we do here is just sum up what we already calculated.
+
+152
+00:12:21,328 --> 00:12:27,008
+So 0.04 plus 1.82 plus 0.4 plus 3 gives us this number.
+
+153
+00:12:27,182 --> 00:12:29,540
+And there's a key difference here that I want you to notice.
+
+154
+00:12:30,048 --> 00:12:32,368
+This is an element wise operation.
+
+155
+00:12:32,448 --> 00:12:36,208
+So we get a vector and we get a vector as the output.
+
+156
+00:12:36,624 --> 00:12:38,544
+But this is a reduce operation.
+
+157
+00:12:38,704 --> 00:12:41,744
+We get a vector, and the output is just one number.
+
+158
+00:12:41,934 --> 00:12:42,224
+Cool.
+
+159
+00:12:42,304 --> 00:12:45,156
+Once we have that, the last step is just dividing everything up.
+
+160
+00:12:45,424 --> 00:12:58,544
+So we take this thing from from this thing we just calculate it and then we divide everything by the denominator, which is what we also calculate it and we get some beautiful probabilities, which is the example also here.
+
+161
+00:12:58,734 --> 00:13:00,452
+And look, they all sum up to one.
+
+162
+00:13:00,544 --> 00:13:03,108
+So it's doing the job that we want softmax to do.
+
+163
+00:13:03,264 --> 00:13:04,944
+Now, how does this look in code?
+
+164
+00:13:05,104 --> 00:13:06,464
+Well, it's really simple.
+
+165
+00:13:06,624 --> 00:13:09,344
+We just literally follow the math formula.
+
+166
+00:13:09,584 --> 00:13:15,664
+We do NumPy.exp to the x vector divided by the sum of the same quantity.
+
+167
+00:13:15,886 --> 00:13:16,624
+And that's really it.
+
+168
+00:13:16,718 --> 00:13:23,620
+And if you haven't worked with numpy before, it's just the Python package that allows you to do math operations super duper fast.
+
+169
+00:13:23,886 --> 00:13:24,544
+All right, perfect.
+
+170
+00:13:24,624 --> 00:13:28,064
+Let's jump into the terminal here and I'll show you exactly how this works.
+
+171
+00:13:28,304 --> 00:13:29,572
+Let's first import numpy.
+
+172
+00:13:29,824 --> 00:13:30,384
+Beautiful.
+
+173
+00:13:30,624 --> 00:13:33,184
+And then the first thing I'm going to do is define a softmax.
+
+174
+00:13:33,358 --> 00:13:36,944
+Softmax function, the same thing we literally just looked like a second ago.
+
+175
+00:13:37,104 --> 00:13:37,424
+Cool.
+
+176
+00:13:37,504 --> 00:13:40,868
+So now it's defined and we have our softmax function here.
+
+177
+00:13:41,104 --> 00:13:43,940
+Let's just do the same example we just calculated.
+
+178
+00:13:44,064 --> 00:13:47,344
+So let's do input equals np.array.
+
+179
+00:13:47,502 --> 00:13:50,864
+And these are just the same numbers I just wrote like a second ago.
+
+180
+00:13:51,024 --> 00:13:53,184
+And I'm also doing something that I'll explain later.
+
+181
+00:13:53,344 --> 00:13:54,532
+Don't worry too much about it right now.
+
+182
+00:13:54,704 --> 00:13:54,944
+Cool.
+
+183
+00:13:55,024 --> 00:13:56,224
+So we have our input.
+
+184
+00:13:56,494 --> 00:13:56,964
+Beautiful.
+
+185
+00:13:57,184 --> 00:13:59,428
+Now let's pass the input to our softmax.
+
+186
+00:14:00,334 --> 00:14:05,184
+And beautiful, we have literally the probabilities we just calculated in the example like a second ago.
+
+187
+00:14:05,344 --> 00:14:05,584
+Cool.
+
+188
+00:14:05,744 --> 00:14:06,864
+But let me show you something.
+
+189
+00:14:07,024 --> 00:14:08,304
+Let's do input two.
+
+190
+00:14:08,544 --> 00:14:10,224
+Okay, let's switch this here.
+
+191
+00:14:10,382 --> 00:14:15,024
+And then the last number, we're gonna add one number, which is gonna be like a really large number.
+
+192
+00:14:15,184 --> 00:14:18,532
+So 27075, let's say.
+
+193
+00:14:18,638 --> 00:14:20,704
+Okay, so let's pass softmax.
+
+194
+00:14:20,784 --> 00:14:24,580
+Let's put this this input two, and boom, we get a bunch of errors.
+
+195
+00:14:24,910 --> 00:14:31,780
+Like we get some zeros over here, we even get a NAN value, and it says runtime warning overflow encountered in exp.
+
+196
+00:14:32,144 --> 00:14:33,184
+So what's happening here?
+
+197
+00:14:33,344 --> 00:14:45,264
+Well, we have numerical instability, and this basically means that computers are not perfect, and the way we represent numbers in computers sometimes doesn't reflect that through mathematical values that we should be getting.
+
+198
+00:14:45,424 --> 00:15:02,624
+And in this case, what is happening is that when we put such a large number compared to the others here, when we exponentiate this number, we do e to the 275, we get a number that's literally larger than the largest number that this type can represent, this numerical type.
+
+199
+00:15:02,784 --> 00:15:05,924
+And so that's why we get like an and a bunch of errors here.
+
+200
+00:15:06,144 --> 00:15:07,652
+So what is the solution to this?
+
+201
+00:15:07,918 --> 00:15:15,620
+Well, there's a really simple solution, which is just to subtract the max logit, subtract the largest value here and just pass that to the softmax.
+
+202
+00:15:15,984 --> 00:15:18,944
+And that's literally what we do, and it works like magic.
+
+203
+00:15:19,184 --> 00:15:22,064
+But let me convince you of why this works.
+
+204
+00:15:22,304 --> 00:15:25,104
+And if this is too much for you, you can skip this part.
+
+205
+00:15:25,184 --> 00:15:28,864
+I'm quickly gonna explain why softmax is actually shift invariant.
+
+206
+00:15:29,024 --> 00:15:33,412
+So if you subtract the maximum, the softmax operation stays the same.
+
+207
+00:15:33,550 --> 00:15:41,184
+So all this math is just to prove that if we add a constant and we put this constant inside the exponential, nothing changes.
+
+208
+00:15:41,344 --> 00:15:44,544
+This expression is literally the same as this expression.
+
+209
+00:15:44,718 --> 00:15:54,144
+But the nice thing about this expression is that we can subtract the large number, the largest number in the array, and then we have no numerical instability.
+
+210
+00:15:54,304 --> 00:15:57,904
+And we do this through some logarithmic properties that I'm not gonna explain right now.
+
+211
+00:15:58,094 --> 00:16:01,796
+But the end result is that we can calculate softmax in a numerical stable way.
+
+212
+00:16:01,934 --> 00:16:03,664
+And this is the code for softmax here.
+
+213
+00:16:03,744 --> 00:16:05,424
+You can see it's nothing fancy.
+
+214
+00:16:05,504 --> 00:16:10,784
+We just subtract the max from the inputs and then we just do the same softmax operation as before.
+
+215
+00:16:10,944 --> 00:16:13,344
+And again, you can literally see this in the GPT code.
+
+216
+00:16:13,424 --> 00:16:23,076
+We have our softmax here, we calculate the max logit with npmax, and then we do the same, the classic softmax operation, and we return this value.
+
+217
+00:16:23,264 --> 00:16:29,892
+We also save the output of the softmax because we need it for the backwards pass, as you can see here, but don't worry too much about that right now.
+
+218
+00:16:29,984 --> 00:16:46,628
+Now, the reason I'm explaining to you this right now, and this might be boring for some, but a stable softmax, it's kind of important if you want to do this in NumPy, because softmax is also used in the attention layer, and it's really important when you calculate the output probabilities, which at the end of the day is the whole point of a GPT.
+
+219
+00:16:46,784 --> 00:16:52,144
+Also, if you're interested in this, Jake Modi has a great blog post about this where I learned most of this information.
+
+220
+00:16:52,398 --> 00:16:52,624
+Cool.
+
+221
+00:16:52,704 --> 00:16:56,900
+So now we have the softmax and we understand how we get the output probabilities.
+
+222
+00:16:57,294 --> 00:17:02,116
+And now from the output probabilities, we need to calculate the cross entropy loss.
+
+223
+00:17:02,384 --> 00:17:08,784
+And this is more important when we train, but I think I'm gonna explain it in this episode because it's so crucial to how I did this project.
+
+224
+00:17:09,166 --> 00:17:15,172
+So, cross-entropy loss is basically just a way to measure how bad our GPT is.
+
+225
+00:17:15,470 --> 00:17:22,464
+And all it does is assign a numerical value that represents how bad our GPT is at predicting the next token.
+
+226
+00:17:22,670 --> 00:17:25,156
+So this L here, this is the symbol for cross-entropy loss.
+
+227
+00:17:25,424 --> 00:17:28,144
+Then we do a sum over all the possible output classes.
+
+228
+00:17:28,304 --> 00:17:31,264
+In our case, this is all the possible tokens in our vocabulary.
+
+229
+00:17:31,424 --> 00:17:39,904
+And the sum is the sum of the product of the target probabilities or labels times the natural logarithm of the softmax prediction.
+
+230
+00:17:39,984 --> 00:17:43,104
+So the softmax we just calculated like a minute ago.
+
+231
+00:17:43,278 --> 00:17:44,784
+Now this seems pretty abstract.
+
+232
+00:17:44,944 --> 00:17:46,212
+Let me give you a clear example.
+
+233
+00:17:46,464 --> 00:17:49,344
+Let's say we ask our GPT to predict the sentence.
+
+234
+00:17:49,390 --> 00:17:53,984
+I love green blank Obviously, the answer here should be I love green code.
+
+235
+00:17:54,144 --> 00:18:00,484
+But let's say our GPT is really stupid and predicts I love green dumb, which obviously makes no sense.
+
+236
+00:18:00,784 --> 00:18:04,260
+In this example, the target probabilities will look like this.
+
+237
+00:18:04,544 --> 00:18:09,584
+Everything should be zero, and then there should be a hundred percent chance of this being green code.
+
+238
+00:18:09,678 --> 00:18:10,944
+And remember, these are the labels.
+
+239
+00:18:11,024 --> 00:18:15,264
+So this is this is what our probability distribution should look like.
+
+240
+00:18:15,504 --> 00:18:19,424
+But this is what Jeep our GPT predicts, which is not good.
+
+241
+00:18:19,584 --> 00:18:29,824
+You see that the token that GPT thinks should come after this should be dumb, followed by some probability that it's code, but this is obviously wrong, and we need this to look more like this.
+
+242
+00:18:30,030 --> 00:18:32,292
+And this is where cross-entropy loss comes in.
+
+243
+00:18:32,464 --> 00:18:37,824
+We need a way to quantify how wrong this is so we can update our model and make it better.
+
+244
+00:18:37,934 --> 00:18:42,064
+And let me show you how we would calculate cross-entropy loss in this specific example.
+
+245
+00:18:42,286 --> 00:18:46,944
+So the formula is this, and we first start with like the really token.
+
+246
+00:18:47,024 --> 00:18:58,564
+And the really token has a 0% percent chance of in the target probabilities, so we do 0 times the natural logarithm of the predicted probability after the softmax, which is 0.1.
+
+247
+00:18:58,704 --> 00:19:00,544
+And this obviously goes to 0.
+
+248
+00:19:00,814 --> 00:19:05,504
+Same for the videos, same for dumb, same for i, same for green, which is all of this here.
+
+249
+00:19:05,678 --> 00:19:09,984
+And the last one, which is the correct one, has a 1 here in this yi.
+
+250
+00:19:10,254 --> 00:19:17,584
+So we put a 1, and then we multiply this by the natural logarithm of this predicted probability, which in this case is 0.21.
+
+251
+00:19:17,806 --> 00:19:25,156
+And if you put this in a calculator, it will give this number right here, which is our loss, or basically how wrong our model is.
+
+252
+00:19:25,422 --> 00:19:28,304
+So let me give you an intuition why we use this formula.
+
+253
+00:19:28,464 --> 00:19:32,544
+If you remember from high school, this is the graph of the natural logarithm.
+
+254
+00:19:32,704 --> 00:19:36,484
+Now, here where we have a 1, it means that this is the correct class.
+
+255
+00:19:36,704 --> 00:19:42,544
+So all the formula does is zero out everything else and we look at what is the probability of this class.
+
+256
+00:19:42,766 --> 00:19:44,324
+We see that it's 0.21.
+
+257
+00:19:44,624 --> 00:19:50,944
+And since these are probabilities, if you look at the graph of the logarithm, they can only be between 0 and 1.
+
+258
+00:19:51,024 --> 00:19:53,104
+So they can only be in this region over here.
+
+259
+00:19:53,264 --> 00:19:57,984
+And you can see that the closer it is to 1, the output will be 0.
+
+260
+00:19:58,144 --> 00:20:00,224
+And obviously, we want our loss to decrease.
+
+261
+00:20:00,384 --> 00:20:02,404
+We want our error to be as low as possible.
+
+262
+00:20:02,784 --> 00:20:09,344
+Whereas if this predicted probability is further away from 1, it will go towards like negative infinity.
+
+263
+00:20:09,424 --> 00:20:12,704
+And that's actually why we have an infinity in in front of the formula.
+
+264
+00:20:12,784 --> 00:20:15,664
+So we flip the sign and we get some really large number.
+
+265
+00:20:15,904 --> 00:20:22,144
+In this case, we have a loss of 1.56, which comes from this predicted probability of 0.21.
+
+266
+00:20:22,304 --> 00:20:25,264
+And this is basically all there is to cross entropy loss.
+
+267
+00:20:25,344 --> 00:20:29,220
+It's just a way to measure how bad our GPT is at predicting the Nets token.
+
+268
+00:20:29,550 --> 00:20:37,824
+And we'll see that in the next episode, we use this loss to calculate all the updates to our parameters to make our GPT better and better.
+
+269
+00:20:37,984 --> 00:20:39,184
+That's why it's so important.
+
+270
+00:20:39,470 --> 00:20:43,824
+And because cross-entropy loss is so important, we need to make sure it's reliable.
+
+271
+00:20:44,078 --> 00:20:47,664
+So here to illustrate this, I have the same formula as above.
+
+272
+00:20:47,744 --> 00:20:49,184
+I just copied down here.
+
+273
+00:20:49,344 --> 00:20:56,304
+And now with some mathematical operations, we can expand this to be the sum of the case where the label is correct.
+
+274
+00:20:56,430 --> 00:21:00,224
+This would be this case, and then everything else, which is all of these.
+
+275
+00:21:00,464 --> 00:21:04,224
+And since all of this is zero, this just becomes zero.
+
+276
+00:21:04,430 --> 00:21:06,064
+And since this is one, this becomes one.
+
+277
+00:21:06,304 --> 00:21:16,068
+So in reality, the cross entropy loss is just the negative loss of the softmax of the logist, so the of the logic at the correct token.
+
+278
+00:21:17,294 --> 00:21:26,256
+But we have a problem because in this formula, if we input here a zero inside the lock, this will blow up to minus infinity, which is something that we don't want.
+
+279
+00:21:26,478 --> 00:21:28,256
+Let me give you an example so you understand what I mean.
+
+280
+00:21:28,366 --> 00:21:30,884
+Let's say after a SOG max, we get something like this.
+
+281
+00:21:31,056 --> 00:21:39,204
+Our model is super confident that the correct token is the last one and assigns a hundred percent chance to that one and a zero percent chance to everything else.
+
+282
+00:21:39,536 --> 00:21:44,416
+But let's say that the actually correct token is the second one.
+
+283
+00:21:44,686 --> 00:21:46,336
+So it would be zero, one, two.
+
+284
+00:21:46,576 --> 00:21:47,856
+So the correct one is this one.
+
+285
+00:21:48,046 --> 00:21:50,096
+So our model is really, really wrong.
+
+286
+00:21:50,286 --> 00:22:03,056
+Let's define cross-entropy loss to be the formula we just explained like a second ago, where we're just indexing into the correct solve max solve max output, which will be zero, and then we calculate the log of that.
+
+287
+00:22:03,182 --> 00:22:09,536
+Now you might guess what's gonna happen if I do this, which is that we're gonna take the log of zero.
+
+288
+00:22:09,710 --> 00:22:14,256
+And that's not allowed because we get infinity, which is not something that we like.
+
+289
+00:22:14,510 --> 00:22:15,396
+So we need to fix this.
+
+290
+00:22:15,694 --> 00:22:16,576
+And how do we fix this?
+
+291
+00:22:16,656 --> 00:22:27,108
+Well, surprise, surprise, more math. We take this expression, which is just this part of the expression, which equals this thing, really, because we just substitute the formula for softmax here.
+
+292
+00:22:27,296 --> 00:22:33,136
+Then using the properties of logarithms, we expand this to this, because fractions turn into subtractions.
+
+293
+00:22:33,296 --> 00:22:41,456
+Then using more properties of logarithms, we take this whole thing out and we get the natural logarithm of e, which is just one.
+
+294
+00:22:41,776 --> 00:22:45,936
+And finally, we have this expression where x, each x, is the logits.
+
+295
+00:22:46,176 --> 00:22:49,936
+So remember before the softmax, we have this like thing here.
+
+296
+00:22:50,096 --> 00:22:50,948
+These are the logits.
+
+297
+00:22:51,296 --> 00:22:59,456
+So we get all the logits, we subtract again by the largest value in that vector, and then we calculate the negative love of the sum.
+
+298
+00:22:59,536 --> 00:23:02,244
+And this comes from the softmax, if you remember.
+
+299
+00:23:02,416 --> 00:23:07,216
+And this is how we calculate cross-entropy loss, and it's the most reliable way to do so.
+
+300
+00:23:07,406 --> 00:23:09,136
+And again, you can clearly see this in the code.
+
+301
+00:23:09,216 --> 00:23:19,776
+If we go to cross-entropy loss with softmax, because the softmax is integrated within cross-entropy loss, we have the same thing as softmax, so we calculate the max number, same as here.
+
+302
+00:23:19,950 --> 00:23:22,496
+Then we calculate the difference, and we do this thing.
+
+303
+00:23:22,816 --> 00:23:25,936
+This is the math formula I just explained a second ago.
+
+304
+00:23:26,096 --> 00:23:35,204
+The max number plus the logarithm, we subtract this from the logit, this is a flat array, and we index at the correct labels.
+
+305
+00:23:35,534 --> 00:23:44,096
+Finally, we also sum everything up, and the sum is because these numpy arrays also have a batch dimension, but you don't need to know about this right now.
+
+306
+00:23:44,176 --> 00:23:45,776
+We'll get to this in the next episode.
+
+307
+00:23:45,870 --> 00:23:49,828
+And spoiler, this is actually what allows us to train our GPT model.
+
+308
+00:23:50,016 --> 00:23:58,244
+This is actually a training run where I use all the code I'm showing you to train a GPT from scratch only using NumPy, but we'll see more of that in the next episode.
+
+309
+00:23:58,416 --> 00:24:01,316
+For now, we have explained how the input works.
+
+310
+00:24:02,016 --> 00:24:08,900
+we skip all of this here, and we explain how soft mic works, which is really important for cross-entropy laws, but also for attention.
+
+311
+00:24:09,296 --> 00:24:16,804
+And then we now know what the output of our GPT is, which is probabilities, and we know how to measure how wrong our GPT is.
+
+312
+00:24:17,262 --> 00:24:22,660
+Now, for the last part and probably the longest part of this video, we're going to explain the transformer block.
+
+313
+00:24:22,896 --> 00:24:29,616
+And we're going to start with attention, which is arguably the hardest part of the GPT, but also the most critical.
+
+314
+00:24:29,856 --> 00:24:30,176
+Cool.
+
+315
+00:24:30,256 --> 00:24:40,420
+So to understand attention, I'm first going to give you a bit of a background so you understand why it's needed, and then I'm going to give you step-by-step examples so you understand everything.
+
+316
+00:24:40,736 --> 00:24:53,124
+And the reason attention was invented is because before transformers, we had these things called recurrent neural networks, which were deep learning architectures that actually worked pretty well, but they had a problem.
+
+317
+00:24:53,376 --> 00:24:57,056
+You see, in RNNs, we have an encoder and a decoder.
+
+318
+00:24:57,262 --> 00:25:04,416
+An encoder, the only job an encoder has is to represent an input sentence into some sort of embedding representation.
+
+319
+00:25:04,622 --> 00:25:10,976
+Then the decoder takes this representation along with a start of sentence and predicts next token.
+
+320
+00:25:11,118 --> 00:25:12,996
+The input is I love green code videos.
+
+321
+00:25:13,166 --> 00:25:18,700
+The decoder takes this embedding, which represents the inputs, and then predicts the next token.
+
+322
+00:25:18,896 --> 00:25:20,484
+But I don't know if you see a problem with this.
+
+323
+00:25:20,718 --> 00:25:25,348
+This embedding vector is just a sequence of numbers of fixed length.
+
+324
+00:25:25,550 --> 00:25:33,444
+So basically, we're trying to encode the whole meaning of the sentence in just a few numbers, which is fine if we have like a really short text.
+
+325
+00:25:33,646 --> 00:25:37,476
+But imagine we have to encode a whole book or like a really long paragraph.
+
+326
+00:25:37,696 --> 00:25:41,792
+How are you gonna encode that in just Like this thing here.
+
+327
+00:25:41,966 --> 00:25:44,132
+So this creates a huge bottleneck.
+
+328
+00:25:44,352 --> 00:25:46,112
+Okay, so how do they solve this?
+
+329
+00:25:46,272 --> 00:26:05,712
+Well, there was this paper by some really big names in the AI space that proposed that instead of like encoding everything in this embedding vector, what if when we're predicting with the decoder, we also give it access to everything here, and like the internal representation of the encoder at each step.
+
+330
+00:26:05,872 --> 00:26:12,420
+And then this, the the the inputs, we weigh them by how important they are to predict this token.
+
+331
+00:26:12,672 --> 00:26:15,952
+And for each token we're predicting, we also have all of this arrow.
+
+332
+00:26:16,032 --> 00:26:21,392
+So every time we need to predict the next token, we have access to all of the information from the encoder.
+
+333
+00:26:21,552 --> 00:26:24,484
+Now, this is pretty cool, and it actually worked way better.
+
+334
+00:26:24,686 --> 00:26:32,992
+But then some people at Google in 2017, if I'm not mistaken, they came up with attention is all you need, which is probably the most famous paper in all of AI.
+
+335
+00:26:33,152 --> 00:26:42,752
+And basically what they proposed is that instead of doing this sequentially every time, what if we do everything at once and we just keep the attention part?
+
+336
+00:26:42,912 --> 00:26:45,860
+Now that's a pretty big summary, but that's basically what they did.
+
+337
+00:26:46,030 --> 00:26:50,660
+And they came up with a transformer architecture, which also had an encoder and a decoder.
+
+338
+00:26:50,798 --> 00:26:59,392
+And then in 2018-2019, some people at OpenAI said, Well, what if we just delete this whole encoder thing and we just keep the decoder?
+
+339
+00:26:59,552 --> 00:27:01,188
+And that's what a GPT is.
+
+340
+00:27:01,392 --> 00:27:04,164
+In fact, GPTs are decoder-only models.
+
+341
+00:27:04,462 --> 00:27:04,752
+Cool.
+
+342
+00:27:04,832 --> 00:27:17,632
+Now, to understand how they did this, we're gonna first create an easy self-attention and we're gonna increase the difficulty until we reach to multi-head attention, which is basically what a GPT or a transformer has.
+
+343
+00:27:17,838 --> 00:27:21,312
+And this whole thing, I didn't come up with this idea to explain attention.
+
+344
+00:27:21,774 --> 00:27:25,552
+This comes from a book I read, a really good book by Sebastian Rajka.
+
+345
+00:27:25,646 --> 00:27:29,792
+Hopefully I'm pronouncing that right, called Build a Large Language Model from Scratch.
+
+346
+00:27:29,952 --> 00:27:30,992
+And it's a really good book.
+
+347
+00:27:31,152 --> 00:27:32,068
+I recommend you buy it.
+
+348
+00:27:32,272 --> 00:27:32,512
+Cool.
+
+349
+00:27:32,672 --> 00:27:40,580
+So to understand attention, we're gonna use this example phrase, which I used also in the videos, which is I love green code videos.
+
+350
+00:27:40,832 --> 00:27:46,436
+We're assuming that we already converted this sentence to tokens and then these tokens into embeddings.
+
+351
+00:27:46,672 --> 00:27:49,552
+So let's jump into the code to see what this looks like.
+
+352
+00:27:49,712 --> 00:27:49,952
+Cool.
+
+353
+00:27:50,062 --> 00:27:52,004
+So this is gonna be the notebook we're gonna use.
+
+354
+00:27:52,302 --> 00:28:03,972
+And if you're not familiar with notebooks, they're just a way to run code, and it's like really easy because you can see the like if I run this, it just runs in the cell, and I also can have like images, and it's pretty cool.
+
+355
+00:28:04,272 --> 00:28:04,548
+Nice.
+
+356
+00:28:04,878 --> 00:28:07,232
+So we're gonna import numpy, as always.
+
+357
+00:28:07,392 --> 00:28:12,356
+We love numpy, and then we're gonna start with self-attention with no trendable weights.
+
+358
+00:28:12,782 --> 00:28:14,660
+Okay, and explain exactly what this means.
+
+359
+00:28:14,912 --> 00:28:19,332
+But first, for this entire notebook, we're gonna have this input.
+
+360
+00:28:19,712 --> 00:28:26,724
+Like every single attention version we have will have this input, which is just the embeddings of each of the tokens.
+
+361
+00:28:27,086 --> 00:28:27,460
+Cool.
+
+362
+00:28:27,632 --> 00:28:30,592
+So we have five tokens here.
+
+363
+00:28:30,672 --> 00:28:39,872
+I love green code videos, and for this whole notebook, the embedding dimension of each of the tokens will be four, just to keep this manageable.
+
+364
+00:28:40,032 --> 00:28:44,868
+Now, the first thing we're gonna look at is self-attention for a single embedding.
+
+365
+00:28:45,166 --> 00:28:49,188
+So let's jump into the iPad and I can show you exactly how this works.
+
+366
+00:28:49,422 --> 00:28:54,272
+First of all, to give you a bit of context, remember that we have this example sentence.
+
+367
+00:28:54,510 --> 00:28:58,724
+I love green code videos, but right now we are at the beginning of the GPT.
+
+368
+00:28:59,152 --> 00:29:04,192
+So this embedding or this token has not communicated with any of the other tokens.
+
+369
+00:29:04,272 --> 00:29:06,724
+It just knows its meaning, it just knows green.
+
+370
+00:29:06,832 --> 00:29:12,112
+And so what I've done here is I've copied this green embedding, which is this thing here.
+
+371
+00:29:12,272 --> 00:29:15,472
+I just literally copied this and brought it here.
+
+372
+00:29:15,712 --> 00:29:20,356
+Okay, so how do we communicate this green embedding with everything else?
+
+373
+00:29:20,912 --> 00:29:32,256
+Well, what in what we do in self attention is basically do a dot product of every single Other embedding with the green embedding, which is this one.
+
+374
+00:29:32,416 --> 00:29:33,616
+Now, why do we do this?
+
+375
+00:29:33,776 --> 00:29:37,616
+Well, a dot product kind of measures like a similarity score.
+
+376
+00:29:38,062 --> 00:29:41,216
+Like, how similar is this thing with itself?
+
+377
+00:29:41,296 --> 00:29:44,016
+What well, like probably like really similar, right?
+
+378
+00:29:44,142 --> 00:29:45,060
+It's like itself.
+
+379
+00:29:45,296 --> 00:29:48,896
+But green with videos, well, that doesn't make much sense.
+
+380
+00:29:49,056 --> 00:29:51,296
+And we do a dot product to calculate the similarity.
+
+381
+00:29:51,536 --> 00:29:53,776
+So we take this thing and a dot product.
+
+382
+00:29:53,856 --> 00:30:01,056
+If you don't remember or don't recall, it's basically we multiply this by this, this by this, this by this.
+
+383
+00:30:01,136 --> 00:30:04,336
+So like it's an element-wise multiplication, okay?
+
+384
+00:30:04,558 --> 00:30:07,376
+And then we sum everything up and we get a score.
+
+385
+00:30:07,630 --> 00:30:15,684
+Okay, so now we have like the scores, which is a similarity of this embedding of green with every single other embedding in the sentence.
+
+386
+00:30:15,950 --> 00:30:16,176
+Cool.
+
+387
+00:30:16,256 --> 00:30:19,936
+Now you'll notice that these scores, they don't really add up to one.
+
+388
+00:30:20,110 --> 00:30:24,068
+So this is we use when we use a softmax, which we learned about before.
+
+389
+00:30:24,270 --> 00:30:29,316
+And we want to make sure this all the all of these scores basically sum up to one.
+
+390
+00:30:29,536 --> 00:30:32,324
+And basically now we have what we call weights.
+
+391
+00:30:32,782 --> 00:30:49,216
+So these are basically just the similarity scores, but they add up to one so that we can weigh each of these embeddings by its weight to sum everything up and get a new embedding for the word green that takes into account everything in its proximity.
+
+392
+00:30:49,456 --> 00:30:51,236
+Perfect, let's jump here into the code.
+
+393
+00:30:51,536 --> 00:31:03,296
+And basically, all we're doing here so far is just indexing into this previously what I previously mentioned, this input attention matrix, which just has the embeddings for each of the tokens.
+
+394
+00:31:03,470 --> 00:31:09,028
+So, for example, for green, we have these four numbers, which are the same as the example, so everything makes sense.
+
+395
+00:31:09,536 --> 00:31:16,516
+And we're just index into this thing, into this this matrix, and now we have the query vector here, which is the same as the example.
+
+396
+00:31:17,134 --> 00:31:17,508
+Nice.
+
+397
+00:31:17,710 --> 00:31:20,740
+Now what we have to do is basically do the dot product, okay?
+
+398
+00:31:21,056 --> 00:31:32,016
+And the the way we do that in in numpy is we do vector dot dot, which is kind of confusing, I guess, and then the other vector you want to dot product with, okay?
+
+399
+00:31:32,096 --> 00:31:33,936
+And if we run this, we get these numbers.
+
+400
+00:31:34,096 --> 00:31:34,496
+Beautiful.
+
+401
+00:31:34,670 --> 00:31:45,136
+The reason there is like this at symbol here is because this in numpy you can also do by this add operator, and you get exactly the same thing.
+
+402
+00:31:45,326 --> 00:31:46,256
+So that's why I do it.
+
+403
+00:31:46,446 --> 00:31:56,452
+But yeah, basically there's that, and then we store this list of attention scores into just a numpy array, which is this thing here, which is the same as the example.
+
+404
+00:31:56,846 --> 00:32:06,736
+Now we have the scores, we define a softmax, which luckily we know how to do, so I'm gonna skip this whole explanation, and basically we just apply this to the to the to the to the scores.
+
+405
+00:32:06,816 --> 00:32:12,256
+We apply a softmax so it's all nice and sums up to one, which you can clearly see here.
+
+406
+00:32:12,494 --> 00:32:12,736
+Cool.
+
+407
+00:32:12,816 --> 00:32:16,388
+And now we have the attention weights, which is what we wanted.
+
+408
+00:32:16,496 --> 00:32:23,616
+Now we have everything summed up to one, and we have a way to know what is more important to this green vector right here.
+
+409
+00:32:23,790 --> 00:32:31,876
+And we literally just take every weight of this of this of the attention weights, and we just multiply it by each of the token embeddings.
+
+410
+00:32:32,176 --> 00:32:37,936
+Obviously, we do this with a for loop because we're programmers and we're lazy, so we don't want to write all this thing out.
+
+411
+00:32:38,016 --> 00:32:42,496
+But I just I also wrote this whole thing out so you see like that it's basically the same.
+
+412
+00:32:42,656 --> 00:32:49,296
+We just take the first attention weight and multiply it by the first token embedding, the the second by the second, blah blah.
+
+413
+00:32:49,376 --> 00:32:54,628
+We sum everything up, and now we have uh context embedding, which is also aware of its surroundings.
+
+414
+00:32:54,896 --> 00:32:55,136
+Cool.
+
+415
+00:32:55,296 --> 00:33:01,936
+Now that we know how to do this for just a single vector, let's do everything all at once for every other vector.
+
+416
+00:33:02,016 --> 00:33:06,532
+Because remember, like every token has to communicate with every other token.
+
+417
+00:33:06,760 --> 00:33:10,884
+and we just we have to update every embedding, not just the green embedding.
+
+418
+00:33:11,056 --> 00:33:20,644
+And I'll try to convince you that this thing is this thing is basically the same as this thing, just much more efficient and doing everything all at once.
+
+419
+00:33:21,198 --> 00:33:28,016
+And to understand this, you kind of need to be familiar with how matrix multiplication works and what is a transpose.
+
+420
+00:33:28,654 --> 00:33:33,252
+But for those who don't know, I'll just explain really quickly so you have like a bit of background.
+
+421
+00:33:33,456 --> 00:33:34,736
+So this is a matrix, no?
+
+422
+00:33:34,816 --> 00:33:36,336
+This is the same matrix as before.
+
+423
+00:33:36,416 --> 00:33:39,396
+We just copied it here and it's like all together now.
+
+424
+00:33:39,726 --> 00:33:42,656
+And basically, what it transposes, this this T here.
+
+425
+00:33:43,246 --> 00:33:48,644
+What we're doing is taking this matrix and swapping the rows for the columns.
+
+426
+00:33:49,006 --> 00:33:51,748
+So for example, you see this token embedding here.
+
+427
+00:33:52,718 --> 00:33:56,016
+if you transpose it, this row will become this column.
+
+428
+00:33:56,176 --> 00:34:01,092
+And you can like check out that these are exactly the same numbers.
+
+429
+00:34:01,678 --> 00:34:04,336
+And we do this for the for the whole matrix.
+
+430
+00:34:04,416 --> 00:34:07,856
+So this love embedding, now it's like vertical.
+
+431
+00:34:08,046 --> 00:34:09,732
+Okay, so now we know what a transpose is.
+
+432
+00:34:10,382 --> 00:34:13,380
+Let's see what this matrix multiplication is doing.
+
+433
+00:34:13,616 --> 00:34:24,324
+All we do with a matrix multiply is we take the first row here, so these four numbers, and we element-wise multiply it by the first column of this transpose matrix.
+
+434
+00:34:24,814 --> 00:34:26,496
+But this with this could work with any matrix.
+
+435
+00:34:26,656 --> 00:34:36,452
+Let's say we have like a large matrix, we would also take the first row and multiply by the first column, and this will give us the first entry, the first entry here.
+
+436
+00:34:36,816 --> 00:34:39,236
+Let's let's take a look at the example before.
+
+437
+00:34:39,456 --> 00:34:49,124
+When we multiply this green, when we do the dot product between the green embedding and itself, and and we get this number back.
+
+438
+00:34:49,966 --> 00:34:53,028
+so if we look here, this is where the green embedding is.
+
+439
+00:34:53,454 --> 00:35:05,776
+And in matrix multiplication, we do this for the first with the first row and the first column, but we also do the first row and the second column and the third column and the fourth column and the fifth column, and that's how we get all of these numbers.
+
+440
+00:35:06,094 --> 00:35:20,416
+So for the green embedding here, if we make this is the third row, and if we dot product it or like element-wise, multiply it by this whole thing here, this means we should get something which is really similar to the to the last example.
+
+441
+00:35:20,496 --> 00:35:22,016
+And in fact, it's exactly the same thing.
+
+442
+00:35:22,158 --> 00:35:29,376
+It just rounded, it's it's rounded, but this is 1.147, and this we just get the same thing, but it's rounded, so it's nicer to see.
+
+443
+00:35:29,582 --> 00:35:35,652
+Okay, and let me just give you like a final example just to like 100% convince you that this is how it works.
+
+444
+00:35:35,936 --> 00:35:40,496
+Let's do let's see where this dot product is in the in the bigger example.
+
+445
+00:35:40,656 --> 00:35:43,056
+So let we're here, we're dot producting.
+
+446
+00:35:43,136 --> 00:35:45,188
+I'm using this as a verb, I don't know if it's a verb.
+
+447
+00:35:45,710 --> 00:35:48,932
+We're doing the dot product between code and green.
+
+448
+00:35:49,070 --> 00:35:55,376
+Okay, so we do this thing, it's element-wise, remember, multiplication, and then we sum everything up and we get this number.
+
+449
+00:35:55,536 --> 00:35:57,616
+Okay, so we're gonna go here.
+
+450
+00:35:57,696 --> 00:36:03,376
+So this is code, this is the fourth row, and we multiply by this green vector.
+
+451
+00:36:03,536 --> 00:36:05,856
+So fourth row, third column.
+
+452
+00:36:06,016 --> 00:36:13,188
+And if we go here, fourth row, third column, which is 0.81, which is the same thing here.
+
+453
+00:36:13,454 --> 00:36:18,976
+So if you realize we're just doing this, but basically for everything all at once.
+
+454
+00:36:19,150 --> 00:36:19,376
+Cool.
+
+455
+00:36:19,456 --> 00:36:22,176
+So now we have the scores, and again, really simple.
+
+456
+00:36:22,256 --> 00:36:25,456
+We apply a softmax, so everything is nice and sums up to one.
+
+457
+00:36:25,710 --> 00:36:30,576
+And again, I'll convince you that this is the same thing we're doing before, and we have the scores, and now we have the weights.
+
+458
+00:36:30,656 --> 00:36:38,496
+So 0.17, 0.2, 0.3, so this should be here: 0.17, 0.21, 0.3.
+
+459
+00:36:38,736 --> 00:36:40,016
+So it's the same thing here.
+
+460
+00:36:40,176 --> 00:36:40,484
+Cool.
+
+461
+00:36:40,656 --> 00:36:50,736
+So now for each token, we have like these really nice weights that basically tell us how much attention we should be paying to every single other token.
+
+462
+00:36:50,896 --> 00:36:51,216
+Cool.
+
+463
+00:36:51,376 --> 00:36:54,016
+And now we have the final bit, which is really easy.
+
+464
+00:36:54,096 --> 00:36:59,296
+We just get the get the get the weights and multiply them by all the previous tokens.
+
+465
+00:36:59,376 --> 00:37:06,372
+So we get like all the previous token embedding so we get the final context vector, which takes into account all the other tokens.
+
+466
+00:37:06,576 --> 00:37:11,364
+And to do this, shocker, we're doing another matrix multiplication here.
+
+467
+00:37:11,696 --> 00:37:13,536
+And again, this is really easy to see.
+
+468
+00:37:13,616 --> 00:37:15,216
+Let's take the green example again.
+
+469
+00:37:15,406 --> 00:37:17,092
+So we have this the scores here.
+
+470
+00:37:17,518 --> 00:37:23,876
+We dot product this thing with the column, and we get this this thing here, which is the same.
+
+471
+00:37:24,622 --> 00:37:25,060
+As here.
+
+472
+00:37:25,200 --> 00:37:31,360
+So now we have our beautiful context embeddings, but not just for green, for every token.
+
+473
+00:37:31,440 --> 00:37:37,764
+So we have now we have this embedding for I this embedding for love, this embedding for green, code videos.
+
+474
+00:37:38,160 --> 00:37:39,200
+And it's perfect.
+
+475
+00:37:39,360 --> 00:37:39,600
+Nice.
+
+476
+00:37:39,680 --> 00:37:42,960
+I'll just show you the code real quick so you also see how this looks in code.
+
+477
+00:37:43,040 --> 00:37:51,520
+As you can see here at the beginning, we're just dot producting and we're doing a dot product between the the inputs and its transposed matrix.
+
+478
+00:37:51,790 --> 00:37:53,600
+That's how we get the scores, as we explain.
+
+479
+00:37:53,966 --> 00:37:55,120
+Then we do a softmax.
+
+480
+00:37:55,374 --> 00:37:58,880
+And the softmax, by the way, I didn't mention this, but this is like row Y.
+
+481
+00:37:59,040 --> 00:38:01,476
+So we want the the rows to sum up to one.
+
+482
+00:38:01,920 --> 00:38:03,908
+Anyway, um now we have the softmax.
+
+483
+00:38:04,160 --> 00:38:08,720
+Um all of this sums up to to one, which is uh the same thing we have.
+
+484
+00:38:08,880 --> 00:38:09,348
+Where is it?
+
+485
+00:38:09,440 --> 00:38:10,640
+Uh the same thing we have here.
+
+486
+00:38:10,800 --> 00:38:17,520
+And the last step is to basically do a matrix multiplication of this this weights by the inputs again.
+
+487
+00:38:17,774 --> 00:38:23,172
+So we basically weigh all these weights by by the inputs themselves.
+
+488
+00:38:23,726 --> 00:38:28,640
+And now we get this beautiful matrix here, which is just the same as this matrix here.
+
+489
+00:38:28,800 --> 00:38:29,040
+Cool.
+
+490
+00:38:29,134 --> 00:38:34,948
+Now we did self-attention for all of the embeddings, which is really cool, and you should congratulate yourself because it's not easy.
+
+491
+00:38:35,790 --> 00:38:38,960
+but now we want to get closer to what a GPT actually does.
+
+492
+00:38:39,246 --> 00:38:56,708
+So we're gonna introduce a new concept, which is instead of just using the inputs again and again in different forms, like the normal input and maybe transposed, we want to basically change this inputs depending on what role they play.
+
+493
+00:38:57,006 --> 00:39:05,604
+So you'll see that we basically replace these three matrices by something we call queries, keys, and values.
+
+494
+00:39:05,840 --> 00:39:08,036
+And we'll go through what each of these mean.
+
+495
+00:39:08,240 --> 00:39:15,396
+And as always, before doing this for all the all the embeddings, we're just gonna do it for one embedding so you understand how this works.
+
+496
+00:39:15,760 --> 00:39:16,000
+Cool.
+
+497
+00:39:16,110 --> 00:39:25,220
+So let's take again the green embedding, and basically we have these three matrices, which is the query matrix, the key matrix, and the value matrix.
+
+498
+00:39:25,760 --> 00:39:30,160
+And these matrices are basically we we learn them through training.
+
+499
+00:39:30,400 --> 00:39:35,044
+for this example, don't worry too much about the values, it just it just so the example works.
+
+500
+00:39:35,360 --> 00:39:43,492
+Let's take this green embedding, and the first thing we do, we want to replace this thing with a new thing we're gonna call queries.
+
+501
+00:39:43,918 --> 00:39:50,080
+So a query here, you can imagine this with that we matrix multiply it by this query matrix.
+
+502
+00:39:50,160 --> 00:40:03,520
+And remember, this is just taking each row and multiplying it by the first column, by the second dot dot product thing, sorry, doing a dot product by the first column, the second column, the third column, all these columns, and that's how we get these values.
+
+503
+00:40:03,680 --> 00:40:06,960
+And now we have this query thing here.
+
+504
+00:40:07,440 --> 00:40:13,040
+And the best way to imagine this thing is like a question, which is convenient because it starts by Q.
+
+505
+00:40:13,360 --> 00:40:20,720
+So when we transform this embedding with this matrix, we transform it into a question.
+
+506
+00:40:20,800 --> 00:40:26,000
+And the answer, the answer are the key embeddings or the key vectors, whatever you want to call it.
+
+507
+00:40:26,160 --> 00:40:30,276
+We do the same exact thing, but with the key matrix.
+
+508
+00:40:30,560 --> 00:40:43,556
+So again, we just take, remember, this is the same embedding for green, for example, here, and we just transform it through this matrix multiplication into something, into a key embedding for each of the tokens, as you can see here.
+
+509
+00:40:43,760 --> 00:40:46,720
+And finally, we do the same thing for values.
+
+510
+00:40:46,800 --> 00:40:51,044
+We take all the token embeddings and we transform them into value embeddings.
+
+511
+00:40:51,440 --> 00:41:03,076
+And I want you to see that all we're gonna do with this trainable weights scenario is that we're gonna replace this thing by the queries, this thing by the keys, and this thing by the values.
+
+512
+00:41:03,280 --> 00:41:08,880
+And this way, the instead of just using like the inputs again and again, we have way more expressivity.
+
+513
+00:41:08,960 --> 00:41:21,120
+We like the GPT can learn like different things for all of these matrices, and GPT will be able to express like much more complex functions and do all sort of weird things that we don't really understand.
+
+514
+00:41:21,360 --> 00:41:21,760
+Nice.
+
+515
+00:41:21,966 --> 00:41:26,020
+So We have the query, we have the keys, we have the values.
+
+516
+00:41:26,416 --> 00:41:31,216
+And this thing here, if you remember, this is just the same thing as here.
+
+517
+00:41:31,376 --> 00:41:40,976
+But the difference is that now we take this query embedding here and we do a dot product with all of the key embeddings here, which is just this matrix.
+
+518
+00:41:41,056 --> 00:41:45,056
+We just like put it right here, which is the same thing as in the first example.
+
+519
+00:41:45,216 --> 00:41:48,976
+But instead of using the inputs, we use the keys here.
+
+520
+00:41:49,326 --> 00:41:49,696
+Cool.
+
+521
+00:41:49,856 --> 00:41:51,492
+And then we get some scores.
+
+522
+00:41:51,696 --> 00:41:54,724
+Beautiful, but remember these scores don't sum up to one.
+
+523
+00:41:54,976 --> 00:41:56,016
+So that's not cool.
+
+524
+00:41:56,110 --> 00:41:57,924
+So we need to apply a softmax.
+
+525
+00:41:58,510 --> 00:42:06,628
+And also, this is where we introduce a little detail, which is that we divide by the embedding dimension, and then we do a softmax.
+
+526
+00:42:06,958 --> 00:42:08,708
+And remember, this is how we get the weights.
+
+527
+00:42:09,038 --> 00:42:18,736
+And the beauty of this architecture is that depending of what the GPT decides it's best, and depending on training, we can get really different answers to these weights right here.
+
+528
+00:42:18,896 --> 00:42:23,972
+And finally, again, we take this weights and just multiply them by the vectors itself.
+
+529
+00:42:24,302 --> 00:42:36,576
+Only this time, instead of just multiplying by the the the token embeddings here, we're multiplying by the value embeddings, which is yet another way to like give more expressivity to to the GPT architecture.
+
+530
+00:42:36,750 --> 00:42:38,976
+And now we have this beautiful context embedding.
+
+531
+00:42:39,136 --> 00:42:43,616
+Let's say now instead of just one token, we want to do this whole thing for all the tokens.
+
+532
+00:42:43,696 --> 00:42:46,176
+So for green, for love, for everything.
+
+533
+00:42:46,350 --> 00:42:48,176
+These things here don't really change.
+
+534
+00:42:48,336 --> 00:42:54,736
+We get the same keys and values because these are just repeated for each one of the tokens here.
+
+535
+00:42:55,022 --> 00:43:03,684
+And the only difference now is that instead of just getting one query embedding, we just multiply this the inputs by the query matrix.
+
+536
+00:43:03,936 --> 00:43:14,404
+So and just to convince you again, if you take green, you multiply it by this matrix, you should get these vector, this this vector, which is exactly what we get here.
+
+537
+00:43:14,896 --> 00:43:16,804
+So 0.33, 0.33.
+
+538
+00:43:17,376 --> 00:43:23,908
+And all of this, if you see here, if you pause the video and check it out, it's pretty much the same, just run it to like two decimal points.
+
+539
+00:43:24,176 --> 00:43:33,604
+And really the last thing here to explain is that we take the query and just mult matrix multiply it by the transpose of the key matrix.
+
+540
+00:43:33,936 --> 00:43:47,136
+Now, again, we divide by the embed by the square root of the embedding dimension, we apply softmax, we get all these beautiful ways, which you can see this is like a lot more expressive than what we have before.
+
+541
+00:43:47,296 --> 00:43:59,876
+And now that we have the weights, we again matrix multiply it by the values, which is the same thing we're doing here, but basically for every row, and we get our beautiful context embeddings.
+
+542
+00:44:00,206 --> 00:44:03,456
+Cool, let's quickly go through the code so you understand everything even more.
+
+543
+00:44:03,598 --> 00:44:22,496
+And it's kind of funny because this is self-attention with trainable weights, but the whole thing we just explained, it can be summarized into this one line of math. I do think that it's like way nicer if like you at least go through at least once through everything we just explained, and then you understand this like way more, and it serves more like a summary.
+
+544
+00:44:22,896 --> 00:44:23,936
+let's go through this code.
+
+545
+00:44:24,016 --> 00:44:28,656
+So the first thing I'm doing here is declaring basically the these three matrices.
+
+546
+00:44:28,782 --> 00:44:30,016
+They're the same as the example.
+
+547
+00:44:30,190 --> 00:44:44,548
+And remember, these are parameters, these are not like inputs, these are not outputs, these are just things that through gradient descent our GPT learns, and so it can like like basically learn a bunch of like complex functions that we don't really understand as humans.
+
+548
+00:44:44,736 --> 00:44:47,856
+And we're just gonna go through the first example, which should be really quick.
+
+549
+00:44:48,016 --> 00:44:57,056
+Again, we just get the first embedding vector for green, and we just do a matrix multiply by the matrix query.
+
+550
+00:44:57,216 --> 00:45:09,124
+We do the same thing we explained for the keys and values, we just multiply the inputs by these two matrices, and you'll see that this, if you pause the video, is the same thing as these two.
+
+551
+00:45:09,358 --> 00:45:10,948
+And now we have keys and values.
+
+552
+00:45:11,694 --> 00:45:20,656
+And finally, we're just multiplying all of these dot products by calculating the dot product between the query vector and each of the key vectors in each of the keys.
+
+553
+00:45:20,878 --> 00:45:24,708
+If we do this, we should get the same numbers as in the example, which we do.
+
+554
+00:45:24,976 --> 00:45:36,496
+Then we divide by the square root of the embedding dimension, and we also uh do a softmax on all this, and we get these values over here, which should be the same as these values.
+
+555
+00:45:36,656 --> 00:45:38,628
+And we also know that everything sums up to one.
+
+556
+00:45:38,816 --> 00:45:39,136
+Nice.
+
+557
+00:45:39,310 --> 00:45:48,176
+And again, just like the first example, we take each each weight, each one of these weights, and we multiply by the values.
+
+558
+00:45:48,336 --> 00:45:51,776
+In the first example, this was a multiplication.
+
+559
+00:45:53,006 --> 00:45:54,276
+Yes, by the inputs.
+
+560
+00:45:54,480 --> 00:45:58,532
+Um, in this case, we're we multiply by the values.
+
+561
+00:45:58,880 --> 00:45:59,200
+Cool.
+
+562
+00:45:59,360 --> 00:46:01,284
+Now we do this for all the embeddings.
+
+563
+00:46:01,520 --> 00:46:04,720
+We just get the queries, the the keys, the values.
+
+564
+00:46:04,910 --> 00:46:09,380
+We get the attention scores, all the attention scores by doing this matrix multiplication.
+
+565
+00:46:09,646 --> 00:46:13,680
+Again, we do a softmax and we divide by the square root of the embedding dimension.
+
+566
+00:46:13,838 --> 00:46:26,660
+And finally, we do a final matrix multiplication by the values, which gives us this beautiful context matrix where each row is the updated context embedding of each of the tokens.
+
+567
+00:46:26,800 --> 00:46:34,212
+And now all the tokens have like beautiful and much more rich representation of their meaning and their surroundings.
+
+568
+00:46:34,606 --> 00:46:36,960
+Cool, let's understand what causal attention is.
+
+569
+00:46:37,070 --> 00:46:46,180
+And I actually explained this in the second episode of the main channel series, but I thought I would explain it here just to get attention out of the way and so that everything makes sense.
+
+570
+00:46:46,480 --> 00:46:53,360
+And basically, the key concept to see here is that so far we've been just mixing everything together, no?
+
+571
+00:46:53,520 --> 00:46:58,084
+Like, let's go back to the first example, and we have the sentence, I love green code videos.
+
+572
+00:46:58,382 --> 00:47:04,708
+And in the first example, we're just calculating uh green, for example, um, the dark product with green and with like code.
+
+573
+00:47:05,102 --> 00:47:10,148
+But if you notice, code comes after green, it's like a future token.
+
+574
+00:47:10,414 --> 00:47:20,880
+So if we're trying to like if we're training a GPT to predict, for example, the the next token after I love green, which should be code, we're literally giving it the answer.
+
+575
+00:47:20,960 --> 00:47:22,148
+So that's not gonna work.
+
+576
+00:47:22,400 --> 00:47:31,780
+So we need to like basically apply anti-cheat measures to make sure that our GPD doesn't look at the future, which is what causal attention is.
+
+577
+00:47:32,000 --> 00:47:39,844
+When we have the scores here, this is basically we do this this matrix multiplication between the the queries and the transpose of the keys.
+
+578
+00:47:40,320 --> 00:47:45,380
+And before we apply the softmax, we actually have to apply this masking thing here.
+
+579
+00:47:45,600 --> 00:47:48,068
+We just get a bunch of minus infinities.
+
+580
+00:47:48,800 --> 00:47:59,600
+And this way, when we calculate the softmax, it just all this goes to zero, which is perfect because when we're trying to predict the next token to i, which should be love, we pay no attention to love.
+
+581
+00:47:59,840 --> 00:48:00,880
+So we're not cheating.
+
+582
+00:48:01,070 --> 00:48:02,400
+And yeah, the rest is the same.
+
+583
+00:48:02,480 --> 00:48:06,404
+We just do a matrix multiplication by the values and then get the context.
+
+584
+00:48:06,702 --> 00:48:09,600
+Cool, let's quickly go through the code so you understand this even more.
+
+585
+00:48:09,760 --> 00:48:13,924
+And and one thing I did forget to mention is why we do minus infinity.
+
+586
+00:48:14,160 --> 00:48:25,760
+And if you go back to the softmax formula, you'll see that it's basically on the denominator, there's like a sum of all the exponentials, and then on top, there's just like an exponential to like just the the the score.
+
+587
+00:48:25,998 --> 00:48:32,720
+If we set the score to be minus infinity by how the e to the x function works, you'll see that it just it will just be zero.
+
+588
+00:48:32,878 --> 00:48:34,960
+So that's why we use minus infinity in this case.
+
+589
+00:48:35,120 --> 00:48:35,280
+Cool.
+
+590
+00:48:35,374 --> 00:48:36,292
+So let's go through the code.
+
+591
+00:48:36,480 --> 00:48:37,120
+It's pretty easy.
+
+592
+00:48:37,280 --> 00:48:42,720
+The the the only thing that might confuse you is this whole syntax here, which I'll admit is it's a bit confusing.
+
+593
+00:48:42,800 --> 00:48:44,240
+And the syntax is less important.
+
+594
+00:48:44,526 --> 00:48:53,600
+NP3U, it's just like a triangle array of the first diagonal, and we have this matrix of like number of tokens by number of tokens in this full function.
+
+595
+00:48:53,774 --> 00:48:55,748
+The field value is just minus infinity.
+
+596
+00:48:56,000 --> 00:48:56,932
+So that's how we get this.
+
+597
+00:48:57,230 --> 00:49:02,720
+Then we just add this to the attention scores, and you'll see here that we get the same thing as the example.
+
+598
+00:49:02,894 --> 00:49:12,612
+And then just like before, we do the softmax, we divide by the square root of the embedding dimension, and we do a matrix multiplication by the values, which gives us these beautiful context embeddings.
+
+599
+00:49:12,910 --> 00:49:13,600
+That's so cool.
+
+600
+00:49:13,760 --> 00:49:15,840
+This is everything like just together.
+
+601
+00:49:16,000 --> 00:49:21,200
+If you want to practice it yourself, again, DeepML has this exact problem, which is so cool.
+
+602
+00:49:21,360 --> 00:49:21,760
+Perfect.
+
+603
+00:49:21,920 --> 00:49:24,068
+So we now know what is causal attention.
+
+604
+00:49:24,240 --> 00:49:29,284
+We know how to do all these complicated matrix multiplies with all these matrices.
+
+605
+00:49:29,838 --> 00:49:31,812
+Now let's do multi-head attention.
+
+606
+00:49:31,920 --> 00:49:35,040
+And um first let me introduce it what I call the slow way.
+
+607
+00:49:35,200 --> 00:49:42,400
+What we do, we have this things called heads, which they're just doing attention differently.
+
+608
+00:49:42,560 --> 00:49:48,720
+They have different different parameter matrices, but the whole the whole thing is just we're doing the same thing twice.
+
+609
+00:49:48,910 --> 00:49:53,120
+Instead of doing just once, we do the same thing twice and with different parameters.
+
+610
+00:49:53,280 --> 00:49:56,836
+So obviously, when we have different parameters, we're asking different questions.
+
+611
+00:49:57,070 --> 00:50:01,200
+The the the only tricky thing is to get the the dimensions right.
+
+612
+00:50:01,422 --> 00:50:10,596
+Because obviously, we the input to attention is our token embedded, and and we want the the embedding dimension of the output to also be the same as the input.
+
+613
+00:50:10,800 --> 00:50:14,160
+And for that, we have to like basically divide the total.
+
+614
+00:50:14,320 --> 00:50:20,160
+This is four, the the embedding dimension is four, we have to divide the total embedding dimension by the number of heads.
+
+615
+00:50:20,240 --> 00:50:24,720
+So in this case, we have two heads, so the the the head dimension will be two.
+
+616
+00:50:25,070 --> 00:50:37,956
+And then once we calculate this in an independent fashion, and we just concat everything together, which is a fancy word of saying we just we take this, which is this, and we just like append it to or concat it to this whole thing here.
+
+617
+00:50:38,190 --> 00:50:42,880
+And instead of just doing attention once, we do attention.
+
+618
+00:50:43,406 --> 00:50:46,752
+Two times through different heads, we get a lower dimensional output.
+
+619
+00:50:46,862 --> 00:50:47,872
+We can cut it together.
+
+620
+00:50:47,982 --> 00:50:54,112
+And then there's like one final detail, which is that after we calculate all this, we have a final linear layer.
+
+621
+00:50:54,192 --> 00:50:56,272
+We have a final matrix multiply.
+
+622
+00:50:56,432 --> 00:50:59,712
+All right, let's go through the code and understand everything even more.
+
+623
+00:50:59,918 --> 00:51:13,764
+So we're gonna first go through the slow way, which for me is how I essentially conceptualize multi-head attention in my head, but we also gotta learn about the fast way, which is how really it happens in computers and how people program multi-head attention.
+
+624
+00:51:13,872 --> 00:51:18,032
+And basically the slow way is just doing attention twice independently of each other.
+
+625
+00:51:18,112 --> 00:51:21,712
+So we do it separately and then doing a concat on the results.
+
+626
+00:51:21,934 --> 00:51:23,072
+So we can see this here.
+
+627
+00:51:23,232 --> 00:51:27,872
+We just define some matrices so the example works correctly.
+
+628
+00:51:28,174 --> 00:51:36,516
+And all we're doing here is we're doing causal attention because remember, we still have to, even though this is multi-head attention, we still have to prevent our GPT from cheating.
+
+629
+00:51:36,752 --> 00:51:41,924
+So we do, we still do uh we block out future tokens from each of the heads.
+
+630
+00:51:42,352 --> 00:51:46,912
+So here we get all the result, and the result is then concatenated together.
+
+631
+00:51:47,054 --> 00:51:50,032
+So we have this beautiful output, and this is pretty much it.
+
+632
+00:51:50,254 --> 00:51:53,632
+Oh yeah, and finally we also do a final linear layer here.
+
+633
+00:51:53,806 --> 00:51:56,432
+So we get the same results as the example.
+
+634
+00:51:56,654 --> 00:52:05,092
+Let's go to the fast way, which is a bit more complicated, and it has to do more with like reshape operations and how we manage multidimensional tensors.
+
+635
+00:52:05,518 --> 00:52:22,112
+So, as we explained, the first thing we do, well, here we concatenate all the heads because in multi-head attention, the fast way, basically we just multiply the inputs by the query vectors in a big matrix, even though parts of the matrix correspond to head one or head two.
+
+636
+00:52:22,510 --> 00:52:32,772
+But we do everything together because of how matrix multiplication works, we'll get all the outputs of head zero here and all the outputs for head one here, or the first and the second head.
+
+637
+00:52:33,230 --> 00:52:33,552
+Cool.
+
+638
+00:52:33,632 --> 00:52:34,592
+So this is what we do.
+
+639
+00:52:34,752 --> 00:52:39,492
+And if you want to see how this looks, this is the query matrix, this is what we multiply by.
+
+640
+00:52:40,174 --> 00:52:41,872
+And then this is exactly what I was talking about.
+
+641
+00:52:41,952 --> 00:52:46,372
+We just do a matrix multiplication of the inputs by this query matrix.
+
+642
+00:52:46,638 --> 00:52:48,708
+And the output is just five by four.
+
+643
+00:52:49,072 --> 00:52:50,272
+So what now?
+
+644
+00:52:50,512 --> 00:52:52,752
+Well, we need to reshape this thing.
+
+645
+00:52:52,912 --> 00:53:02,432
+We need to reshape the output to separate the two head dimensions, and this is where we get into multidimensional tensors, which hopefully you're a bit familiar with.
+
+646
+00:53:02,592 --> 00:53:04,708
+If not, this might be a bit hard to follow.
+
+647
+00:53:05,006 --> 00:53:13,636
+But we start with the number of tokens and the dimension of the embedding, which to start with is five, because it's I love green code video, so that's five tokens.
+
+648
+00:53:13,952 --> 00:53:20,708
+Um, we then do a reshape, so we separate this D out into the number of heads, which is two, and the head dimension.
+
+649
+00:53:20,974 --> 00:53:22,912
+So four divided by two is two.
+
+650
+00:53:23,152 --> 00:53:25,552
+So this will be five, two, two.
+
+651
+00:53:26,062 --> 00:53:42,512
+And then because we want to separate the head dimension, we basically do a transpose, and this is a bit tricky because this you have to be careful with the indexes here, and but we basically move the head dimension instead of being in the middle, we want it to be on the outside, as to not bother us when we do some sort of calculation.
+
+652
+00:53:42,672 --> 00:53:47,632
+And if you're curious how this looks in multidimensional tensors, this is basically how it looks.
+
+653
+00:53:47,712 --> 00:53:55,236
+There's a lot of brackets and it's a bit confusing, but this for me, this way of representing, is what makes the most sense for me at least.
+
+654
+00:53:55,822 --> 00:53:59,712
+And now we just do like everything we've been doing this whole notebook.
+
+655
+00:53:59,792 --> 00:54:04,580
+We just get the queries and we do uh we transpose the the key matrix.
+
+656
+00:54:05,006 --> 00:54:06,112
+Uh the sorry, the keys.
+
+657
+00:54:06,192 --> 00:54:09,444
+We transpose the keys, and again, you have to be careful how you transpose this.
+
+658
+00:54:09,552 --> 00:54:17,252
+You want to go from the number of tokens and the head dimension to the number the head dimension and the number of tokens so everything works out correctly.
+
+659
+00:54:17,632 --> 00:54:26,272
+And all these scores will then give us this matrix, will be number of heads and number of tokens by number of tokens, which is exactly like here.
+
+660
+00:54:26,672 --> 00:54:32,912
+Now, all we have to do is to apply this mask, which luckily, if you're familiar with broadcasting, there's no need to do anything.
+
+661
+00:54:32,992 --> 00:54:36,512
+You just sum it here and it will broadcast through the head dimensions.
+
+662
+00:54:36,592 --> 00:54:37,552
+So that's really cool.
+
+663
+00:54:37,806 --> 00:54:38,884
+And then we do a softmax.
+
+664
+00:54:39,072 --> 00:54:44,452
+We also divide by the square root of the embedding dimension, and we get these beautiful two things.
+
+665
+00:54:44,686 --> 00:54:50,672
+And finally, as always, as this entire notebook, we do the matrix multiplication of the weights by the values.
+
+666
+00:54:50,832 --> 00:54:56,356
+After this, we get a vector, the context head, which is the number of heads, the number of tokens at the head dimension.
+
+667
+00:54:56,558 --> 00:55:01,232
+And now we basically need to transform this thing into the correct dimension of the outputs.
+
+668
+00:55:01,312 --> 00:55:05,764
+Because now we have a three dimensional tensor and we want to merge heads, so it's just like the input.
+
+669
+00:55:06,384 --> 00:55:07,908
+And this is how we do this.
+
+670
+00:55:08,144 --> 00:55:09,424
+We do a transpose.
+
+671
+00:55:09,710 --> 00:55:15,904
+So we go from number of heads, number of tokens, head dimension, to number of tokens, number of heads, head dimension here.
+
+672
+00:55:16,110 --> 00:55:19,264
+And now we basically we just want to join these two dimensions.
+
+673
+00:55:19,424 --> 00:55:24,260
+So we go on to concatenate everything, and that's where we do this reshape operation here.
+
+674
+00:55:24,544 --> 00:55:29,796
+And we get number of tokens and the out, which is just the embedding dimension, which is four.
+
+675
+00:55:30,158 --> 00:55:34,064
+And we get these numbers, which are the same as the example.
+
+676
+00:55:34,144 --> 00:55:44,772
+And also, if we do NP all close, you'll see that this is true because the slow way it's is exactly the same as the fast way, but the fast way it's better because it's more efficient.
+
+677
+00:55:44,944 --> 00:55:53,024
+And finally, we just do a final matrix multiplication and we get the outputs, which are just the same in every example.
+
+678
+00:55:53,262 --> 00:55:58,624
+If you want to practice this, the sponsor of the first video, DeepML, has a lot of problems that you can practice on.
+
+679
+00:55:58,862 --> 00:55:59,584
+They're really cool.
+
+680
+00:55:59,744 --> 00:56:06,224
+And now what we're gonna do is gonna see all this thing that I just explained finally in the Anton Numpy code.
+
+681
+00:56:06,384 --> 00:56:06,624
+Cool.
+
+682
+00:56:06,704 --> 00:56:11,172
+So now we're at the Anton NumPy code, which is the code for the first episode of this series.
+
+683
+00:56:11,504 --> 00:56:18,624
+And if we go to the multi-head attention class, you'll see everything we just explained, like literally written out.
+
+684
+00:56:18,704 --> 00:56:25,796
+Maybe the syntax is a bit different because I'm using linear classes, not just raw matrices to do matrix multiplications.
+
+685
+00:56:26,064 --> 00:56:32,036
+But everything we've been explaining for the past like 30-45 minutes is literally just these lines of code.
+
+686
+00:56:32,270 --> 00:56:34,464
+By now you understand everything about them.
+
+687
+00:56:34,702 --> 00:56:35,364
+So that's pretty cool.
+
+688
+00:56:35,824 --> 00:56:39,584
+the only difference is that we also gotta be careful with this batch dimension.
+
+689
+00:56:39,744 --> 00:56:49,028
+This relates more to how training works, because when we do training, we train in batches, so maybe batches of 32 examples, just so training is smoother and better.
+
+690
+00:56:49,504 --> 00:56:52,224
+And yeah, but everything else is exactly the same.
+
+691
+00:56:52,464 --> 00:56:58,464
+We get the queries by doing a matrix multiplication, which in this case is a forward, is uh is a linear layer.
+
+692
+00:56:58,624 --> 00:57:02,660
+We get the keys the same way, values the same way, just with different matrices.
+
+693
+00:57:03,104 --> 00:57:10,064
+And yeah, we also have to reshape so the head dimension is at the beginning here, and that's pretty much it.
+
+694
+00:57:10,224 --> 00:57:13,380
+This is these are the two reshape and transpose operations.
+
+695
+00:57:13,710 --> 00:57:20,544
+Then we do queries, matrix multiplied by the keys transposed on the last two dimensions, everything else stays the same.
+
+696
+00:57:20,846 --> 00:57:25,264
+We divide by the square root of the embedding dimension, we add the mask, we do a forward.
+
+697
+00:57:25,518 --> 00:57:33,668
+This is the final vector, this is when we multiply the attention weights, we do a matrix multiplication by the values so we get our final context embeddings.
+
+698
+00:57:33,934 --> 00:57:39,584
+We also do some transpose, some reshapes just so the dimensions match and everything stays the same.
+
+699
+00:57:39,744 --> 00:57:43,664
+We do a final projection, a final linear layer, and that's it.
+
+700
+00:57:43,822 --> 00:57:45,824
+That's the final vector that we return here.
+
+701
+00:57:46,030 --> 00:57:47,984
+There's also a bunch of code for backwards.
+
+702
+00:57:48,174 --> 00:57:49,824
+Don't worry too much about this right now.
+
+703
+00:57:49,904 --> 00:57:51,428
+We can cover it in the next video.
+
+704
+00:57:51,824 --> 00:57:55,204
+But that's basically it for multi-head attention.
+
+705
+00:57:55,424 --> 00:57:59,172
+Perfect, and we're getting pretty close to finishing the whole GPT.
+
+706
+00:57:59,264 --> 00:58:06,544
+So we've done embeddings, we've done all this mumbo jumbo, the output probabilities, we've done attention, which took a while.
+
+707
+00:58:06,704 --> 00:58:08,864
+Hopefully, you didn't like click off this video.
+
+708
+00:58:09,006 --> 00:58:10,020
+And if you did, that's fine.
+
+709
+00:58:10,224 --> 00:58:18,704
+And now we're just going to cover layer norms and feed forward, which hopefully should be really quick, and then we can put everything together and call it a day.
+
+710
+00:58:18,864 --> 00:58:21,092
+Cool, let's go through layer normalization first.
+
+711
+00:58:21,184 --> 00:58:24,932
+And this layer is really simple but surprisingly powerful.
+
+712
+00:58:25,262 --> 00:58:32,036
+So, y here, this is the output, and x is the input, and x, this is the classic example we've been seeing all day.
+
+713
+00:58:32,224 --> 00:58:39,344
+But yeah, so we have the token embeddings for each of the tokens, and x here represents a single value of these embeddings.
+
+714
+00:58:39,438 --> 00:58:41,508
+So x could be this or this or this.
+
+715
+00:58:42,094 --> 00:58:42,304
+Cool.
+
+716
+00:58:42,478 --> 00:58:51,664
+So what we do first is we calculate the mean across the embedding dimension as well as the variance, and then we subtract the mean from the numbers.
+
+717
+00:58:51,758 --> 00:59:00,944
+So in this case, for example, we would do 0.42 minus this number, and then we divide by the square root of the variance plus epsilon.
+
+718
+00:59:01,024 --> 00:59:10,564
+And epsilon here is a really small number, like 0.00001 or something like that, so that we never divide by zero, because that would be really bad.
+
+719
+00:59:10,864 --> 00:59:11,264
+Nice.
+
+720
+00:59:11,424 --> 00:59:13,424
+So this is exactly what we do here.
+
+721
+00:59:13,504 --> 00:59:18,144
+We calculate the main, we calculate the variance, and then we just do this operation.
+
+722
+00:59:18,224 --> 00:59:20,304
+And so far, these are just math operations.
+
+723
+00:59:20,494 --> 00:59:27,236
+This happens identically each time, but then we also multiply by a gain and we add a bias.
+
+724
+00:59:27,344 --> 00:59:31,264
+And this is represented with the gamma symbol and beta symbol here.
+
+725
+00:59:31,792 --> 00:59:33,700
+And basically, these are parameters.
+
+726
+00:59:33,792 --> 00:59:35,552
+So we learn this, they are trainable.
+
+727
+00:59:35,712 --> 00:59:37,092
+We learn this through training.
+
+728
+00:59:37,472 --> 00:59:42,308
+And basically, we just multiply each of these numbers by this number.
+
+729
+00:59:42,766 --> 00:59:47,428
+So every position of the embedding vector gets multiplied across tokens.
+
+730
+00:59:47,726 --> 00:59:50,032
+And then we add the bias also in the same way.
+
+731
+00:59:50,192 --> 00:59:52,068
+So all of these get added the bias.
+
+732
+00:59:52,430 --> 00:59:54,672
+And in this case, we just have ones and zeros.
+
+733
+00:59:54,832 --> 00:59:59,300
+So if we multiply by one and sum by zero, we'll get the same exact number.
+
+734
+00:59:59,552 --> 01:00:01,312
+But the point is that these are trainable.
+
+735
+01:00:01,392 --> 01:00:07,748
+So you can actually, the GPT can learn to scale this however way it finds more convenient.
+
+736
+01:00:08,302 --> 01:00:11,632
+And let me just give you a bit of intuition why we do this whole thing.
+
+737
+01:00:11,822 --> 01:00:14,912
+The reason is the same reason we also do feature scaling.
+
+738
+01:00:15,152 --> 01:00:19,268
+When we train a neural network or a deep learning architecture, we want the features.
+
+739
+01:00:19,694 --> 01:00:27,552
+When I say features, I mean each of these positions at the embedding vector level, we want the features to be scaled similarly.
+
+740
+01:00:27,662 --> 01:00:34,532
+Because if they are, the lost landscape, or basically how we how the GPT learns, will be kind of like very well behaved.
+
+741
+01:00:34,926 --> 01:00:43,652
+Whereas if you don't scale, then everything gets kind of twisted and it's harder for the optimizer and it's harder for training and it's harder for everything.
+
+742
+01:00:43,982 --> 01:00:51,232
+So that's why in the GPT we actually sprinkle layer normalizations throughout the model just to make training more stable.
+
+743
+01:00:51,438 --> 01:01:03,780
+And the cool thing is that this stabilizes training, but we also give the GPT or the neural net an option to scale or add a bias so as to not lose expressivity and mathematical complexity.
+
+744
+01:01:04,046 --> 01:01:05,312
+The code for this is really simple.
+
+745
+01:01:05,392 --> 01:01:07,364
+Again, I'm at the GPT.py.
+
+746
+01:01:07,502 --> 01:01:10,276
+Basically, we have epsilon, which is a lot of zeros.
+
+747
+01:01:10,512 --> 01:01:18,752
+We calculate the mean through the dimension across the dimension of the of the embedding, and then we define this mu here, which is the inputs minus the mean.
+
+748
+01:01:18,912 --> 01:01:25,668
+We also calculate the variance and the standard deviation, which is the square root of the variance plus epsilon, just for numerical stability.
+
+749
+01:01:25,966 --> 01:01:33,312
+And then just the output, the gain, times this mu thing here divided by the standard deviation plus the bias.
+
+750
+01:01:33,552 --> 01:01:34,832
+These things are parameters.
+
+751
+01:01:35,022 --> 01:01:36,672
+There's also the backwards pass here.
+
+752
+01:01:36,910 --> 01:01:38,272
+Don't worry too much about that.
+
+753
+01:01:38,432 --> 01:01:44,432
+This took me like just a whole day to understand through this guy's post, which is really good.
+
+754
+01:01:44,592 --> 01:01:46,592
+Shout out to Robot Shingua.
+
+755
+01:01:46,832 --> 01:01:47,872
+Hopefully I'm pronouncing that right.
+
+756
+01:01:47,952 --> 01:01:48,912
+But it's a really good post.
+
+757
+01:01:48,992 --> 01:01:53,872
+I just went through all this and tried to understand it as much as possible before deriving this whole thing.
+
+758
+01:01:53,952 --> 01:01:56,512
+But we'll get to this in the next episode if you guys are interested.
+
+759
+01:01:56,672 --> 01:02:02,404
+For now, we're gonna move forward to one of the last layers in the transformer blog, which is the feed forward network.
+
+760
+01:02:02,638 --> 01:02:04,672
+And this layer is kind of easy, to be honest.
+
+761
+01:02:04,752 --> 01:02:11,392
+We just have a linear layer, which remember linear layers are just matrix multiplications, as you can see here.
+
+762
+01:02:11,598 --> 01:02:13,792
+We also include a bias, but this is optional.
+
+763
+01:02:14,032 --> 01:02:17,444
+Actually, in a lot of layers of the GPD, we don't include bias.
+
+764
+01:02:17,742 --> 01:02:22,192
+It it's been proven that it kind of works better and there's less parameters if we don't include bias.
+
+765
+01:02:22,272 --> 01:02:24,112
+So that's why I have this parameter here.
+
+766
+01:02:24,334 --> 01:02:29,472
+And so all we do in a feed forward network is the classic neural network architecture.
+
+767
+01:02:29,678 --> 01:02:37,712
+We do our forward pass, then we apply an activation function, which is this case is a RELU, and then we do another forward pass or another matrix multiplication.
+
+768
+01:02:37,934 --> 01:02:44,420
+And the Relu, if you're not familiar with the RELU, it's literally the simplest activation function possible.
+
+769
+01:02:44,592 --> 01:02:50,180
+Everything that's negative, we turn it into zero, and everything that's not negative, we live it as it is.
+
+770
+01:02:50,414 --> 01:02:59,076
+And there's a final detail here, which is that the hidden units are roughly normal, like in most cases, four times the number of input units.
+
+771
+01:02:59,406 --> 01:03:01,712
+And let me jump to the iPad so I can explain this better.
+
+772
+01:03:01,872 --> 01:03:04,132
+So, this is how a feed forward network looks.
+
+773
+01:03:04,352 --> 01:03:06,032
+It's just a linear layer.
+
+774
+01:03:06,222 --> 01:03:23,076
+So we multiply, we do a matrix multiply by a matrix, which hopefully at this point, after all the attention mumbo jumbo, you're comfortable with, and we also sum a bias, we get these are the inputs, and we get something, typically the hidden layers, this is what I was saying, we get something way bigger than the inputs.
+
+775
+01:03:23,662 --> 01:03:27,472
+And and then we apply a ReLU activation function, which looks like this.
+
+776
+01:03:27,694 --> 01:03:35,172
+All the positive inputs stay the same, and then we just like clamp every negative input to the to zero, basically.
+
+777
+01:03:35,470 --> 01:03:43,780
+So you can see here in this example, for example, we have 0.05, this stays the same, minus 0.69 gets mapped to a zero.
+
+778
+01:03:43,982 --> 01:03:46,852
+And this way we can express nonlinear activation functions.
+
+779
+01:03:47,214 --> 01:03:56,068
+And finally, we transform this whole thing back to a lower-dimensional representation, which is, if you notice, the same size as the inputs.
+
+780
+01:03:56,366 --> 01:03:59,392
+And you might be wondering why do we need to do this?
+
+781
+01:03:59,552 --> 01:04:01,072
+Like we already have attention.
+
+782
+01:04:01,232 --> 01:04:02,052
+Why do we need to do this?
+
+783
+01:04:02,432 --> 01:04:07,232
+Well, attention, you can think of attention as the communication face of the transformer.
+
+784
+01:04:07,312 --> 01:04:11,232
+And actually, Andrej Karpathy came up with this analogy, and I freaking love it.
+
+785
+01:04:11,312 --> 01:04:14,512
+It's it helped me understand a lot of how GPTs work.
+
+786
+01:04:14,672 --> 01:04:17,072
+But in the attention layer, we basically communicate.
+
+787
+01:04:17,712 --> 01:04:19,876
+With like throughout all the tokens.
+
+788
+01:04:20,110 --> 01:04:22,432
+And then in the compute layer, this is the compute layer.
+
+789
+01:04:22,512 --> 01:04:27,072
+This is when we compute, like the GPT computes even more representations in higher dimensions.
+
+790
+01:04:27,246 --> 01:04:29,444
+So we give the GPT even more expressivity.
+
+791
+01:04:29,774 --> 01:04:33,412
+And the cool thing here is that this feed forward network is point-wise.
+
+792
+01:04:33,678 --> 01:04:37,540
+So there's no communication between any of the tokens.
+
+793
+01:04:37,712 --> 01:04:40,996
+It just happens at each one of this dimension positions.
+
+794
+01:04:41,582 --> 01:04:44,868
+So that's basically the intuition for why we need this.
+
+795
+01:04:45,134 --> 01:04:53,732
+And guys, this is so exciting because now we know how to build a transformer block, which is just a combination of all the Lego pieces we've been building throughout the video.
+
+796
+01:04:54,112 --> 01:05:06,500
+So this is the multi-head attention, then we do a layer norm, then we do a feed forward neural network, which we just explained, and where the hidden dimensions are four times that of the input ones.
+
+797
+01:05:06,912 --> 01:05:10,112
+And remember, thank you to Andrew Garpathy for this analogy.
+
+798
+01:05:10,542 --> 01:05:14,212
+But basically, this is the communication phase of the transformer block.
+
+799
+01:05:14,478 --> 01:05:18,852
+All the tokens communicate with each other and know about their respective meanings.
+
+800
+01:05:19,278 --> 01:05:34,212
+We also need to stabilize training, and then we do the compute part of the GPT, where we do position-wise, so there's no communication across tokens, but it allows our model to have more complexity, more specificity, and just do more computations at the end of the day.
+
+801
+01:05:34,382 --> 01:05:37,668
+There's actually different positions where the layer norm comes in.
+
+802
+01:05:38,062 --> 01:05:47,792
+On the original GPT paper, I believe they used post, which means that you do inputs times the head attention and then you apply a layer norm.
+
+803
+01:05:48,032 --> 01:05:59,872
+Whereas in this pre architecture, you do the inputs and you first apply a layer norm through the inputs before putting them through the the attention and the multi-head attention.
+
+804
+01:05:59,952 --> 01:06:01,316
+But that's basically the only difference.
+
+805
+01:06:01,872 --> 01:06:09,152
+And now that we know how to do this, I want to direct your attention to these plus signs here, because they're really important.
+
+806
+01:06:09,312 --> 01:06:12,752
+And let me jump into the iPad so you can see what these are.
+
+807
+01:06:12,942 --> 01:06:16,192
+These plus signs here, they're just residual connections.
+
+808
+01:06:16,272 --> 01:06:17,988
+That's that's the technical term.
+
+809
+01:06:18,192 --> 01:06:24,228
+In reality, all we do is take a little shortcut from the input to the output.
+
+810
+01:06:24,654 --> 01:06:31,460
+We apply a feed forward network here, for example, and so we get the input, we do all this mumbo jumbo calculations, we get the output.
+
+811
+01:06:31,792 --> 01:06:36,592
+But then what we do is we also, to the output of this, we also sum the input.
+
+812
+01:06:36,782 --> 01:06:37,632
+And you can see this here.
+
+813
+01:06:37,712 --> 01:06:40,260
+No, this X plus F of X.
+
+814
+01:06:40,512 --> 01:06:40,992
+This is it.
+
+815
+01:06:41,198 --> 01:06:43,620
+And you might be wondering, why do we need to do this?
+
+816
+01:06:44,014 --> 01:06:52,032
+And before we explain why we do this, just I want to like point out that these are the arrows you see in the in the classic GPT drawing.
+
+817
+01:06:52,112 --> 01:06:55,940
+So all this means is we take the input and we sum it to the output.
+
+818
+01:06:56,238 --> 01:07:01,444
+And this architecture is actually the post architecture, not the pre-layer norm architecture.
+
+819
+01:07:01,792 --> 01:07:04,912
+This is how it was built in the original GPT paper.
+
+820
+01:07:05,102 --> 01:07:10,432
+Modern LLMs get this thing before the layers because it's supposed to be more stable.
+
+821
+01:07:10,592 --> 01:07:26,992
+And actually, the reason we do this is because in 2015, these researchers at Microsoft came out with the ResNet architecture, which is basically just the whole thing, is just I mean, it's more complex than this, but you sum the inputs to the outputs, and they proved that actually this is better.
+
+822
+01:07:27,152 --> 01:07:36,672
+And the reason this is better is that now you can stack way more of these layers together, which ultimately improves the accuracy and performance of the model.
+
+823
+01:07:36,832 --> 01:07:42,352
+People were actually struggling to make deeper deep learning architectures actually work.
+
+824
+01:07:42,606 --> 01:07:49,060
+They had problems with banishing gradients and all of these training problems that got solved once they introduced RasNets.
+
+825
+01:07:49,472 --> 01:07:51,812
+And the same idea is applied to GPTs.
+
+826
+01:07:52,352 --> 01:07:55,524
+We just basically take the input and sum it to the output.
+
+827
+01:07:55,712 --> 01:08:05,540
+And the reason that this works is that at the beginning of training, if you just stuck more of these layers and initialize them randomly, they function kind of an identity function.
+
+828
+01:08:05,774 --> 01:08:11,392
+So you're not really changing that the performance doesn't degrade because it just it map you map X to X.
+
+829
+01:08:11,472 --> 01:08:12,804
+It doesn't change that much.
+
+830
+01:08:13,232 --> 01:08:19,620
+But as you move into training and you do more training, little by little they start improving the model's accuracy.
+
+831
+01:08:19,792 --> 01:08:25,952
+There's actually a really good video by Wells Labs that he published like a month ago explaining literally this idea.
+
+832
+01:08:26,032 --> 01:08:28,004
+It's 35 minutes and it's worth a watch.
+
+833
+01:08:28,112 --> 01:08:29,552
+So go watch it if you have time.
+
+834
+01:08:29,712 --> 01:08:33,472
+And to further illustrate what I was saying, this is kind of how I see this thing.
+
+835
+01:08:33,552 --> 01:08:38,308
+This this illustrated by uh this book, this deep learning book, which is so good, you should check it out.
+
+836
+01:08:38,512 --> 01:08:39,844
+This is kind of the intuition.
+
+837
+01:08:40,192 --> 01:08:47,472
+By doing things that initially, by adding layers that initially are just the identity function, we don't change the function itself.
+
+838
+01:08:47,552 --> 01:08:49,604
+So performance can never really degrade.
+
+839
+01:08:49,952 --> 01:08:55,232
+We just expand this domain of functions that we can represent with that deep learning architecture.
+
+840
+01:08:55,342 --> 01:08:59,556
+And ladies and gents, we went through the embedding layer through softmax, through cross entropy laws.
+
+841
+01:08:59,726 --> 01:09:03,332
+We also went through linear, relu, ffn, layer norm, multi head attention.
+
+842
+01:09:03,552 --> 01:09:08,192
+We didn't go through positional encodings, but we'll cover them in the next episode.
+
+843
+01:09:08,462 --> 01:09:13,348
+We went through the transformer blog, so we're ready to go through the entire GPT class.
+
+844
+01:09:14,192 --> 01:09:16,100
+we just have the embedding layer.
+
+845
+01:09:16,590 --> 01:09:19,492
+We then have position encodings, which we'll explain in the next video.
+
+846
+01:09:20,302 --> 01:09:26,692
+We do a bunch of transformer blocks, which is just we basically stack transformer block after transformer block.
+
+847
+01:09:27,054 --> 01:09:31,716
+We do a final layer norm, a final linear, and we apply cross-entropy loss.
+
+848
+01:09:32,238 --> 01:09:33,080
+And this is the forward.
+
+849
+01:09:33,390 --> 01:09:44,960
+This is exactly what I just mentioned embedding layer, positional encodings, a for loop with each of the decoder blocks, and yeah, a final layer norm, final linear layer, and that's it.
+
+850
+01:09:45,326 --> 01:09:49,476
+We just built a GPT from scratch only using NumPy.
+
+851
+01:09:49,614 --> 01:09:54,400
+If you like this video, also please consider donating to my Cancer Research Fundraiser.
+
+852
+01:09:54,720 --> 01:09:56,320
+I'm just raising money for charity.
+
+853
+01:09:56,494 --> 01:10:00,880
+So far, which we have raised 18,000 euros, which is so cool to see.
+
+854
+01:10:01,198 --> 01:10:02,080
+So yeah, that's pretty much it.
+
+855
+01:10:02,222 --> 01:10:03,428
+Hopefully, you enjoyed something.
+
+856
+01:10:03,600 --> 01:10:05,760
+And obviously, I'm posting this video for free.
+
+857
+01:10:05,920 --> 01:10:07,920
+I'm not asking you to pay money for this video.
+
+858
+01:10:08,000 --> 01:10:08,772
+This is not a course.
+
+859
+01:10:09,070 --> 01:10:10,916
+This is for free for everyone to see on YouTube.
+
+860
+01:10:11,280 --> 01:10:19,680
+And the only thing I ask is that if you learned something or you took something away from the video and you want to thank me for it, donate to my fundraiser.
+
+861
+01:10:19,920 --> 01:10:21,360
+It all goes to cancer research.
+
+862
+01:10:21,440 --> 01:10:29,680
+I don't touch any of the money, it just goes directly to the By the Bron Instituto de Oncologia in Barcelona, which goes to Cancer Research.
+
+863
+01:10:29,934 --> 01:10:31,268
+So yeah, that's pretty much it.
+
+864
+01:10:31,534 --> 01:10:32,320
+Hopefully you enjoy.
+
+865
+01:10:32,480 --> 01:10:47,428
+And if enough people watch this video and and I let uh and I get a lot of supportive comments, maybe hopefully I'll make a part two of the series where I explain basically how we train our own GPT from scratch in NumPy.
+
+866
+01:10:47,520 --> 01:10:52,068
+So now we build it, and the next step is basically training it from scratch in NumPy.
+
+867
+01:10:52,320 --> 01:10:53,520
+So yeah, that's pretty much it.
+
+868
+01:10:53,680 --> 01:10:58,880
+If you're still here after I don't know how long this is gonna be, but this I think this is gonna be like two hour long video.
+
+869
+01:10:59,040 --> 01:10:59,920
+Thank you for watching.
+
+870
+01:11:00,080 --> 01:11:00,560
+I don't know.
+
+871
+01:11:00,814 --> 01:11:05,680
+This is my first time doing an explainer, so like maybe a lot of the stuff won't make that much sense.
+
+872
+01:11:05,934 --> 01:11:08,612
+But yeah, hopefully you enjoyed it, and thank you for watching.
+
