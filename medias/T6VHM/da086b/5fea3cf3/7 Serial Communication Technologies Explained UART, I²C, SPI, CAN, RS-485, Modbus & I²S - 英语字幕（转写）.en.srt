@@ -1,0 +1,1244 @@
+1
+00:00:00,046 --> 00:00:01,508
+Look at an ESP32.
+
+2
+00:00:02,062 --> 00:00:09,764
+With this one little board, you can read temperature, receive GPS coordinates, control a display, communicate with an industrial drive, and even record digital audio.
+
+3
+00:00:10,062 --> 00:00:13,600
+But connect these devices and you'll discover something interesting.
+
+4
+00:00:13,760 --> 00:00:15,920
+They don't all communicate in the same way.
+
+5
+00:00:16,174 --> 00:00:19,760
+A GPS module might send data through TX and RX pins.
+
+6
+00:00:20,046 --> 00:00:23,204
+An OLED display can share two wires with several sensors.
+
+7
+00:00:23,598 --> 00:00:26,880
+An SD card may need a clocked interface to transfer data quickly.
+
+8
+00:00:27,246 --> 00:00:35,588
+And if you're connecting an ESP32 to an industrial VFD, you might need a differential communication link instead of connecting two GPIO pins directly.
+
+9
+00:00:35,950 --> 00:00:37,508
+Why are there so many different methods?
+
+10
+00:00:37,966 --> 00:00:39,440
+And how do you know which one to use?
+
+11
+00:00:39,726 --> 00:00:41,040
+That's what we're going to figure out.
+
+12
+00:00:41,358 --> 00:00:52,228
+We'll cover seven interfaces UART, I2C, SPI, OneWire, RS485 with Modbus RTU, CAN BUS, and I2S.
+
+13
+00:00:52,814 --> 00:00:54,884
+And we're not going to stop at memorizing their names.
+
+14
+00:00:55,214 --> 00:01:01,760
+We'll follow the actual signals, understand how the data moves, and look at the mistakes that can prevent two devices from communicating.
+
+15
+00:01:02,000 --> 00:01:08,800
+First, though, there's one basic idea that makes everything else easier to understand: serial versus parallel communication.
+
+16
+00:01:09,006 --> 00:01:12,400
+Let's say we want to send the letter A from one device to another.
+
+17
+00:01:12,654 --> 00:01:16,160
+Inside a computer, that character can be represented by a number.
+
+18
+00:01:16,462 --> 00:01:21,760
+In 8-bit ASCII, A is 01000001.
+
+19
+00:01:22,222 --> 00:01:24,516
+Those eight zeros and ones are called bits.
+
+20
+00:01:24,942 --> 00:01:27,300
+Put 8 bits together and you have one byte.
+
+21
+00:01:27,630 --> 00:01:30,212
+Now, how do we send that byte to another device?
+
+22
+00:01:30,670 --> 00:01:32,708
+One option is parallel communication.
+
+23
+00:01:32,910 --> 00:01:36,720
+We use eight separate data lines with each line carrying one bit.
+
+24
+00:01:36,974 --> 00:01:41,380
+The transmitter places all eight bits on those lines and the receiver reads them together.
+
+25
+00:01:41,710 --> 00:01:46,596
+So instead of sending one bit at a time, we're transferring eight bits simultaneously.
+
+26
+00:01:46,800 --> 00:01:49,252
+That's the main advantage of parallel communication.
+
+27
+00:01:49,646 --> 00:01:50,500
+But there's a trade-off.
+
+28
+00:01:50,830 --> 00:01:56,644
+8 data bits require 8 signal lines, and we may also need additional connections for timing and control.
+
+29
+00:01:57,262 --> 00:02:03,332
+As the number of connections increases, the circuit board, connector, and cable can become more complicated.
+
+30
+00:02:03,662 --> 00:02:06,880
+Now let's send exactly the same byte using serial communication.
+
+31
+00:02:07,086 --> 00:02:11,428
+Instead of eight data lines, we send the bits one after another over a data signal.
+
+32
+00:02:11,822 --> 00:02:15,760
+The receiver reads each bit at the correct time and reconstructs the original byte.
+
+33
+00:02:16,014 --> 00:02:18,372
+That's the basic idea behind serial communication.
+
+34
+00:02:18,734 --> 00:02:22,404
+Data travels sequentially rather than sending all the bits simultaneously.
+
+35
+00:02:22,766 --> 00:02:24,676
+But don't confuse serial with one wire.
+
+36
+00:02:25,006 --> 00:02:28,356
+UART commonly uses separate transmit and receive signals.
+
+37
+00:02:28,686 --> 00:02:31,620
+i2C uses a shared data line and a clock line.
+
+38
+00:02:31,920 --> 00:02:36,356
+SPI uses clock and data signals, often with an additional chip select signal.
+
+39
+00:02:36,654 --> 00:02:43,844
+RS485 and CAN use differential signaling over a pair of conductors, so the number of wires depends on the interface.
+
+40
+00:02:44,366 --> 00:02:46,960
+Why do engineers use serial communication so often?
+
+41
+00:02:47,214 --> 00:02:55,440
+In many designs, it reduces the number of signal connections, simplifies PCB routing, and makes connectors and cables easier to manage.
+
+42
+00:02:55,758 --> 00:03:04,676
+With suitable electrical interfaces, such as RS485 and CAN, serial communication can also work reliably in noisy industrial environments.
+
+43
+00:03:05,230 --> 00:03:10,000
+But serial isn't automatically faster, and parallel communication isn't obsolete.
+
+44
+00:03:10,350 --> 00:03:13,220
+Parallel interfaces can transfer several bits at once.
+
+45
+00:03:13,678 --> 00:03:18,948
+The challenge is keeping all those signals correctly timed, especially as speeds and distances increase.
+
+46
+00:03:19,534 --> 00:03:26,628
+Serial interfaces simplify the data paths, but the receiver still needs to know when to read the signal and how to interpret the incoming bits.
+
+47
+00:03:27,150 --> 00:03:29,764
+That brings us to four questions we'll keep coming back to.
+
+48
+00:03:30,318 --> 00:03:32,228
+When should the receiver sample the signal?
+
+49
+00:03:32,622 --> 00:03:34,916
+How does it know where a transfer starts and ends?
+
+50
+00:03:35,566 --> 00:03:38,320
+What electrical signal represents a zero or a one?
+
+51
+00:03:38,702 --> 00:03:42,160
+And how do the devices decide who sends data and who should respond?
+
+52
+00:03:42,414 --> 00:03:44,720
+Every interface answers those questions differently.
+
+53
+00:03:44,910 --> 00:03:46,240
+Let's start with the simplest one.
+
+54
+00:03:46,480 --> 00:03:50,372
+Number one UART sending data without a separate clock.
+
+55
+00:03:51,140 --> 00:03:55,076
+UART is one of the most common ways to connect an ESP32 to another device.
+
+56
+00:03:55,502 --> 00:04:02,692
+You'll find it in GPS modules, serial debugging connections, communication modules, and plenty of other embedded systems.
+
+57
+00:04:03,374 --> 00:04:07,076
+UAART stands for Universal Asynchronous Receiver Transmitter.
+
+58
+00:04:07,296 --> 00:04:09,412
+The important word here is asynchronous.
+
+59
+00:04:09,838 --> 00:04:12,576
+The two devices don't need to share a separate clock signal.
+
+60
+00:04:12,736 --> 00:04:16,656
+Instead, they agree on the communication speed and the format of each data frame.
+
+61
+00:04:16,976 --> 00:04:25,216
+For example, both devices might use 9600 bits per second, 8 databits, no parity, and one stop bit.
+
+62
+00:04:25,486 --> 00:04:29,056
+You'll often see this written as 9600, 8N1.
+
+63
+00:04:29,518 --> 00:04:37,284
+For ordinary binary UART, each signaling interval carries one bit, so the board rate and bitrate have the same numerical value.
+
+64
+00:04:37,582 --> 00:04:38,596
+Let's look at the connections.
+
+65
+00:04:39,118 --> 00:04:42,756
+The ESP32's TX connects to the other device's RX.
+
+66
+00:04:43,118 --> 00:04:46,980
+The other device's TX connects back to the ESP32's RX.
+
+67
+00:04:47,502 --> 00:04:51,456
+You also generally need a common signal ground for a direct logic level connection.
+
+68
+00:04:51,630 --> 00:04:56,612
+Remember the simple rule: TX goes to RX and RX goes to TX.
+
+69
+00:04:56,976 --> 00:04:59,972
+Now, what actually happens when a byte is transmitted?
+
+70
+00:05:00,558 --> 00:05:03,056
+When the line is idle, it normally stays high.
+
+71
+00:05:03,310 --> 00:05:06,884
+To begin sending a character, the transmitter pulls the line low.
+
+72
+00:05:07,054 --> 00:05:08,016
+That's the start bit.
+
+73
+00:05:08,206 --> 00:05:11,524
+The receiver detects this transition and begins timing the incoming bits.
+
+74
+00:05:11,918 --> 00:05:13,216
+Let's use our letter A again.
+
+75
+00:05:13,518 --> 00:05:20,932
+Its hexadecimal value is 0x41, which is 01000001 in binary.
+
+76
+00:05:21,262 --> 00:05:25,860
+UART sends the least significant bit first, so the data bits arrive in this order.
+
+77
+00:05:26,256 --> 00:05:30,176
+10000010.
+
+78
+00:05:30,766 --> 00:05:34,564
+The receiver samples those bits at the expected times and reconstructs the byte.
+
+79
+00:05:34,830 --> 00:05:38,372
+Why does the receiver sample near the middle of each bit rather than at the edges?
+
+80
+00:05:38,798 --> 00:05:40,996
+Because the signal is more likely to have settled there.
+
+81
+00:05:41,326 --> 00:05:45,508
+Sampling too close to a transition makes the receiver more vulnerable to timing errors.
+
+82
+00:05:46,094 --> 00:05:48,964
+This is also why the board rates need to match closely enough.
+
+83
+00:05:49,390 --> 00:05:55,812
+If one device sends bits too quickly or too slowly, the receiver's sampling points can drift away from the correct positions.
+
+84
+00:05:56,334 --> 00:05:59,376
+After the eight data bits, the transmitter sends a stop bit.
+
+85
+00:05:59,662 --> 00:06:02,336
+With 8N1 framing, there is no parity bit.
+
+86
+00:06:02,606 --> 00:06:03,616
+Parity is optional.
+
+87
+00:06:03,886 --> 00:06:09,124
+When enabled, it adds a bit that lets the receiver perform a basic check on the number of ones in the data.
+
+88
+00:06:09,582 --> 00:06:10,896
+Here's an important distinction.
+
+89
+00:06:11,278 --> 00:06:14,096
+UART describes how the bits are framed and timed.
+
+90
+00:06:14,256 --> 00:06:17,376
+It doesn't define one universal electrical voltage standard.
+
+91
+00:06:17,616 --> 00:06:21,220
+A typical ESP32 UART uses logic level signals.
+
+92
+00:06:21,710 --> 00:06:29,348
+RS232 and RS485 use different electrical interfaces, so you need suitable hardware when connecting them.
+
+93
+00:06:29,742 --> 00:06:35,844
+Never assume that an industrial communication port can be connected directly to an ESP32 GPIO.
+
+94
+00:06:36,366 --> 00:06:42,980
+UART is a good choice when you need a straightforward connection, such as reading GPS data or communicating with a serial module.
+
+95
+00:06:43,216 --> 00:06:49,508
+Its limitation is that ordinary UART framing doesn't provide built-in device addressing or a shared bus arbitration system.
+
+96
+00:06:50,030 --> 00:06:53,456
+For a simple point-to-point connection, though, it's often all you need.
+
+97
+00:06:53,710 --> 00:06:57,668
+Number two, I2C, several devices sharing two wires.
+
+98
+00:06:58,382 --> 00:07:04,868
+Now suppose you want to connect an OLED display, a temperature sensor, and a real-time clock to the same ESP32.
+
+99
+00:07:05,358 --> 00:07:10,084
+You could give every device its own communication connections, but that quickly becomes inconvenient.
+
+100
+00:07:10,510 --> 00:07:14,980
+I2C solves this by allowing compatible devices to share two signal lines.
+
+101
+00:07:15,438 --> 00:07:18,052
+The first is SDA, the serial data line.
+
+102
+00:07:18,256 --> 00:07:20,964
+The second is SCL, the serial clock line.
+
+103
+00:07:21,294 --> 00:07:25,860
+The controller coordinates the communication and each peripheral responds when it is addressed.
+
+104
+00:07:26,350 --> 00:07:28,096
+There's an important electrical detail here.
+
+105
+00:07:28,398 --> 00:07:32,804
+I2C devices normally use pull-up resistors on SDA and SCL.
+
+106
+00:07:33,134 --> 00:07:40,068
+Instead of actively driving the lines high, devices pull them low when needed and release them so the pull-ups can bring them high.
+
+107
+00:07:40,334 --> 00:07:43,300
+Without suitable pull-ups, the bus may not work correctly.
+
+108
+00:07:43,886 --> 00:07:48,228
+Let's follow a real example using the BME 280 environmental sensor.
+
+109
+00:07:48,910 --> 00:07:53,136
+This sensor has a chip identification register at address 0xd0.
+
+110
+00:07:53,550 --> 00:07:56,292
+Its expected chip ID is 0x60.
+
+111
+00:07:56,878 --> 00:07:59,876
+Suppose our ESP32 wants to read that register.
+
+112
+00:08:00,206 --> 00:08:02,788
+First, the controller creates a start condition.
+
+113
+00:08:03,150 --> 00:08:06,564
+SDA changes from high to low while SCL is high.
+
+114
+00:08:06,862 --> 00:08:09,668
+That tells the devices on the bus that a transaction is beginning.
+
+115
+00:08:10,382 --> 00:08:15,108
+Next, the controller sends the sensor's I2C address with the right direction.
+
+116
+00:08:15,566 --> 00:08:23,492
+Depending on its address pin configuration, a BME 280 commonly uses address 0x76 or 0x77.
+
+117
+00:08:24,014 --> 00:08:30,116
+The sensor recognizes its address and acknowledges the transfer by pulling SDA low during the acknowledgement clock.
+
+118
+00:08:30,350 --> 00:08:35,876
+The controller then sends 0xd0, telling the sensor which register it wants to access.
+
+119
+00:08:36,526 --> 00:08:43,524
+Now the controller needs to read the register's contents, so it issues a repeated start and sends the sensor address with the read direction.
+
+120
+00:08:44,014 --> 00:08:47,044
+The sensor returns one byte, 0x60.
+
+121
+00:08:47,502 --> 00:08:54,160
+If the controller has finished reading, it sends a not acknowledged response, followed by a stop condition to end the transaction.
+
+122
+00:08:54,414 --> 00:08:58,532
+That might sound like a lot of steps for reading one byte, but each step has a purpose.
+
+123
+00:08:59,118 --> 00:09:11,600
+The device address tells us which peripheral we're talking to, the register address tells that peripheral which piece of information we want, and the acknowledgement lets the sender know whether the receiver is responding at that point in the transaction.
+
+124
+00:09:11,854 --> 00:09:14,372
+What happens if the sensor doesn't acknowledge its address?
+
+125
+00:09:14,894 --> 00:09:17,280
+Don't immediately assume the sensor is damaged.
+
+126
+00:09:17,550 --> 00:09:23,680
+Check the power supply, SDA and SCL connections, pull-up resistors, and the address configuration.
+
+127
+00:09:23,918 --> 00:09:31,204
+If the software is using 0x76 while the sensor is configured for 0x77, the sensor won't respond to that address.
+
+128
+00:09:31,630 --> 00:09:33,892
+There's another common problem: bus capacitance.
+
+129
+00:09:34,414 --> 00:09:38,532
+Long wires and too many connected devices can slow down the signal transitions.
+
+130
+00:09:39,022 --> 00:09:45,828
+The controller may still generate clock pulses, but SDA or SCL might not reach a valid logic level quickly enough.
+
+131
+00:09:46,254 --> 00:09:55,520
+i2C is particularly useful for displays, environmental sensors, real-time clocks, and other peripherals that don't need extremely high data throughput.
+
+132
+00:09:55,680 --> 00:10:04,640
+Just remember that devices sharing the bus need compatible electrical levels, and two devices using the same address can conflict if their addresses cannot be changed.
+
+133
+00:10:05,140 --> 00:10:05,520
+Number 3.
+
+134
+00:10:05,774 --> 00:10:08,708
+SPI When a peripheral needs faster transfers.
+
+135
+00:10:09,358 --> 00:10:15,844
+Suppose you're connecting an SD card to the ESP32 to save measurements, or a display that needs to receive a large amount of data.
+
+136
+00:10:16,240 --> 00:10:18,916
+SPI is often a good choice for this kind of application.
+
+137
+00:10:19,438 --> 00:10:21,988
+SPI stands for Serial Peripheral Interface.
+
+138
+00:10:22,414 --> 00:10:27,600
+Its common signals are SCLK, MOSI, MISO, and ChipSelect.
+
+139
+00:10:27,854 --> 00:10:29,348
+SCLK is the clock.
+
+140
+00:10:29,710 --> 00:10:34,720
+MOSI carries data from the controller to the peripheral while MISO carries data back.
+
+141
+00:10:35,214 --> 00:10:39,300
+Chip select tells a peripheral when it's selected, and it is often active low.
+
+142
+00:10:39,694 --> 00:10:45,572
+Unlike I2C, SPI doesn't have one universal addressing field that every peripheral must use.
+
+143
+00:10:46,126 --> 00:10:49,476
+The controller typically selects a device using its chip select signal.
+
+144
+00:10:49,838 --> 00:10:50,948
+Here's how the transfer works.
+
+145
+00:10:51,438 --> 00:10:56,548
+The controller generates clock pulses and the devices shift bits according to the configured timing.
+
+146
+00:10:57,166 --> 00:11:02,980
+With a typical four-wire SPI connection, data can move in both directions during the same clock cycles.
+
+147
+00:11:03,438 --> 00:11:05,412
+That's called full duplex communication.
+
+148
+00:11:05,966 --> 00:11:08,164
+But there's a detail that often surprises beginners.
+
+149
+00:11:08,686 --> 00:11:12,580
+To receive data, the controller generally has to generate clock pulses.
+
+150
+00:11:13,038 --> 00:11:15,748
+The peripheral doesn't simply send data whenever it wants.
+
+151
+00:11:16,174 --> 00:11:19,748
+For example, the controller might send a command to read a register.
+
+152
+00:11:20,014 --> 00:11:27,680
+After that command, it may need to transmit dummy bytes so the clock continues running while the peripheral returns the requested data on MISO.
+
+153
+00:11:28,160 --> 00:11:30,372
+The exact sequence depends on the peripheral.
+
+154
+00:11:30,720 --> 00:11:38,404
+SPI also has two important timing settings clock polarity and clock phase, usually abbreviated CPOL and CPHA.
+
+155
+00:11:38,990 --> 00:11:41,280
+Clock polarity determines the clock's idle level.
+
+156
+00:11:41,486 --> 00:11:46,400
+Clock phase determines which clock edge is used to sample data and which is used to change it.
+
+157
+00:11:46,894 --> 00:11:53,156
+If the controller and peripheral use different clock modes, you can have perfectly good wiring and still receive incorrect data.
+
+158
+00:11:53,486 --> 00:11:57,956
+When connecting multiple peripherals, the clock and data lines can often be shared.
+
+159
+00:11:58,286 --> 00:12:04,324
+Each device generally has its own chip select signal, and only the selected peripheral should drive a shared mizoline.
+
+160
+00:12:04,816 --> 00:12:08,096
+So should you always choose SPI instead of I2C?
+
+161
+00:12:08,496 --> 00:12:08,816
+No.
+
+162
+00:12:09,136 --> 00:12:14,340
+SPI often provides higher practical throughput, but it generally requires more signal connections.
+
+163
+00:12:14,830 --> 00:12:21,348
+i2C supports device addressing directly on the bus and can be more convenient when connecting several simple peripherals.
+
+164
+00:12:21,806 --> 00:12:27,908
+The correct choice depends on what the device supports, how much data you need to transfer, and how the hardware is designed.
+
+165
+00:12:28,400 --> 00:12:28,816
+Number 4.
+
+166
+00:12:29,056 --> 00:12:29,856
+One wire.
+
+167
+00:12:30,158 --> 00:12:32,836
+Now let's look at an interface with a different kind of wiring.
+
+168
+00:12:33,230 --> 00:12:39,236
+The DS18B20 is a digital temperature sensor that uses the one wire protocol.
+
+169
+00:12:39,566 --> 00:12:44,164
+It can communicate through a single data line alongside its power and ground connections.
+
+170
+00:12:44,590 --> 00:12:47,172
+Multiple compatible sensors can share the same bus.
+
+171
+00:12:47,598 --> 00:12:52,516
+The data line uses a pull-up resistor, and communication depends on carefully timed pulses.
+
+172
+00:12:52,974 --> 00:12:56,736
+Devices pull the line low for specific durations to represent information.
+
+173
+00:12:57,102 --> 00:12:58,852
+Let's follow a typical temperature reading.
+
+174
+00:12:59,150 --> 00:13:01,444
+The controller begins by sending a reset pulse.
+
+175
+00:13:01,838 --> 00:13:04,228
+It holds the data line low and then releases it.
+
+176
+00:13:04,590 --> 00:13:08,228
+If a sensor is connected and responding, it sends a presence pulse.
+
+177
+00:13:08,654 --> 00:13:10,916
+That tells the controller a device is on the bus.
+
+178
+00:13:11,278 --> 00:13:17,636
+The controller can then issue commands to address a particular sensor or communicate with all the sensors, depending on the command.
+
+179
+00:13:17,966 --> 00:13:23,300
+Each DS18B20 has a unique 64-bit identification code.
+
+180
+00:13:23,630 --> 00:13:28,100
+That's what allows multiple sensors to share one bus while still being selected individually.
+
+181
+00:13:28,622 --> 00:13:33,156
+Next, the controller requests a temperature conversion, and this is where timing matters.
+
+182
+00:13:33,582 --> 00:13:37,924
+The sensor doesn't instantly produce a new temperature reading just because the command was sent.
+
+183
+00:13:38,096 --> 00:13:39,780
+It needs time to perform the conversion.
+
+184
+00:13:40,206 --> 00:13:47,140
+At 12-bit resolution, the DS18B20 can require up to about 750 milliseconds.
+
+185
+00:13:47,630 --> 00:13:50,468
+Lower resolutions have shorter maximum conversion times.
+
+186
+00:13:50,958 --> 00:13:55,172
+Once the conversion is complete, the controller reads the temperature data from the sensor.
+
+187
+00:13:55,438 --> 00:13:59,456
+If your software tries to read too early, you may not get the result you expected.
+
+188
+00:13:59,758 --> 00:14:01,540
+There's another useful troubleshooting clue.
+
+189
+00:14:01,870 --> 00:14:07,524
+You might occasionally see a DS18B20 report exactly 85 degrees Celsius.
+
+190
+00:14:07,982 --> 00:14:11,108
+That value is the temperature register's power-on reset value.
+
+191
+00:14:11,534 --> 00:14:17,284
+If the sensor hasn't completed a valid conversion since reset, the register can still contain 85 degrees.
+
+192
+00:14:17,774 --> 00:14:21,348
+But don't treat every 85 degree reading as proof of a conversion problem.
+
+193
+00:14:21,678 --> 00:14:26,576
+Power interruptions, weak supply connections, and other faults can also be involved.
+
+194
+00:14:26,862 --> 00:14:31,492
+Check the conversion sequence, sensor power, pull-up arrangement, and wiring.
+
+195
+00:14:31,918 --> 00:14:36,260
+Long cables and excessive bus capacitance can make the timing less reliable too.
+
+196
+00:14:36,846 --> 00:14:43,300
+The advantage of one wire is convenient wiring and the ability to identify multiple sensors on the same bus.
+
+197
+00:14:44,046 --> 00:14:49,252
+The trade-off is that reliable communication still depends on correct timing and electrical design.
+
+198
+00:14:49,456 --> 00:14:50,176
+Number 5.
+
+199
+00:14:50,416 --> 00:14:53,380
+RS485 with Modbus RTU.
+
+200
+00:14:53,646 --> 00:14:55,524
+Communicating with industrial equipment.
+
+201
+00:14:56,366 --> 00:15:00,452
+So far, we've connected the ESP32 to nearby electronic components.
+
+202
+00:15:01,070 --> 00:15:06,788
+But what if we want to communicate with a VFD inside an electrical panel or an energy meter several meters away?
+
+203
+00:15:07,246 --> 00:15:11,044
+That's where RS485 with Modbus RTU comes in.
+
+204
+00:15:11,502 --> 00:15:14,016
+These two work together, but they do different jobs.
+
+205
+00:15:14,318 --> 00:15:21,156
+RS485 defines how electrical signals travel, while Modbus RTU defines what the messages mean.
+
+206
+00:15:21,614 --> 00:15:23,684
+Let's start with RS485.
+
+207
+00:15:23,886 --> 00:15:36,868
+Instead of connecting the ESP32's GPIO directly to the cable, we use an RS485 transceiver to convert its UART signals into differential signals on two wires, commonly labeled A and B.
+
+208
+00:15:37,102 --> 00:15:45,124
+Because communication depends on the voltage difference between these wires, RS-485 can reject much of the noise common in industrial environments.
+
+209
+00:15:45,710 --> 00:15:52,292
+However, grounding problems, excessive voltage differences, and poor wiring can still cause failures.
+
+210
+00:15:52,782 --> 00:15:56,452
+Many industrial networks use two-wire, half-duplex communication.
+
+211
+00:15:56,782 --> 00:16:00,004
+Devices share the same pair of wires and take turns transmitting.
+
+212
+00:16:00,206 --> 00:16:03,108
+The transceiver must switch between transmit and receive modes.
+
+213
+00:16:03,566 --> 00:16:07,936
+If it keeps transmitting after sending a request, the device's response may never get through.
+
+214
+00:16:08,142 --> 00:16:13,604
+Proper bus termination and, where needed, biasing are also important for reliable communication.
+
+215
+00:16:13,856 --> 00:16:16,256
+Now, how does Modbus RTU work?
+
+216
+00:16:16,846 --> 00:16:21,472
+Suppose the ESP32 wants to read two holding registers from a device with address one.
+
+217
+00:16:21,838 --> 00:16:30,820
+It sends this request 0103000000C40B.
+
+218
+00:16:31,150 --> 00:16:43,908
+Here's what those bytes mean 01 target device address 03 read holding registers 0000 starting register address 0002 number of registers to read.
+
+219
+00:16:44,302 --> 00:16:49,124
+C40B CRC for error detection transmitted low byte first.
+
+220
+00:16:49,550 --> 00:16:53,956
+If the request is valid and supported, the device responds with the requested register values.
+
+221
+00:16:54,222 --> 00:16:55,072
+But here's the catch.
+
+222
+00:16:55,438 --> 00:16:57,668
+Modbus doesn't tell you what a register measures.
+
+223
+00:16:57,902 --> 00:17:04,612
+A VFD might store output frequency in one register, while an energy meter uses a register for voltage or current.
+
+224
+00:17:04,942 --> 00:17:10,308
+You need the manufacturer's register map to find the correct address, data format, and scaling.
+
+225
+00:17:10,798 --> 00:17:19,620
+Modbus RTU also uses timing gaps to distinguish messages, so board rate, parity, and timing must match the device's configuration.
+
+226
+00:17:19,886 --> 00:17:31,428
+If communication fails, check the device address, UART settings, A slash B wiring, transceiver Direction Control, Function Code, Register Address, and CRC.
+
+227
+00:17:32,046 --> 00:17:40,672
+RS485 with Modbus RTU is widely used with compatible VFDs, energy meters, PLCs, and other industrial equipment.
+
+228
+00:17:40,832 --> 00:17:46,884
+Remember, RS485 handles the electrical signals, Modbus RTU handles the messages.
+
+229
+00:17:47,500 --> 00:17:47,952
+Number 6.
+
+230
+00:17:48,302 --> 00:17:53,444
+CAN Bus and ESP32 TWAI, when multiple controllers share a network.
+
+231
+00:17:53,742 --> 00:18:00,164
+CAN is designed for communication between multiple nodes, where several devices may need to send messages over the same network.
+
+232
+00:18:00,526 --> 00:18:07,748
+For example, a motor controller can publish motor speed, a battery monitor can publish battery voltage, and a display can receive both.
+
+233
+00:18:08,046 --> 00:18:13,348
+Instead of every sender needing a separate connection to the display, messages can be broadcast across the bus.
+
+234
+00:18:13,966 --> 00:18:17,124
+Each node decides which message identifiers it needs to process.
+
+235
+00:18:17,742 --> 00:18:20,356
+One of CAN's most useful features is arbitration.
+
+236
+00:18:20,910 --> 00:18:24,356
+Let's say two nodes try to transmit at exactly the same time.
+
+237
+00:18:24,846 --> 00:18:28,676
+CAN uses two logical bus states, dominant and recessive.
+
+238
+00:18:29,038 --> 00:18:31,392
+A dominant bit overrides a recessive bit.
+
+239
+00:18:31,632 --> 00:18:35,364
+During arbitration, each node monitors the bus while transmitting.
+
+240
+00:18:35,854 --> 00:18:42,308
+If a node sends a recessive bit but detects a dominant bit, it knows another node has priority and stops competing.
+
+241
+00:18:42,512 --> 00:18:46,852
+Imagine node A and node B transmitting identifiers that match for the first few bits.
+
+242
+00:18:47,374 --> 00:18:49,472
+Then they reach a position where the bits differ.
+
+243
+00:18:49,774 --> 00:18:51,632
+Node A sends a recessive bit.
+
+244
+00:18:51,872 --> 00:18:53,700
+Node B sends a dominant bit.
+
+245
+00:18:53,902 --> 00:18:58,032
+The bus reads dominant, so node A detects that it has lost arbitration.
+
+246
+00:18:58,222 --> 00:19:00,804
+It stops transmitting, and node B continues.
+
+247
+00:19:01,326 --> 00:19:03,780
+The winning message isn't corrupted by this process.
+
+248
+00:19:04,110 --> 00:19:12,192
+Arbitration is designed to let the higher priority message continue without forcing the winning node to restart simply because another node wanted to transmit.
+
+249
+00:19:12,430 --> 00:19:18,992
+For standard CAN frames with the same frame format, a lower numerical identifier has higher arbitration priority.
+
+250
+00:19:19,278 --> 00:19:24,068
+CAN also includes error detection mechanisms and procedures for handling communication errors.
+
+251
+00:19:24,622 --> 00:19:29,092
+Proper termination at the two physical ends of the bus helps control signal reflections.
+
+252
+00:19:29,486 --> 00:19:34,512
+Now, when using CAN with an ESP32, there's an important hardware distinction.
+
+253
+00:19:34,830 --> 00:19:36,772
+The CAN controller handles the protocol.
+
+254
+00:19:37,102 --> 00:19:42,820
+The physical CAN transceiver converts between the controller's logic level signals and the differential signals on the bus.
+
+255
+00:19:43,500 --> 00:19:50,276
+Espressif calls its compatible CAN controller Peripheral TWAI, which stands for Two-Wire automotive interface.
+
+256
+00:19:50,638 --> 00:19:54,272
+However, you must check your exact ESP32 variant.
+
+257
+00:19:54,574 --> 00:20:02,148
+Peripheral availability differs between chip families, and the presence of a TYI controller doesn't mean the chip can connect directly to the CAN cable.
+
+258
+00:20:02,510 --> 00:20:05,316
+A compatible external transceiver is normally required.
+
+259
+00:20:05,582 --> 00:20:12,708
+Also, the classic ESP32 TYI implementation supports classical CAN frames, not CAN FD frames.
+
+260
+00:20:13,072 --> 00:20:18,592
+Don't assume CANFD compatibility just because a board has an ESP32 and a CAN transceiver.
+
+261
+00:20:18,766 --> 00:20:23,876
+CAN is useful when multiple controllers need to exchange messages with arbitration and error handling.
+
+262
+00:20:24,366 --> 00:20:29,988
+But the network still needs the correct physical hardware, bit timing, termination, and message definitions.
+
+263
+00:20:30,478 --> 00:20:31,152
+Number 7.
+
+264
+00:20:31,438 --> 00:20:34,272
+I2S, transferring digital audio.
+
+265
+00:20:34,798 --> 00:20:38,564
+The final interface is different from the others because it's designed for digital audio.
+
+266
+00:20:38,926 --> 00:20:41,348
+I2S stands for Inter-IC sound.
+
+267
+00:20:41,710 --> 00:20:48,516
+It's commonly used to transfer digital audio samples between devices such as microphones, audio codecs, and microcontrollers.
+
+268
+00:20:49,134 --> 00:20:56,068
+Suppose you connect a compatible digital microphone, such as an INMP441, to an ESP32.
+
+269
+00:20:56,366 --> 00:20:59,364
+The microphone converts sound into digital sample values.
+
+270
+00:20:59,758 --> 00:21:04,708
+i2S provides the clocking and data signals needed to transfer those samples to the controller.
+
+271
+00:21:04,910 --> 00:21:11,012
+The main signals in a standard I2S connection are BCLK, WS, and serial data.
+
+272
+00:21:11,406 --> 00:21:13,092
+BCLK is the bitclock.
+
+273
+00:21:13,296 --> 00:21:15,588
+It determines the timing of individual data bits.
+
+274
+00:21:16,046 --> 00:21:17,892
+WS stands for Word Select.
+
+275
+00:21:18,126 --> 00:21:23,376
+In a typical two-channel audio stream, it identifies the left or right audio slot.
+
+276
+00:21:23,536 --> 00:21:25,796
+The serial data line carries the sample bits.
+
+277
+00:21:26,222 --> 00:21:32,132
+Unlike UART, I2S doesn't normally wrap each audio sample in a start bit and a stop bit.
+
+278
+00:21:32,430 --> 00:21:36,772
+Instead, it transfers audio data in a continuous clocked sequence.
+
+279
+00:21:37,422 --> 00:21:38,916
+Let's work through a simple example.
+
+280
+00:21:39,310 --> 00:21:45,764
+Suppose we're using a sample rate of 48,000 samples per second, two audio channels, and 32-bit slots.
+
+281
+00:21:46,318 --> 00:21:50,948
+Each second, the stream contains 48,000 sample periods for each channel.
+
+282
+00:21:51,342 --> 00:21:53,444
+Each sample slot uses 32 bits.
+
+283
+00:21:53,998 --> 00:21:59,876
+So the bit clock frequency is 48,000 multiplied by 2 multiplied by 32.
+
+284
+00:22:00,366 --> 00:22:06,820
+That gives 3,072,000 clock pulses per second or 3.072 MHz.
+
+285
+00:22:07,406 --> 00:22:12,228
+Notice that we use the slot width, not necessarily the number of meaningful audio bits.
+
+286
+00:22:12,782 --> 00:22:19,268
+For example, a 24-bit audio sample can be carried in a 32-bit slot, depending on the selected format.
+
+287
+00:22:19,854 --> 00:22:29,668
+If the microphone and software disagree about the slot width, channel selection, or data alignment, the audio can sound distorted or the sample values can appear incorrect.
+
+288
+00:22:30,126 --> 00:22:32,016
+DMA buffers are also useful here.
+
+289
+00:22:32,238 --> 00:22:38,724
+They allow blocks of audio data to move between the peripheral and memory without the CPU having to handle every individual bit.
+
+290
+00:22:39,118 --> 00:22:44,708
+But the sample format, clock configuration, and buffer arrangement still need to match the actual stream.
+
+291
+00:22:45,262 --> 00:22:52,132
+For digital microphones and other audio peripherals, I2S provides a clocked data stream suited to continuous audio samples.
+
+292
+00:22:52,576 --> 00:22:55,108
+So, which communication protocol should you choose?
+
+293
+00:22:55,950 --> 00:22:59,972
+We've covered seven interfaces and each solves a slightly different problem.
+
+294
+00:23:00,494 --> 00:23:06,436
+If you're connecting a GPS module or using a serial debugging console, UART is usually a straightforward choice.
+
+295
+00:23:06,894 --> 00:23:14,980
+If you need an OLED display, a real-time clock, or several environmental sensors sharing two signal lines, I2C is often convenient.
+
+296
+00:23:15,278 --> 00:23:21,376
+If you're transferring data to an SD card or driving a display that needs higher throughput, SPI may be a better fit.
+
+297
+00:23:21,582 --> 00:23:29,604
+For a DS18B20 temperature sensor, OneWire offers a convenient way to connect one or several sensors using a shared data line.
+
+298
+00:23:29,742 --> 00:23:38,096
+If you're communicating with a compatible industrial VFD or energy meter over a suitable cable, RS485 with Modbus RTU is a practical option.
+
+299
+00:23:38,286 --> 00:23:48,964
+If multiple controllers need to exchange messages over a shared network with arbitration, CANBUS may be the right choice, provided your ESP32 variant supports the required controller functionality.
+
+300
+00:23:49,454 --> 00:23:54,372
+And if your project involves digital audio, i2S is designed for that kind of data stream.
+
+301
+00:23:54,734 --> 00:23:57,444
+There's no single interface that's best for every project.
+
+302
+00:23:57,742 --> 00:24:05,732
+The choice depends on the peripheral, the amount of data, the number of devices, the cable environment, and the electrical and software requirements.
+
+303
+00:24:06,510 --> 00:24:11,136
+Once you understand those differences, choosing a communication interface becomes much easier.
+
+304
+00:24:11,534 --> 00:24:19,332
+The next time you connect a sensor or communication module to an ESP32, don't think of the protocol as just another abbreviation to memorize.
+
+305
+00:24:19,822 --> 00:24:23,588
+Look at the signals, understand the timing, follow the transaction.
+
+306
+00:24:23,982 --> 00:24:30,308
+And when something doesn't work, use that knowledge to find the actual cause instead of changing random wires or code.
+
+307
+00:24:30,766 --> 00:24:36,356
+That's how you move from simply connecting modules to understanding how embedded systems really communicate.
+
+308
+00:24:36,974 --> 00:24:38,496
+Which project should we build next?
+
+309
+00:24:38,766 --> 00:24:51,908
+An I2C sensor network, an SPI display, a DS18B20 temperature monitor, an RS485 connection to a VFD, a CAN bus project, or an I2S digital microphone?
+
+310
+00:24:52,270 --> 00:24:53,220
+Let me know in the comments.
+
+311
+00:24:53,646 --> 00:25:00,644
+And subscribe to Technify for practical ESP32, IoT, electronics, and industrial automation tutorials.
+

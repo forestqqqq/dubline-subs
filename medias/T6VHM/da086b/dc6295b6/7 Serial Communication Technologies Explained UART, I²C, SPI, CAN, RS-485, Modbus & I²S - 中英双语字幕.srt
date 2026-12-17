@@ -1,0 +1,1594 @@
+1
+00:00:00,046 --> 00:00:01,508
+看看这块 ESP32。
+Look at an ESP32.
+
+2
+00:00:02,062 --> 00:00:09,764
+仅凭这一块小小的电路板，你就能读取温度、接收 GPS 坐标、
+控制显示屏、与工业驱动器通信，甚至还能录制数字音频。
+With this one little board, you can read temperature, receive GPS coordinates, control a display,
+communicate with an industrial drive, and even record digital audio.
+
+3
+00:00:10,062 --> 00:00:13,600
+但当你连接这些设备时，你会发现一些有趣的事情。
+But connect these devices and you'll discover something interesting.
+
+4
+00:00:13,760 --> 00:00:15,920
+它们并不是都以同样的方式进行通信。
+They don't all communicate in the same way.
+
+5
+00:00:16,174 --> 00:00:19,760
+GPS 模块可能会通过 TX 和 RX 引脚发送数据。
+A GPS module might send data through TX and RX pins.
+
+6
+00:00:20,046 --> 00:00:23,204
+OLED 显示屏可以与多个传感器共用两根线。
+An OLED display can share two wires with several sensors.
+
+7
+00:00:23,598 --> 00:00:26,880
+SD 卡可能需要带时钟的接口来快速传输数据。
+An SD card may need a clocked interface to transfer data quickly.
+
+8
+00:00:27,246 --> 00:00:35,588
+如果你要把 ESP32 连接到工业 VFD，你可能需要使用差分通信链路，
+而不是直接连接两个 GPIO 引脚。
+And if you're connecting an ESP32 to an industrial VFD, you might need a
+differential communication link instead of connecting two GPIO pins directly.
+
+9
+00:00:35,950 --> 00:00:37,508
+为什么会有这么多不同的方法？
+Why are there so many different methods?
+
+10
+00:00:37,966 --> 00:00:39,440
+你又该如何知道该用哪一种呢？
+And how do you know which one to use?
+
+11
+00:00:39,726 --> 00:00:41,040
+这就是我们要弄清楚的内容。
+That's what we're going to figure out.
+
+12
+00:00:41,358 --> 00:00:52,228
+我们将涵盖七种接口：UART、I2C、SPI、OneWire、带 Modbus RTU 的 RS485、CAN BUS 以及 I2S。
+We'll cover seven interfaces UART, I2C, SPI, OneWire, RS485 with Modbus RTU, CAN BUS, and I2S.
+
+13
+00:00:52,814 --> 00:00:54,884
+我们不会仅仅停留在死记硬背它们的名称。
+And we're not going to stop at memorizing their names.
+
+14
+00:00:55,214 --> 00:01:01,760
+我们将追踪实际的信号，理解数据是如何移动的，并看看哪些错误会导致两个设备无法通信。
+We'll follow the actual signals, understand how the data moves, and
+look at the mistakes that can prevent two devices from communicating.
+
+15
+00:01:02,000 --> 00:01:08,800
+不过首先，有一个基本概念能让其他内容更容易理解：串行通信与并行通信。
+First, though, there's one basic idea that makes everything else easier to understand: serial versus parallel communication.
+
+16
+00:01:09,006 --> 00:01:12,400
+假设我们要从一个设备发送字母 A 到另一个设备。
+Let's say we want to send the letter A from one device to another.
+
+17
+00:01:12,654 --> 00:01:16,160
+在计算机内部，这个字符可以用数字来表示。
+Inside a computer, that character can be represented by a number.
+
+18
+00:01:16,462 --> 00:01:21,760
+在 8 位 ASCII 中，A 是 01000001。
+In 8-bit ASCII, A is 01000001.
+
+19
+00:01:22,222 --> 00:01:24,516
+这些 0 和 1 就被称为比特。
+Those eight zeros and ones are called bits.
+
+20
+00:01:24,942 --> 00:01:27,300
+把 8 个比特组合在一起，就得到了一个字节。
+Put 8 bits together and you have one byte.
+
+21
+00:01:27,630 --> 00:01:30,212
+现在，我们该如何把这个字节发送到另一个设备呢？
+Now, how do we send that byte to another device?
+
+22
+00:01:30,670 --> 00:01:32,708
+一种选择是并行通信。
+One option is parallel communication.
+
+23
+00:01:32,910 --> 00:01:36,720
+我们使用 8 条独立的信号线，每条线传输一个比特。
+We use eight separate data lines with each line carrying one bit.
+
+24
+00:01:36,974 --> 00:01:41,380
+发送端将所有 8 个比特放在这些线上，接收端则同时读取它们。
+The transmitter places all eight bits on those lines and the receiver reads them together.
+
+25
+00:01:41,710 --> 00:01:46,596
+也就是说，我们不是一次发送一个比特，而是同时传输 8 个比特。
+So instead of sending one bit at a time, we're transferring eight bits simultaneously.
+
+26
+00:01:46,800 --> 00:01:49,252
+这就是并行通信的主要优势。
+That's the main advantage of parallel communication.
+
+27
+00:01:49,646 --> 00:01:50,500
+但这也带来了一些权衡。
+But there's a trade-off.
+
+28
+00:01:50,830 --> 00:01:56,644
+8 个数据比特需要 8 条信号线，而且我们可能还需要额外的连接来进行时序与控制。
+8 data bits require 8 signal lines, and we may also need additional connections for timing and control.
+
+29
+00:01:57,262 --> 00:02:03,332
+随着连接数量的增加，电路板、连接器和电缆可能会变得更加复杂。
+As the number of connections increases, the circuit board, connector, and cable can become more complicated.
+
+30
+00:02:03,662 --> 00:02:06,880
+现在，让我们用串行通信发送完全相同的字节。
+Now let's send exactly the same byte using serial communication.
+
+31
+00:02:07,086 --> 00:02:11,428
+我们不是用八条数据线，而是通过一条数据信号按顺序发送比特。
+Instead of eight data lines, we send the bits one after another over a data signal.
+
+32
+00:02:11,822 --> 00:02:15,760
+接收端在正确的时间读取每个比特，并还原出原始字节。
+The receiver reads each bit at the correct time and reconstructs the original byte.
+
+33
+00:02:16,014 --> 00:02:18,372
+这就是串行通信的基本原理。
+That's the basic idea behind serial communication.
+
+34
+00:02:18,734 --> 00:02:22,404
+数据是按顺序传输的，而不是同时发送所有比特。
+Data travels sequentially rather than sending all the bits simultaneously.
+
+35
+00:02:22,766 --> 00:02:24,676
+但别把串行通信和单线通信混淆了。
+But don't confuse serial with one wire.
+
+36
+00:02:25,006 --> 00:02:28,356
+UART 通常使用独立的发送和接收信号。
+UART commonly uses separate transmit and receive signals.
+
+37
+00:02:28,686 --> 00:02:31,620
+I2C 使用共享的数据线和时钟线。
+i2C uses a shared data line and a clock line.
+
+38
+00:02:31,920 --> 00:02:36,356
+SPI 使用时钟和数据信号，通常还有一个额外的片选信号。
+SPI uses clock and data signals, often with an additional chip select signal.
+
+39
+00:02:36,654 --> 00:02:43,844
+RS485 和 CAN 使用两根导线的差分信号，所以电线的数量取决于接口。
+RS485 and CAN use differential signaling over a pair of conductors, so the number of wires depends on the interface.
+
+40
+00:02:44,366 --> 00:02:46,960
+为什么工程师经常使用串行通信？
+Why do engineers use serial communication so often?
+
+41
+00:02:47,214 --> 00:02:55,440
+在许多设计中，它减少了信号连接的数量，简化了 PCB 布线，并让连接器和电缆更容易管理。
+In many designs, it reduces the number of signal connections, simplifies PCB routing,
+and makes connectors and cables easier to manage.
+
+42
+00:02:55,758 --> 00:03:04,676
+通过合适的电气接口，如 RS485 和 CAN，串行通信也可以在高噪声工业环境中可靠工作。
+With suitable electrical interfaces, such as RS485 and CAN, serial
+communication can also work reliably in noisy industrial environments.
+
+43
+00:03:05,230 --> 00:03:10,000
+但串行通信并不自动就更快，并行通信也没有过时。
+But serial isn't automatically faster, and parallel communication isn't obsolete.
+
+44
+00:03:10,350 --> 00:03:13,220
+并行接口可以一次传输多个比特。
+Parallel interfaces can transfer several bits at once.
+
+45
+00:03:13,678 --> 00:03:18,948
+挑战在于如何确保所有信号的时间同步，尤其是在速度和距离增加的情况下。
+The challenge is keeping all those signals correctly timed, especially as speeds and distances increase.
+
+46
+00:03:19,534 --> 00:03:26,628
+串行接口简化了数据路径，但接收端仍需知道何时读取信号以及如何解析传入的比特。
+Serial interfaces simplify the data paths, but the receiver still needs
+to know when to read the signal and how to interpret the incoming bits.
+
+47
+00:03:27,150 --> 00:03:29,764
+这就引出了我们将反复提到的四个问题。
+That brings us to four questions we'll keep coming back to.
+
+48
+00:03:30,318 --> 00:03:32,228
+接收端什么时候该采样信号？
+When should the receiver sample the signal?
+
+49
+00:03:32,622 --> 00:03:34,916
+它如何知道传输从哪里开始、到哪里结束？
+How does it know where a transfer starts and ends?
+
+50
+00:03:35,566 --> 00:03:38,320
+什么样的电信号代表 0 或 1？
+What electrical signal represents a zero or a one?
+
+51
+00:03:38,702 --> 00:03:42,160
+以及设备如何决定谁发送数据、谁负责响应？
+And how do the devices decide who sends data and who should respond?
+
+52
+00:03:42,414 --> 00:03:44,720
+每种接口对这些问题的回答都不一样。
+Every interface answers those questions differently.
+
+53
+00:03:44,910 --> 00:03:46,240
+让我们从最简单的开始。
+Let's start with the simplest one.
+
+54
+00:03:46,480 --> 00:03:50,372
+第一种，UART 在没有独立时钟的情况下发送数据。
+Number one UART sending data without a separate clock.
+
+55
+00:03:51,140 --> 00:03:55,076
+UART 是将 ESP32 连接到另一个设备最常用的方法之一。
+UART is one of the most common ways to connect an ESP32 to another device.
+
+56
+00:03:55,502 --> 00:04:02,692
+你可以在 GPS 模块、串口调试连接、通信模块以及许多其他嵌入式系统中找到它。
+You'll find it in GPS modules, serial debugging connections, communication modules, and plenty of other embedded systems.
+
+57
+00:04:03,374 --> 00:04:07,076
+UART 代表通用异步收发传输器。
+UAART stands for Universal Asynchronous Receiver Transmitter.
+
+58
+00:04:07,296 --> 00:04:09,412
+这里关键词是异步。
+The important word here is asynchronous.
+
+59
+00:04:09,838 --> 00:04:12,576
+两个设备不需要共享独立的时钟信号。
+The two devices don't need to share a separate clock signal.
+
+60
+00:04:12,736 --> 00:04:16,656
+相反，它们约定好通信速度和每个数据帧的格式。
+Instead, they agree on the communication speed and the format of each data frame.
+
+61
+00:04:16,976 --> 00:04:25,216
+例如，两个设备可能都使用 9600 比特率、8 个数据位、无校验位和 1 个停止位。
+For example, both devices might use 9600 bits per second, 8 databits, no parity, and one stop bit.
+
+62
+00:04:25,486 --> 00:04:29,056
+你经常会看到这种写法：9600, 8N1。
+You'll often see this written as 9600, 8N1.
+
+63
+00:04:29,518 --> 00:04:37,284
+对于普通的二进制 UART，每个信号间隔携带一个比特，所以波特率和比特率的数值是相同的。
+For ordinary binary UART, each signaling interval carries one bit, so the board rate and bitrate have the same numerical value.
+
+64
+00:04:37,582 --> 00:04:38,596
+让我们来看看接线。
+Let's look at the connections.
+
+65
+00:04:39,118 --> 00:04:42,756
+ESP32 的 TX 连接到另一个设备的 RX。
+The ESP32's TX connects to the other device's RX.
+
+66
+00:04:43,118 --> 00:04:46,980
+另一个设备的 TX 连接回 ESP32 的 RX。
+The other device's TX connects back to the ESP32's RX.
+
+67
+00:04:47,502 --> 00:04:51,456
+对于直接的逻辑电平连接，通常还需要一个公共信号地。
+You also generally need a common signal ground for a direct logic level connection.
+
+68
+00:04:51,630 --> 00:04:56,612
+记住简单的规则：TX 接 RX，RX 接 TX。
+Remember the simple rule: TX goes to RX and RX goes to TX.
+
+69
+00:04:56,976 --> 00:04:59,972
+现在，当一个字节被传输时，实际上发生了什么？
+Now, what actually happens when a byte is transmitted?
+
+70
+00:05:00,558 --> 00:05:03,056
+当线路处于空闲状态时，它通常保持高电平。
+When the line is idle, it normally stays high.
+
+71
+00:05:03,310 --> 00:05:06,884
+为了开始发送一个字符，发送端将线路拉低。
+To begin sending a character, the transmitter pulls the line low.
+
+72
+00:05:07,054 --> 00:05:08,016
+这就是起始位。
+That's the start bit.
+
+73
+00:05:08,206 --> 00:05:11,524
+接收端检测到这个跳变，并开始对接收到的比特进行计时。
+The receiver detects this transition and begins timing the incoming bits.
+
+74
+00:05:11,918 --> 00:05:13,216
+我们再次用字母 A 为例。
+Let's use our letter A again.
+
+75
+00:05:13,518 --> 00:05:20,932
+它的十六进制值是 0x41，二进制是 01000001。
+Its hexadecimal value is 0x41, which is 01000001 in binary.
+
+76
+00:05:21,262 --> 00:05:25,860
+UART 先发送最低有效位，所以数据位按这个顺序到达：
+UART sends the least significant bit first, so the data bits arrive in this order.
+
+77
+00:05:26,256 --> 00:05:30,176
+10000010。
+10000010.
+
+78
+00:05:30,766 --> 00:05:34,564
+接收端在预期的时刻对这些比特进行采样，并重构出该字节。
+The receiver samples those bits at the expected times and reconstructs the byte.
+
+79
+00:05:34,830 --> 00:05:38,372
+为什么接收端是在每个比特的中间附近采样，而不是在边缘采样呢？
+Why does the receiver sample near the middle of each bit rather than at the edges?
+
+80
+00:05:38,798 --> 00:05:40,996
+因为信号在那里的稳定性更高。
+Because the signal is more likely to have settled there.
+
+81
+00:05:41,326 --> 00:05:45,508
+如果采样点太靠近跳变点，接收端更容易受到时序误差的影响。
+Sampling too close to a transition makes the receiver more vulnerable to timing errors.
+
+82
+00:05:46,094 --> 00:05:48,964
+这也是为什么波特率需要匹配得足够精确的原因。
+This is also why the board rates need to match closely enough.
+
+83
+00:05:49,390 --> 00:05:55,812
+如果一个设备发送比特的速度太快或太慢，接收端的采样点可能会偏离正确的位置。
+If one device sends bits too quickly or too slowly, the receiver's sampling points can drift away from the correct positions.
+
+84
+00:05:56,334 --> 00:05:59,376
+在 8 个数据位之后，发送端会发送一个停止位。
+After the eight data bits, the transmitter sends a stop bit.
+
+85
+00:05:59,662 --> 00:06:02,336
+在 8N1 帧结构中，没有校验位。
+With 8N1 framing, there is no parity bit.
+
+86
+00:06:02,606 --> 00:06:03,616
+校验位是可选的。
+Parity is optional.
+
+87
+00:06:03,886 --> 00:06:09,124
+启用后，它会增加一个比特，让接收端对数据中的 1 的数量进行基础检查。
+When enabled, it adds a bit that lets the receiver perform a basic check on the number of ones in the data.
+
+88
+00:06:09,582 --> 00:06:10,896
+这里有一个重要的区别。
+Here's an important distinction.
+
+89
+00:06:11,278 --> 00:06:14,096
+UART 描述的是比特如何成帧和计时。
+UART describes how the bits are framed and timed.
+
+90
+00:06:14,256 --> 00:06:17,376
+它并没有定义一种通用的电气电压标准。
+It doesn't define one universal electrical voltage standard.
+
+91
+00:06:17,616 --> 00:06:21,220
+典型的 ESP32 UART 使用逻辑电平信号。
+A typical ESP32 UART uses logic level signals.
+
+92
+00:06:21,710 --> 00:06:29,348
+RS232 和 RS485 使用不同的电气接口，所以连接它们时需要合适的硬件。
+RS232 and RS485 use different electrical interfaces, so you need suitable hardware when connecting them.
+
+93
+00:06:29,742 --> 00:06:35,844
+千万不要假设工业通信端口可以直接连接到 ESP32 的 GPIO。
+Never assume that an industrial communication port can be connected directly to an ESP32 GPIO.
+
+94
+00:06:36,366 --> 00:06:42,980
+当你需要简单的连接，比如读取 GPS 数据或与串口模块通信时，UART 是个不错的选择。
+UART is a good choice when you need a straightforward connection, such as reading GPS data or communicating with a serial module.
+
+95
+00:06:43,216 --> 00:06:49,508
+它的局限性在于，普通的 UART 帧结构不提供内置的设备寻址或共享总线仲裁系统。
+Its limitation is that ordinary UART framing doesn't provide built-in device addressing or a shared bus arbitration system.
+
+96
+00:06:50,030 --> 00:06:53,456
+不过，对于简单的点对点连接，它通常就是你需要的全部。
+For a simple point-to-point connection, though, it's often all you need.
+
+97
+00:06:53,710 --> 00:06:57,668
+第二种是 I2C，多个设备共享两根线。
+Number two, I2C, several devices sharing two wires.
+
+98
+00:06:58,382 --> 00:07:04,868
+现在假设你想把 OLED 显示屏、温度传感器和实时时钟连接到同一个 ESP32 上。
+Now suppose you want to connect an OLED display, a temperature sensor, and a real-time clock to the same ESP32.
+
+99
+00:07:05,358 --> 00:07:10,084
+你可以给每个设备独立的通信连接，但这很快就会变得很不方便。
+You could give every device its own communication connections, but that quickly becomes inconvenient.
+
+100
+00:07:10,510 --> 00:07:14,980
+I2C 通过允许兼容的设备共享两条信号线来解决这个问题。
+I2C solves this by allowing compatible devices to share two signal lines.
+
+101
+00:07:15,438 --> 00:07:18,052
+第一条是 SDA，即串行数据线。
+The first is SDA, the serial data line.
+
+102
+00:07:18,256 --> 00:07:20,964
+第二条是 SCL，即串行时钟线。
+The second is SCL, the serial clock line.
+
+103
+00:07:21,294 --> 00:07:25,860
+控制器负责协调通信，每个外设在被寻址时做出响应。
+The controller coordinates the communication and each peripheral responds when it is addressed.
+
+104
+00:07:26,350 --> 00:07:28,096
+这里有一个重要的电气细节。
+There's an important electrical detail here.
+
+105
+00:07:28,398 --> 00:07:32,804
+I2C 设备通常在 SDA 和 SCL 上使用上拉电阻。
+I2C devices normally use pull-up resistors on SDA and SCL.
+
+106
+00:07:33,134 --> 00:07:40,068
+设备不是主动驱动线路变高，而是需要在需要时将线路拉低，然后释放，让上拉电阻将它们拉高。
+Instead of actively driving the lines high, devices pull them low when needed and release them so the pull-ups can bring them high.
+
+107
+00:07:40,334 --> 00:07:43,300
+如果没有合适的上拉电阻，总线可能无法正常工作。
+Without suitable pull-ups, the bus may not work correctly.
+
+108
+00:07:43,886 --> 00:07:48,228
+让我们用 BME 280 环境传感器来做一个实际的例子。
+Let's follow a real example using the BME 280 environmental sensor.
+
+109
+00:07:48,910 --> 00:07:53,136
+这个传感器在 0xd0 地址有一个芯片识别寄存器。
+This sensor has a chip identification register at address 0xd0.
+
+110
+00:07:53,550 --> 00:07:56,292
+它的预期芯片 ID 是 0x60。
+Its expected chip ID is 0x60.
+
+111
+00:07:56,878 --> 00:07:59,876
+假设我们的 ESP32 想要读取那个寄存器。
+Suppose our ESP32 wants to read that register.
+
+112
+00:08:00,206 --> 00:08:02,788
+首先，控制器创建一个起始条件。
+First, the controller creates a start condition.
+
+113
+00:08:03,150 --> 00:08:06,564
+当 SCL 为高电平时，SDA 从高变低。
+SDA changes from high to low while SCL is high.
+
+114
+00:08:06,862 --> 00:08:09,668
+这告诉总线上的设备，一笔交易正在开始。
+That tells the devices on the bus that a transaction is beginning.
+
+115
+00:08:10,382 --> 00:08:15,108
+接下来，控制器发送传感器的 I2C 地址，并带上正确的方向。
+Next, the controller sends the sensor's I2C address with the right direction.
+
+116
+00:08:15,566 --> 00:08:23,492
+根据其地址引脚配置，BME 280 通常使用 0x76 或 0x77 地址。
+Depending on its address pin configuration, a BME 280 commonly uses address 0x76 or 0x77.
+
+117
+00:08:24,014 --> 00:08:30,116
+传感器识别出自己的地址，并在应答时钟期间将 SDA 拉低，以确认传输。
+The sensor recognizes its address and acknowledges the transfer by pulling SDA low during the acknowledgement clock.
+
+118
+00:08:30,350 --> 00:08:35,876
+控制器接着发送 0xd0，告诉传感器它想要访问哪个寄存器。
+The controller then sends 0xd0, telling the sensor which register it wants to access.
+
+119
+00:08:36,525 --> 00:08:43,524
+现在控制器需要读取寄存器的内容，所以它发出重复起始，并发送传感器地址及读取方向。
+Now the controller needs to read the register's contents, so it issues
+a repeated start and sends the sensor address with the read direction.
+
+120
+00:08:44,014 --> 00:08:47,044
+传感器返回一个字节，即 0x60。
+The sensor returns one byte, 0x60.
+
+121
+00:08:47,502 --> 00:08:54,160
+如果控制器读取完成，它会发送一个未应答响应，然后发送停止条件来结束这次传输。
+If the controller has finished reading, it sends a not acknowledged response, followed by a stop condition to end the transaction.
+
+122
+00:08:54,414 --> 00:08:58,532
+这听起来像是读取一个字节要走很多步骤，但每一步都有它的作用。
+That might sound like a lot of steps for reading one byte, but each step has a purpose.
+
+123
+00:08:59,118 --> 00:09:11,600
+设备地址告诉我们正在与哪个外设通信，寄存器地址告诉该外设我们想要哪条信息，
+而应答则让发送方知道接收端在传输的那个点是否在响应。
+The device address tells us which peripheral we're talking to, the register address tells that peripheral which piece of information
+we want, and the acknowledgement lets the sender know whether the receiver is responding at that point in the transaction.
+
+124
+00:09:11,854 --> 00:09:14,372
+如果传感器没有响应它的地址会发生什么？
+What happens if the sensor doesn't acknowledge its address?
+
+125
+00:09:14,894 --> 00:09:17,280
+不要立刻就假设传感器坏了。
+Don't immediately assume the sensor is damaged.
+
+126
+00:09:17,550 --> 00:09:23,680
+检查电源、SDA 和 SCL 连接、上拉电阻以及地址配置。
+Check the power supply, SDA and SCL connections, pull-up resistors, and the address configuration.
+
+127
+00:09:23,918 --> 00:09:31,204
+如果软件使用的是 0x76，而传感器配置为 0x77，传感器就不会响应那个地址。
+If the software is using 0x76 while the sensor is configured for 0x77, the sensor won't respond to that address.
+
+128
+00:09:31,630 --> 00:09:33,892
+还有一个常见问题：总线电容。
+There's another common problem: bus capacitance.
+
+129
+00:09:34,414 --> 00:09:38,532
+长电线和连接过多的设备可能会减慢信号的转换速度。
+Long wires and too many connected devices can slow down the signal transitions.
+
+130
+00:09:39,022 --> 00:09:45,828
+控制器可能仍在产生时钟脉冲，但 SDA 或 SCL 可能无法足够快地达到有效的逻辑电平。
+The controller may still generate clock pulses, but SDA or SCL might not reach a valid logic level quickly enough.
+
+131
+00:09:46,254 --> 00:09:55,520
+I2C 特别适用于显示屏、环境传感器、实时时钟以及其他不需要极高数据吞吐量的外设。
+i2C is particularly useful for displays, environmental sensors, real-time clocks,
+and other peripherals that don't need extremely high data throughput.
+
+132
+00:09:55,680 --> 00:10:04,640
+只需记住，共享总线的设备需要兼容的电平，而且如果两
+个设备使用相同的地址且地址无法更改，就会产生冲突。
+Just remember that devices sharing the bus need compatible electrical levels, and
+two devices using the same address can conflict if their addresses cannot be changed.
+
+133
+00:10:05,140 --> 00:10:05,520
+第三个。
+Number 3.
+
+134
+00:10:05,774 --> 00:10:08,708
+SPI，当外设需要更快的传输速度时。
+SPI When a peripheral needs faster transfers.
+
+135
+00:10:09,358 --> 00:10:15,844
+假设你要把 SD 卡连接到 ESP32 来保存测量数据，或者连接一个需要接收大量数据的显示屏。
+Suppose you're connecting an SD card to the ESP32 to save measurements, or a display that needs to receive a large amount of data.
+
+136
+00:10:16,240 --> 00:10:18,916
+SPI 通常是这类应用的良好选择。
+SPI is often a good choice for this kind of application.
+
+137
+00:10:19,438 --> 00:10:21,988
+SPI 代表串行外设接口。
+SPI stands for Serial Peripheral Interface.
+
+138
+00:10:22,414 --> 00:10:27,600
+它的常见信号是 SCLK、MOSI、MISO 和 ChipSelect。
+Its common signals are SCLK, MOSI, MISO, and ChipSelect.
+
+139
+00:10:27,854 --> 00:10:29,348
+SCLK 是时钟。
+SCLK is the clock.
+
+140
+00:10:29,710 --> 00:10:34,720
+MOSI 将数据从控制器传输到外设，而 MISO 将数据传回。
+MOSI carries data from the controller to the peripheral while MISO carries data back.
+
+141
+00:10:35,214 --> 00:10:39,300
+ChipSelect 告诉外设它何时被选中，它通常是低电平有效。
+Chip select tells a peripheral when it's selected, and it is often active low.
+
+142
+00:10:39,694 --> 00:10:45,572
+与 I2C 不同，SPI 没有每个外设都必须使用的通用地址字段。
+Unlike I2C, SPI doesn't have one universal addressing field that every peripheral must use.
+
+143
+00:10:46,126 --> 00:10:49,476
+控制器通常使用它的 ChipSelect 信号来选择设备。
+The controller typically selects a device using its chip select signal.
+
+144
+00:10:49,838 --> 00:10:50,948
+这是传输的工作原理。
+Here's how the transfer works.
+
+145
+00:10:51,438 --> 00:10:56,548
+控制器产生时钟脉冲，设备根据配置的时序移动比特。
+The controller generates clock pulses and the devices shift bits according to the configured timing.
+
+146
+00:10:57,166 --> 00:11:02,980
+在典型的四线 SPI 连接中，数据可以在相同的时钟周期内双向移动。
+With a typical four-wire SPI connection, data can move in both directions during the same clock cycles.
+
+147
+00:11:03,438 --> 00:11:05,412
+这被称为全双工通信。
+That's called full duplex communication.
+
+148
+00:11:05,966 --> 00:11:08,164
+但有一个细节经常会让初学者感到意外。
+But there's a detail that often surprises beginners.
+
+149
+00:11:08,686 --> 00:11:12,580
+为了接收数据，控制器通常必须产生时钟脉冲。
+To receive data, the controller generally has to generate clock pulses.
+
+150
+00:11:13,038 --> 00:11:15,748
+外设并不是想发数据就随时都能发送。
+The peripheral doesn't simply send data whenever it wants.
+
+151
+00:11:16,174 --> 00:11:19,748
+例如，控制器可能会发送一个读取寄存器的命令。
+For example, the controller might send a command to read a register.
+
+152
+00:11:20,014 --> 00:11:27,680
+发送该命令后，可能需要传输哑字节，以便在外设通过 MISO 返回请求数据时，时钟继续运行。
+After that command, it may need to transmit dummy bytes so the clock
+continues running while the peripheral returns the requested data on MISO.
+
+153
+00:11:28,160 --> 00:11:30,372
+具体的序列取决于外设。
+The exact sequence depends on the peripheral.
+
+154
+00:11:30,720 --> 00:11:38,404
+SPI 还有两个重要的时序设置：时钟极性和时钟相位，通常简写为 CPOL 和 CPHA。
+SPI also has two important timing settings clock polarity and clock phase, usually abbreviated CPOL and CPHA.
+
+155
+00:11:38,990 --> 00:11:41,280
+时钟极性决定了时钟的空闲电平。
+Clock polarity determines the clock's idle level.
+
+156
+00:11:41,486 --> 00:11:46,400
+时钟相位决定了使用哪个时钟边沿来采样数据，以及哪个边沿用来改变数据。
+Clock phase determines which clock edge is used to sample data and which is used to change it.
+
+157
+00:11:46,894 --> 00:11:53,156
+如果控制器和外设使用的时钟模式不同，即使接线完全正确，也可能接收到错误的数据。
+If the controller and peripheral use different clock modes, you can have perfectly good wiring and still receive incorrect data.
+
+158
+00:11:53,486 --> 00:11:57,956
+在连接多个外设时，时钟线和数据线通常可以共享。
+When connecting multiple peripherals, the clock and data lines can often be shared.
+
+159
+00:11:58,286 --> 00:12:04,324
+每个设备通常都有自己的片选信号，并且只有被选中的外设才驱动共享的 MOSI line。
+Each device generally has its own chip select signal, and only the selected peripheral should drive a shared mizoline.
+
+160
+00:12:04,816 --> 00:12:08,096
+那么，是不是应该总是选择 SPI 而不是 I2C？
+So should you always choose SPI instead of I2C?
+
+161
+00:12:08,496 --> 00:12:08,816
+不是。
+No.
+
+162
+00:12:09,136 --> 00:12:14,340
+SPI 通常提供更高的实际吞吐量，但通常需要更多的信号连接。
+SPI often provides higher practical throughput, but it generally requires more signal connections.
+
+163
+00:12:14,830 --> 00:12:21,348
+I2C 支持直接在总线上进行设备寻址，在连接多个简单外设时可能更方便。
+i2C supports device addressing directly on the bus and can be more convenient when connecting several simple peripherals.
+
+164
+00:12:21,806 --> 00:12:27,908
+正确的选择取决于设备支持什么、你需要传输多少数据以及硬件是如何设计的。
+The correct choice depends on what the device supports, how much data you need to transfer, and how the hardware is designed.
+
+165
+00:12:28,400 --> 00:12:28,816
+第四种。
+Number 4.
+
+166
+00:12:29,056 --> 00:12:29,856
+OneWire。
+One wire.
+
+167
+00:12:30,158 --> 00:12:32,836
+现在让我们来看看一种不同接线方式的接口。
+Now let's look at an interface with a different kind of wiring.
+
+168
+00:12:33,230 --> 00:12:39,236
+DS18B20 是一款使用 OneWire 协议的数字温度传感器。
+The DS18B20 is a digital temperature sensor that uses the one wire protocol.
+
+169
+00:12:39,566 --> 00:12:44,164
+它可以通过单条数据线进行通信，此外还有电源和地线连接。
+It can communicate through a single data line alongside its power and ground connections.
+
+170
+00:12:44,590 --> 00:12:47,172
+多个兼容的传感器可以共享同一个总线。
+Multiple compatible sensors can share the same bus.
+
+171
+00:12:47,598 --> 00:12:52,516
+数据线使用上拉电阻，通信依赖于精心设计的定时脉冲。
+The data line uses a pull-up resistor, and communication depends on carefully timed pulses.
+
+172
+00:12:52,974 --> 00:12:56,736
+设备将线路拉低特定时长来表示信息。
+Devices pull the line low for specific durations to represent information.
+
+173
+00:12:57,102 --> 00:12:58,852
+让我们来看看典型的温度读取过程。
+Let's follow a typical temperature reading.
+
+174
+00:12:59,150 --> 00:13:01,444
+控制器首先发送一个复位脉冲。
+The controller begins by sending a reset pulse.
+
+175
+00:13:01,838 --> 00:13:04,228
+它将数据线拉低，然后释放。
+It holds the data line low and then releases it.
+
+176
+00:13:04,590 --> 00:13:08,228
+如果连接了传感器且有响应，它会发送一个存在脉冲。
+If a sensor is connected and responding, it sends a presence pulse.
+
+177
+00:13:08,654 --> 00:13:10,916
+这告诉控制器总线上有一个设备。
+That tells the controller a device is on the bus.
+
+178
+00:13:11,278 --> 00:13:17,636
+控制器随后可以发出命令来寻址特定传感器，或者根据命令与所有传感器通信。
+The controller can then issue commands to address a particular sensor or communicate with all the sensors, depending on the command.
+
+179
+00:13:17,966 --> 00:13:23,300
+每个 DS18B20 都有一个唯一的 64 位识别码。
+Each DS18B20 has a unique 64-bit identification code.
+
+180
+00:13:23,630 --> 00:13:28,100
+这就是为什么多个传感器可以共享一条总线，同时还能被单独选中。
+That's what allows multiple sensors to share one bus while still being selected individually.
+
+181
+00:13:28,622 --> 00:13:33,156
+接下来，控制器请求进行温度转换，这时时序就变得很重要了。
+Next, the controller requests a temperature conversion, and this is where timing matters.
+
+182
+00:13:33,582 --> 00:13:37,924
+传感器不会因为发送了指令就立即产生新的温度读数。
+The sensor doesn't instantly produce a new temperature reading just because the command was sent.
+
+183
+00:13:38,096 --> 00:13:39,780
+它需要时间来完成转换。
+It needs time to perform the conversion.
+
+184
+00:13:40,206 --> 00:13:47,140
+在12位分辨率下，DS18B20可能需要长达约750毫秒。
+At 12-bit resolution, the DS18B20 can require up to about 750 milliseconds.
+
+185
+00:13:47,630 --> 00:13:50,468
+较低的分辨率对应的最大转换时间更短。
+Lower resolutions have shorter maximum conversion times.
+
+186
+00:13:50,958 --> 00:13:55,172
+转换完成后，控制器从传感器读取温度数据。
+Once the conversion is complete, the controller reads the temperature data from the sensor.
+
+187
+00:13:55,438 --> 00:13:59,456
+如果你的软件尝试过早读取，可能拿不到预期的结果。
+If your software tries to read too early, you may not get the result you expected.
+
+188
+00:13:59,758 --> 00:14:01,540
+还有一个很有用的故障排除线索。
+There's another useful troubleshooting clue.
+
+189
+00:14:01,870 --> 00:14:07,524
+你偶尔可能会看到DS18B20报告正好是85摄氏度。
+You might occasionally see a DS18B20 report exactly 85 degrees Celsius.
+
+190
+00:14:07,982 --> 00:14:11,108
+这个数值是温度寄存器的上电复位值。
+That value is the temperature register's power-on reset value.
+
+191
+00:14:11,534 --> 00:14:17,284
+如果传感器自复位以来还没有完成有效的转换，寄存器里可能仍显示85度。
+If the sensor hasn't completed a valid conversion since reset, the register can still contain 85 degrees.
+
+192
+00:14:17,774 --> 00:14:21,348
+但不要把每一次85度的读数都当成转换故障的证据。
+But don't treat every 85 degree reading as proof of a conversion problem.
+
+193
+00:14:21,678 --> 00:14:26,576
+电源中断、供电连接不良或其他故障也可能导致这种情况。
+Power interruptions, weak supply connections, and other faults can also be involved.
+
+194
+00:14:26,862 --> 00:14:31,492
+检查转换序列、传感器电源、上拉电阻配置和接线。
+Check the conversion sequence, sensor power, pull-up arrangement, and wiring.
+
+195
+00:14:31,918 --> 00:14:36,260
+长电缆和过高的总线电容也会降低时序的可靠性。
+Long cables and excessive bus capacitance can make the timing less reliable too.
+
+196
+00:14:36,846 --> 00:14:43,300
+单线传输的优点是布线方便，并且能在同一总线上识别多个传感器。
+The advantage of one wire is convenient wiring and the ability to identify multiple sensors on the same bus.
+
+197
+00:14:44,046 --> 00:14:49,252
+权衡在于，可靠的通信仍然取决于正确的时序和电路设计。
+The trade-off is that reliable communication still depends on correct timing and electrical design.
+
+198
+00:14:49,456 --> 00:14:50,176
+第5点。
+Number 5.
+
+199
+00:14:50,416 --> 00:14:53,380
+带有Modbus RTU协议的RS485。
+RS485 with Modbus RTU.
+
+200
+00:14:53,646 --> 00:14:55,524
+与工业设备进行通信。
+Communicating with industrial equipment.
+
+201
+00:14:56,366 --> 00:15:00,452
+到目前为止，我们是将ESP32连接到附近的电子元件。
+So far, we've connected the ESP32 to nearby electronic components.
+
+202
+00:15:01,070 --> 00:15:06,788
+但如果我们想与电箱内的VFD或者几米外的电能表通信呢？
+But what if we want to communicate with a VFD inside an electrical panel or an energy meter several meters away?
+
+203
+00:15:07,246 --> 00:15:11,044
+这就是带有Modbus RTU协议的RS485派上用场的地方。
+That's where RS485 with Modbus RTU comes in.
+
+204
+00:15:11,502 --> 00:15:14,016
+这两者协同工作，但它们承担不同的任务。
+These two work together, but they do different jobs.
+
+205
+00:15:14,318 --> 00:15:21,156
+RS485定义电信号如何传输，而Modbus RTU定义消息的含义。
+RS485 defines how electrical signals travel, while Modbus RTU defines what the messages mean.
+
+206
+00:15:21,614 --> 00:15:23,684
+让我们从RS485开始。
+Let's start with RS485.
+
+207
+00:15:23,886 --> 00:15:36,868
+我们不直接将ESP32的GPIO连接到电缆，而是使用RS485收发器，
+将它的UART信号转换为两根电缆上的差分信号，通常标记为A和B。
+Instead of connecting the ESP32's GPIO directly to the cable, we use an RS485 transceiver to convert its UART signals into
+differential signals on two wires, commonly labeled A and B.
+
+208
+00:15:37,102 --> 00:15:45,124
+因为通信依赖于这些电缆之间的电压差，RS485可以屏蔽工业环境中常见的许多噪声。
+Because communication depends on the voltage difference between these wires,
+RS-485 can reject much of the noise common in industrial environments.
+
+209
+00:15:45,710 --> 00:15:52,292
+然而，接地问题、过高的电压差和接线不良仍可能导致故障。
+However, grounding problems, excessive voltage differences, and poor wiring can still cause failures.
+
+210
+00:15:52,782 --> 00:15:56,452
+许多工业网络使用两线、半双工通信。
+Many industrial networks use two-wire, half-duplex communication.
+
+211
+00:15:56,782 --> 00:16:00,004
+设备共享同一对导线，并轮流进行传输。
+Devices share the same pair of wires and take turns transmitting.
+
+212
+00:16:00,206 --> 00:16:03,108
+收发器必须在发送模式和接收模式之间进行切换。
+The transceiver must switch between transmit and receive modes.
+
+213
+00:16:03,566 --> 00:16:07,936
+如果发送请求后继续传输，设备的响应可能永远无法传达。
+If it keeps transmitting after sending a request, the device's response may never get through.
+
+214
+00:16:08,142 --> 00:16:13,604
+适当的总线终端以及在需要时进行的偏置，对于可靠通信也非常重要。
+Proper bus termination and, where needed, biasing are also important for reliable communication.
+
+215
+00:16:13,856 --> 00:16:16,256
+那么，Modbus RTU 是如何工作的呢？
+Now, how does Modbus RTU work?
+
+216
+00:16:16,846 --> 00:16:21,472
+假设 ESP32 想要从地址为 1 的设备中读取两个保持寄存器。
+Suppose the ESP32 wants to read two holding registers from a device with address one.
+
+217
+00:16:21,838 --> 00:16:30,820
+它发送这个请求：0103000000C40B。
+It sends this request 0103000000C40B.
+
+218
+00:16:31,150 --> 00:16:43,908
+这些字节的含义是：01 目标设备地址，03 读取保持寄存
+器，0000 起始寄存器地址，0002 要读取的寄存器数量。
+Here's what those bytes mean 01 target device address 03 read holding
+registers 0000 starting register address 0002 number of registers to read.
+
+219
+00:16:44,302 --> 00:16:49,124
+C40B 是用于错误检测的 CRC，先传输低字节。
+C40B CRC for error detection transmitted low byte first.
+
+220
+00:16:49,550 --> 00:16:53,956
+如果请求有效且受支持，设备将返回请求的寄存器数值。
+If the request is valid and supported, the device responds with the requested register values.
+
+221
+00:16:54,222 --> 00:16:55,072
+但这里有个关键点。
+But here's the catch.
+
+222
+00:16:55,438 --> 00:16:57,668
+Modbus 不会告诉你某个寄存器测量的是什么。
+Modbus doesn't tell you what a register measures.
+
+223
+00:16:57,902 --> 00:17:04,612
+一个 VFD 可能在一个寄存器中存储输出频率，而电能表则用一个寄存器来表示电压或电流。
+A VFD might store output frequency in one register, while an energy meter uses a register for voltage or current.
+
+224
+00:17:04,942 --> 00:17:10,308
+你需要制造商提供的寄存器映射来找到正确的地址、数据格式和缩放比例。
+You need the manufacturer's register map to find the correct address, data format, and scaling.
+
+225
+00:17:10,798 --> 00:17:19,618
+Modbus RTU 还使用时间间隔来区分消息，因此波特率、校验位和定时必须与设备的配置相匹配。
+Modbus RTU also uses timing gaps to distinguish messages, so board rate, parity, and timing must match the device's configuration.
+
+226
+00:17:19,886 --> 00:17:31,428
+如果通信失败，请检查设备地址、UART 设置、A/B 线缆
+接线、收发器的方向控制、功能码、寄存器地址和 CRC。
+If communication fails, check the device address, UART settings, A slash B
+wiring, transceiver Direction Control, Function Code, Register Address, and CRC.
+
+227
+00:17:32,046 --> 00:17:40,672
+带有 Modbus RTU 的 RS485 被广泛用于兼容的 VFD、电能表、PLC 和其他工业设备。
+RS485 with Modbus RTU is widely used with compatible VFDs, energy meters, PLCs, and other industrial equipment.
+
+228
+00:17:40,832 --> 00:17:46,884
+记住，RS485 处理电信号，Modbus RTU 处理消息。
+Remember, RS485 handles the electrical signals, Modbus RTU handles the messages.
+
+229
+00:17:47,500 --> 00:17:47,952
+第 6 点。
+Number 6.
+
+230
+00:17:48,302 --> 00:17:53,444
+当多个控制器共享网络时，CAN Bus 和 ESP32 TWAI 的应用。
+CAN Bus and ESP32 TWAI, when multiple controllers share a network.
+
+231
+00:17:53,742 --> 00:18:00,164
+CAN 是为多个节点之间的通信而设计的，其中多个设备可能需要在同一个网络上发送消息。
+CAN is designed for communication between multiple nodes, where several devices may need to send messages over the same network.
+
+232
+00:18:00,526 --> 00:18:07,748
+例如，电机控制器可以发布电机速度，电池监控器
+可以发布电池电压，而显示屏可以接收这两项信息。
+For example, a motor controller can publish motor speed, a battery
+monitor can publish battery voltage, and a display can receive both.
+
+233
+00:18:08,046 --> 00:18:13,348
+与其让每个发送者都与显示屏建立单独的连接，不如让消息在总线上广播。
+Instead of every sender needing a separate connection to the display, messages can be broadcast across the bus.
+
+234
+00:18:13,966 --> 00:18:17,124
+每个节点决定它需要处理哪些消息标识符。
+Each node decides which message identifiers it needs to process.
+
+235
+00:18:17,742 --> 00:18:20,356
+CAN 最实用的功能之一就是仲裁。
+One of CAN's most useful features is arbitration.
+
+236
+00:18:20,910 --> 00:18:24,356
+假设有两个节点尝试在完全相同的时间进行传输。
+Let's say two nodes try to transmit at exactly the same time.
+
+237
+00:18:24,846 --> 00:18:28,676
+CAN 使用两种逻辑总线状态：显性和隐性。
+CAN uses two logical bus states, dominant and recessive.
+
+238
+00:18:29,038 --> 00:18:31,392
+显性位会覆盖隐性位。
+A dominant bit overrides a recessive bit.
+
+239
+00:18:31,632 --> 00:18:35,364
+在仲裁期间，每个节点在传输的同时都会监控总线。
+During arbitration, each node monitors the bus while transmitting.
+
+240
+00:18:35,854 --> 00:18:42,308
+如果一个节点发送隐性位但检测到显性位，它就知
+道另一个节点拥有优先权，于是它就会停止竞争。
+If a node sends a recessive bit but detects a dominant bit, it knows another node has priority and stops competing.
+
+241
+00:18:42,512 --> 00:18:46,852
+假设节点 A 和节点 B 发送的标识符在前几个比特位是匹配的。
+Imagine node A and node B transmitting identifiers that match for the first few bits.
+
+242
+00:18:47,374 --> 00:18:49,472
+然后它们到达了比特位不同的位置。
+Then they reach a position where the bits differ.
+
+243
+00:18:49,774 --> 00:18:51,632
+节点 A 发送了一个隐性比特。
+Node A sends a recessive bit.
+
+244
+00:18:51,872 --> 00:18:53,700
+节点 B 发送了一个显性比特。
+Node B sends a dominant bit.
+
+245
+00:18:53,902 --> 00:18:58,032
+总线读取到的是显性，所以节点 A 检测到自己失去了仲裁。
+The bus reads dominant, so node A detects that it has lost arbitration.
+
+246
+00:18:58,222 --> 00:19:00,804
+它停止发送，而节点 B 继续发送。
+It stops transmitting, and node B continues.
+
+247
+00:19:01,326 --> 00:19:03,780
+获胜的消息不会被这个过程损坏。
+The winning message isn't corrupted by this process.
+
+248
+00:19:04,110 --> 00:19:12,192
+仲裁的设计是为了让高优先级的消息继续传输，而不会
+仅仅因为另一个节点想发送就强迫获胜节点重新开始。
+Arbitration is designed to let the higher priority message continue without
+forcing the winning node to restart simply because another node wanted to transmit.
+
+249
+00:19:12,430 --> 00:19:18,992
+对于具有相同帧格式的标准 CAN 帧，数值较小的标识符具有更高的仲裁优先级。
+For standard CAN frames with the same frame format, a lower numerical identifier has higher arbitration priority.
+
+250
+00:19:19,278 --> 00:19:24,068
+CAN 还包括错误检测机制和处理通信错误的程序。
+CAN also includes error detection mechanisms and procedures for handling communication errors.
+
+251
+00:19:24,622 --> 00:19:29,092
+在总线的两个物理末端进行适当的终端处理有助于控制信号反射。
+Proper termination at the two physical ends of the bus helps control signal reflections.
+
+252
+00:19:29,486 --> 00:19:34,512
+现在，当使用 ESP32 连接 CAN 时，有一个重要的硬件区别。
+Now, when using CAN with an ESP32, there's an important hardware distinction.
+
+253
+00:19:34,830 --> 00:19:36,772
+CAN 控制器负责处理协议。
+The CAN controller handles the protocol.
+
+254
+00:19:37,102 --> 00:19:42,820
+物理 CAN 收发器负责在控制器的逻辑电平信号和总线上的差分信号之间进行转换。
+The physical CAN transceiver converts between the controller's logic level signals and the differential signals on the bus.
+
+255
+00:19:43,500 --> 00:19:50,276
+乐鑫将兼容的 CAN 控制器称为外设 TWAI，代表双线汽车接口。
+Espressif calls its compatible CAN controller Peripheral TWAI, which stands for Two-Wire automotive interface.
+
+256
+00:19:50,638 --> 00:19:54,272
+但是，你必须检查你具体的 ESP32 型号。
+However, you must check your exact ESP32 variant.
+
+257
+00:19:54,574 --> 00:20:02,148
+不同芯片系列的可用外设不同，拥有 TWAI 控制器并不意味着芯片可以直接连接到 CAN 线缆。
+Peripheral availability differs between chip families, and the presence of a
+TYI controller doesn't mean the chip can connect directly to the CAN cable.
+
+258
+00:20:02,510 --> 00:20:05,316
+通常需要一个兼容的外部收发器。
+A compatible external transceiver is normally required.
+
+259
+00:20:05,582 --> 00:20:12,708
+此外，经典的 ESP32 TWAI 实现支持经典的 CAN 帧，而不是 CAN FD 帧。
+Also, the classic ESP32 TYI implementation supports classical CAN frames, not CAN FD frames.
+
+260
+00:20:13,072 --> 00:20:18,592
+不要因为开发板上有 ESP32 和 CAN 收发器就假设它兼容 CAN FD。
+Don't assume CANFD compatibility just because a board has an ESP32 and a CAN transceiver.
+
+261
+00:20:18,766 --> 00:20:23,876
+当多个控制器需要通过仲裁和错误处理来交换消息时，CAN 就非常有用。
+CAN is useful when multiple controllers need to exchange messages with arbitration and error handling.
+
+262
+00:20:24,366 --> 00:20:29,988
+但网络仍需要正确的物理硬件、比特时序、终端处理和消息定义。
+But the network still needs the correct physical hardware, bit timing, termination, and message definitions.
+
+263
+00:20:30,478 --> 00:20:31,152
+第 7 点。
+Number 7.
+
+264
+00:20:31,438 --> 00:20:34,272
+I2S，传输数字音频。
+I2S, transferring digital audio.
+
+265
+00:20:34,798 --> 00:20:38,564
+最后一个接口与其他接口不同，因为它是为数字音频设计的。
+The final interface is different from the others because it's designed for digital audio.
+
+266
+00:20:38,926 --> 00:20:41,348
+I2S 代表 Inter-IC sound。
+I2S stands for Inter-IC sound.
+
+267
+00:20:41,710 --> 00:20:48,516
+它常用于在麦克风、音频编解码器和微控制器等设备之间传输数字音频采样。
+It's commonly used to transfer digital audio samples between devices such as microphones, audio codecs, and microcontrollers.
+
+268
+00:20:49,134 --> 00:20:56,068
+假设你将兼容的数字麦克风（如 INMP441）连接到 ESP32 上。
+Suppose you connect a compatible digital microphone, such as an INMP441, to an ESP32.
+
+269
+00:20:56,366 --> 00:20:59,364
+麦克风将声音转换为数字采样值。
+The microphone converts sound into digital sample values.
+
+270
+00:20:59,758 --> 00:21:04,708
+I2S 提供将这些采样传输到控制器所需的时钟和数据信号。
+i2S provides the clocking and data signals needed to transfer those samples to the controller.
+
+271
+00:21:04,910 --> 00:21:11,012
+标准 I2S 连接中的主要信号是 BCLK、WS 和串行数据。
+The main signals in a standard I2S connection are BCLK, WS, and serial data.
+
+272
+00:21:11,406 --> 00:21:13,092
+BCLK 是位时钟。
+BCLK is the bitclock.
+
+273
+00:21:13,296 --> 00:21:15,588
+它决定了单个数据比特的时序。
+It determines the timing of individual data bits.
+
+274
+00:21:16,046 --> 00:21:17,892
+WS 代表字选择。
+WS stands for Word Select.
+
+275
+00:21:18,126 --> 00:21:23,376
+在典型的双通道音频流中，它用于识别左或右音频槽位。
+In a typical two-channel audio stream, it identifies the left or right audio slot.
+
+276
+00:21:23,536 --> 00:21:25,796
+串行数据线传输采样比特。
+The serial data line carries the sample bits.
+
+277
+00:21:26,222 --> 00:21:32,132
+与 UART 不同，I2S 通常不会为每个音频采样添加起始位和停止位。
+Unlike UART, I2S doesn't normally wrap each audio sample in a start bit and a stop bit.
+
+278
+00:21:32,430 --> 00:21:36,772
+相反，它以连续的时钟序列传输音频数据。
+Instead, it transfers audio data in a continuous clocked sequence.
+
+279
+00:21:37,422 --> 00:21:38,916
+让我们来看一个简单的例子。
+Let's work through a simple example.
+
+280
+00:21:39,310 --> 00:21:45,764
+假设我们使用每秒 48,000 次的采样率、两个音频通道和 32 比特槽位。
+Suppose we're using a sample rate of 48,000 samples per second, two audio channels, and 32-bit slots.
+
+281
+00:21:46,318 --> 00:21:50,948
+每秒钟，流中包含每个通道 48,000 个采样周期。
+Each second, the stream contains 48,000 sample periods for each channel.
+
+282
+00:21:51,342 --> 00:21:53,444
+每个采样槽位使用 32 比特。
+Each sample slot uses 32 bits.
+
+283
+00:21:53,998 --> 00:21:59,876
+所以位时钟频率是 48,000 乘以 2 再乘以 32。
+So the bit clock frequency is 48,000 multiplied by 2 multiplied by 32.
+
+284
+00:22:00,366 --> 00:22:06,820
+这等于每秒 3,072,000 个时钟脉冲，也就是 3.072 MHz。
+That gives 3,072,000 clock pulses per second or 3.072 MHz.
+
+285
+00:22:07,406 --> 00:22:12,228
+注意，我们使用的是槽位宽度，而不一定是有效的音频比特数。
+Notice that we use the slot width, not necessarily the number of meaningful audio bits.
+
+286
+00:22:12,782 --> 00:22:19,268
+例如，根据所选格式，24 比特的音频采样可以传输在 32 比特的槽位中。
+For example, a 24-bit audio sample can be carried in a 32-bit slot, depending on the selected format.
+
+287
+00:22:19,854 --> 00:22:29,668
+如果麦克风和软件在槽位宽度、通道选择或数据对齐上
+不一致，音频可能会失真，或者采样值可能显示错误。
+If the microphone and software disagree about the slot width, channel selection, or data alignment,
+the audio can sound distorted or the sample values can appear incorrect.
+
+288
+00:22:30,126 --> 00:22:32,016
+DMA 缓冲区在这里也非常有用。
+DMA buffers are also useful here.
+
+289
+00:22:32,238 --> 00:22:38,724
+它们允许音频数据块在外设和内存之间移动，而无需 CPU 处理每一个单独的比特。
+They allow blocks of audio data to move between the peripheral and memory without the CPU having to handle every individual bit.
+
+290
+00:22:39,118 --> 00:22:44,708
+但采样格式、时钟配置和缓冲区排列仍需与实际流相匹配。
+But the sample format, clock configuration, and buffer arrangement still need to match the actual stream.
+
+291
+00:22:45,262 --> 00:22:52,132
+对于数字麦克风和其他音频外设，I2S 提供适合连续音频采样的时钟数据流。
+For digital microphones and other audio peripherals, I2S provides a clocked data stream suited to continuous audio samples.
+
+292
+00:22:52,576 --> 00:22:55,108
+那么，你应该选择哪种通信协议呢？
+So, which communication protocol should you choose?
+
+293
+00:22:55,950 --> 00:22:59,972
+我们涵盖了七种接口，每种接口解决的问题略有不同。
+We've covered seven interfaces and each solves a slightly different problem.
+
+294
+00:23:00,494 --> 00:23:06,436
+如果你要连接 GPS 模块或使用串行调试控制台，UART 通常是一个简单的选择。
+If you're connecting a GPS module or using a serial debugging console, UART is usually a straightforward choice.
+
+295
+00:23:06,894 --> 00:23:14,980
+如果你需要 OLED 显示屏、实时时钟或多个共享两条信号线的环境传感器，I2C 通常很方便。
+If you need an OLED display, a real-time clock, or several environmental sensors sharing two signal lines, I2C is often convenient.
+
+296
+00:23:15,278 --> 00:23:21,376
+如果你要向 SD 卡传输数据或驱动需要更高吞吐量的显示屏，SPI 可能更合适。
+If you're transferring data to an SD card or driving a display that needs higher throughput, SPI may be a better fit.
+
+297
+00:23:21,582 --> 00:23:29,604
+对于 DS18B20 温度传感器，OneWire 提供了一种便捷的方法，
+可以通过共享数据线连接一个或多个传感器。
+For a DS18B20 temperature sensor, OneWire offers a convenient way to connect one or several sensors using a shared data line.
+
+298
+00:23:29,742 --> 00:23:38,096
+如果你通过合适的电缆与兼容的工业 VFD 或电能表通
+信，带有 Modbus RTU 的 RS485 是一个实用的选择。
+If you're communicating with a compatible industrial VFD or energy meter
+over a suitable cable, RS485 with Modbus RTU is a practical option.
+
+299
+00:23:38,286 --> 00:23:48,964
+如果多个控制器需要在具有仲裁功能的共享网络上交换消息，CANBUS 可能是正确的选择，
+前提是你的 ESP32 型号支持所需的控制器功能。
+If multiple controllers need to exchange messages over a shared network with arbitration, CANBUS may be the right choice,
+provided your ESP32 variant supports the required controller functionality.
+
+300
+00:23:49,454 --> 00:23:54,372
+如果你的项目涉及数字音频，I2S 就是为这类数据流设计的。
+And if your project involves digital audio, i2S is designed for that kind of data stream.
+
+301
+00:23:54,734 --> 00:23:57,444
+没有哪一种接口是适用于所有项目的最佳选择。
+There's no single interface that's best for every project.
+
+302
+00:23:57,742 --> 00:24:05,732
+选择取决于外设、数据量、设备数量、电缆环境，以及电气和软件要求。
+The choice depends on the peripheral, the amount of data, the number of devices, the cable environment,
+and the electrical and software requirements.
+
+303
+00:24:06,510 --> 00:24:11,136
+一旦你理解了这些区别，选择通信接口就会变得容易得多。
+Once you understand those differences, choosing a communication interface becomes much easier.
+
+304
+00:24:11,534 --> 00:24:19,332
+下次你把传感器或通信模块连接到 ESP32 时，不要把协议仅仅当成另一个需要死记硬背的缩写。
+The next time you connect a sensor or communication module to an ESP32,
+don't think of the protocol as just another abbreviation to memorize.
+
+305
+00:24:19,822 --> 00:24:23,588
+去观察信号，理解时序，跟踪传输过程。
+Look at the signals, understand the timing, follow the transaction.
+
+306
+00:24:23,982 --> 00:24:30,308
+当程序运行不正常时，利用这些知识去寻找根本原因，而不是随意更换接线或修改代码。
+And when something doesn't work, use that knowledge to find the actual cause instead of changing random wires or code.
+
+307
+00:24:30,766 --> 00:24:36,356
+这就是从单纯连接模块到真正理解嵌入式系统如何通信的转变。
+That's how you move from simply connecting modules to understanding how embedded systems really communicate.
+
+308
+00:24:36,974 --> 00:24:38,496
+我们下一个该做个什么样的项目呢？
+Which project should we build next?
+
+309
+00:24:38,766 --> 00:24:51,908
+是 I2C 传感器网络、SPI 显示屏、DS18B20 温度监控、
+RS485 连接到 VFD、CAN Bus 项目，还是 I2S 数字麦克风？
+An I2C sensor network, an SPI display, a DS18B20 temperature monitor, an
+RS485 connection to a VFD, a CAN bus project, or an I2S digital microphone?
+
+310
+00:24:52,270 --> 00:24:53,220
+请在评论区告诉我。
+Let me know in the comments.
+
+311
+00:24:53,646 --> 00:25:00,644
+订阅 Technifyi，获取更多关于 ESP32、物联网、电子工程和工业自动化的实操教程。
+And subscribe to Technify for practical ESP32, IoT, electronics, and industrial automation tutorials.
+
