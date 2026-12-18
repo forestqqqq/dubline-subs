@@ -14,6 +14,7 @@
 | [Meta Muse Will Create 1,000 Millionaires](medias/SXZKW/) | Greg Isenberg | 2026-12-17 |
 | [Who Guards the Guard? When Cloudflare's Shield Took Down Millions of Sites](medias/SMJRX/) | Nino Labs | 2026-12-17 |
 | [The Entire History Of Semiconductors Explained Slowly (For Sleep)](medias/R0QBC/) | Cosmo Explains | 2026-12-17 |
+| [LLMs for Agent Builders: Context Engineering \| Stanford CS329Z Lecture 2 with Michael Ryan](medias/Q5840/) | Stanford Online | 2026-12-17 |
 | [Let Your AI Agent Do ITS OWN Harness Engineering (Here's How)](medias/PM7W9/) | Cole Medin | 2026-12-17 |
 | [OpenAI's AI Wrote 700 Math Papers. Engineers Still Won't Trust AI With Their Code.](medias/MBBHN/) | AI News & Strategy Daily \| Nate B Jones | 2026-12-17 |
 | [UI/UX Design Full Course 2027 \| Learn Web Designing Complete Course  for Beginners \| Simplilearn](medias/KPSX2/) | Simplilearn | 2026-12-17 |
