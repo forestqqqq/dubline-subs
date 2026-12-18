@@ -15,6 +15,7 @@
 | [7 Serial Communication Technologies Explained \| UART, I²C, SPI, CAN, RS-485, Modbus & I²S](medias/T6VHM/) | Technifyi | 2026-12-17 |
 | [Meta Muse Will Create 1,000 Millionaires](medias/SXZKW/) | Greg Isenberg | 2026-12-17 |
 | [Who Guards the Guard? When Cloudflare's Shield Took Down Millions of Sites](medias/SMJRX/) | Nino Labs | 2026-12-17 |
+| [Attention Is All You Need: AI Struggled for 60 Years. Then Came One Paper!](medias/REHGP/) | EarlyMan Clips | 2026-12-17 |
 | [The Entire History Of Semiconductors Explained Slowly (For Sleep)](medias/R0QBC/) | Cosmo Explains | 2026-12-17 |
 | [LLMs for Agent Builders: Context Engineering \| Stanford CS329Z Lecture 2 with Michael Ryan](medias/Q5840/) | Stanford Online | 2026-12-17 |
 | [Let Your AI Agent Do ITS OWN Harness Engineering (Here's How)](medias/PM7W9/) | Cole Medin | 2026-12-17 |
