@@ -1,0 +1,5069 @@
+1
+00:00:05,614 --> 00:00:15,600
+今天的课程是关于智能体记忆架构的，这应该是个很有趣的主题，
+因为很多人一直在问我关于智能体记忆的问题，而且我觉得也有几个人正在做相关的项目。
+Today's lecture is on agent memory architectures, which uh should be an exciting subject because many people have been asking me about
+agent memory, and I think a few people are working on projects related to it.
+
+2
+00:00:15,680 --> 00:00:18,560
+好了，那我们今天就来聊聊智能体记忆。
+So uh all right, so we're gonna talk about agent memory today.
+
+3
+00:00:18,702 --> 00:00:20,720
+我这里有一些激励性的例子。
+Uh so I have some motivating examples here.
+
+4
+00:00:20,880 --> 00:00:31,440
+首先是来自 Andon Labs 的 Luna agent，它在运营一家公司，
+并编写了许多关于如何处理不同情况的政策。
+Uh first comes from this uh Andon Labs uh Luna agent, uh, which was running a
+company and had written all these policies about how to handle different situations.
+
+5
+00:00:31,726 --> 00:00:37,604
+你可以看到他们有一份员工手册，这个智能体生成了这份手册，说明当员工迟到时该怎么做。
+And so you can see they have like an employee handbook that this agent had generated about what to do when an employee is late.
+
+6
+00:00:38,080 --> 00:00:40,196
+然后你可以看到它实际部署时的表现。
+and then you can see when it's actually deployed.
+
+7
+00:00:40,560 --> 00:00:42,532
+这是存储在智能体记忆中的某一部分。
+this is somewhere in the memory of the agent.
+
+8
+00:00:42,880 --> 00:00:46,564
+员工说，我要迟到了，大概迟到 45 分钟左右。
+and the employee says, I'm running late, like 45 minutes late or something like that.
+
+9
+00:00:46,800 --> 00:00:51,172
+Luna agent 只是说，没问题，快点过来就行。
+And the Luna agent just says, No problem at all, just get here.
+
+10
+00:00:51,440 --> 00:00:57,796
+显然他们声称这种情况发生了很多很多次，而且它从未给他们发出过任何警告或类似的提示。
+And apparently they claim that this happened many, many, many times, and it never gave them any warnings or any of these things.
+
+11
+00:00:58,000 --> 00:01:00,480
+所以有时候记忆并不总是被访问的。
+So sometimes the memory is not always accessed.
+
+12
+00:01:00,654 --> 00:01:10,070
+还有一个可能有点搞笑的例子，我们之前在课上展示过，有人写了，好吧，
+我想对那个人来说可能没那么搞笑，他写道：检查这个收件箱，
+And a maybe comedic example that we've presented in lecture before is somebody had written, well,
+I guess it wasn't very comedic to this person, but uh said, check this inbox and suggest what I should archive and delete.
+
+13
+00:01:10,070 --> 00:01:12,548
+并建议我应该归档和删除哪些内容。
+And a maybe comedic example that we've presented in lecture before is somebody had written, well,
+I guess it wasn't very comedic to this person, but uh said, check this inbox and suggest what I should archive and delete.
+
+14
+00:01:12,800 --> 00:01:20,880
+收件箱太长了以至于被压缩了，智能体忘记了它本该检查并提出建议，反而开始删除所有的邮件。
+The inbox was so long it got compacted, and the agent forgot that they were
+supposed to check and suggest and instead just started deleting all their emails.
+
+15
+00:01:20,960 --> 00:01:25,476
+所以对于长期运行的多会话智能体来说，记忆是非常重要的。
+So memory is pretty essential for long-running multi-session agents.
+
+16
+00:01:26,542 --> 00:01:34,244
+今天我们将介绍一些智能体记忆的类型，以及几种具
+体的智能体记忆架构，供你们在这些基础上进行构建。
+and today we're going to introduce some types of agent memory and a
+few concrete agent memory architectures for you to build on top of.
+
+17
+00:01:34,640 --> 00:01:49,540
+所以今天的学习目标是：认识到记忆在面向用户的多会话智能体系统中的重要性，
+根据不同的设计模式区分智能体记忆的架构，并识别智能体记忆中目前面临的一些挑战。
+so the learning objectives for today are to recognize the importance of memory in multi-session user-facing agent systems,
+differentiate architectures for agent memory based on various design patterns, and identify some ongoing challenges with agent memory.
+
+18
+00:01:50,260 --> 00:01:53,680
+我们要采取的路径是这样的，这是我们今天的概览。
+And the way we're going to go about this, this is our overview for today.
+
+19
+00:01:53,920 --> 00:01:58,244
+首先，我将从除了那两个例子之外的更多角度来阐述智能体记忆的必要性。
+first I'm going to start by motivating agent memory a little bit more than just those two examples.
+
+20
+00:01:58,720 --> 00:02:06,276
+我们将回顾智能体记忆的类型，这是 Dee 在课程第一讲概览中提到的，
+但今天我们将深入探讨一些细节。
+we're going to review types of agent memory, which uh Dee covered in the very first lecture overview of the class,
+but we're gonna go in a bit more depth today.
+
+21
+00:02:06,542 --> 00:02:11,556
+然后，我们将用大部分课程时间来讨论几种智能体记忆架构模式。
+Uh then we're gonna talk for most of the class on a few agent memory architecture patterns.
+
+22
+00:02:11,790 --> 00:02:13,840
+我相信我们要涵盖四种模式。
+Uh so I believe we have four that we're gonna cover.
+
+23
+00:02:14,030 --> 00:02:22,756
+然后，我有一些常用的评估智能体记忆的基准测试，我会
+讲解这些基准测试是如何构建的，以及包含了哪些内容。
+Uh, and then I have some benchmarks that are used to evaluate agent memory um commonly,
+and so I'll talk through how those were constructed and what has gone into those benchmarks.
+
+24
+00:02:23,022 --> 00:02:30,340
+最后，我们将以一些挑战和开放性问题结束，这可能也
+会在你们思考如何为自己的项目实现记忆时提供帮助。
+And finally, we'll conclude with some challenges and open problems, which maybe will also help as you're thinking about how you're
+going to implement uh memory for your projects.
+
+25
+00:02:30,702 --> 00:02:34,116
+关于今天的课程，有什么问题吗？
+Uh so any questions about the lecture uh today.
+
+26
+00:02:37,440 --> 00:02:37,920
+好的。
+Cool.
+
+27
+00:02:38,080 --> 00:02:42,180
+如果没有问题，那我就开始阐述智能体记忆的必要性。
+If no questions, then I will move on to motivating agent memory.
+
+28
+00:02:42,720 --> 00:02:45,680
+嗯，我将从两个方面来阐述。
+Um so I'm gonna motivate this in two ways.
+
+29
+00:02:45,920 --> 00:02:50,320
+一个是没有记忆时出现的一些问题，另一个是记忆如何帮助我们的原因。
+Uh examples of some problems without memory and then some reasons why memory helps us out.
+
+30
+00:02:50,480 --> 00:02:53,252
+首先，是一些在没有记忆时出现的问题。
+So, first of all, some problems when we don't have memory.
+
+31
+00:02:53,520 --> 00:02:56,400
+首先，会出现这三方面的损失。
+Uh first of all, uh there's loss of these three things.
+
+32
+00:02:56,560 --> 00:02:57,796
+还有程序流程的丢失。
+There's loss of procedure.
+
+33
+00:02:58,160 --> 00:03:04,160
+也就是说，如果你没有记忆，每次和智能体交互时，你都得重新告诉它该怎么做。
+So every time uh you're interacting with the agent, you have to reinstruct it on what to do if you don't have memory.
+
+34
+00:03:04,480 --> 00:03:13,668
+比如，假设你正在用编程智能体执行某个项目，你
+有一些脚本需要运行来在你的 GPUs 上启动任务。
+so let's say you're working with your coding agent implementing some project and you
+have some script that you need to run to launch your jobs on your GPUs, for instance.
+
+35
+00:03:14,318 --> 00:03:22,560
+如果你的智能体有记忆，你可以先跟它沟通一遍，搞清楚启动程序的步骤，
+下次你只需要说「启动实验」就行了。
+if your agent has memory, you can kind of talk through it once, figure out how you're going to do this launching procedure,
+and then the next time you can say launch the experiments.
+
+36
+00:03:22,640 --> 00:03:26,160
+理想情况下，它能记住上次我们聊过这个，以及我是怎么操作的。
+And ideally, it can remember, we talked about this last time, how I do that.
+
+37
+00:03:26,400 --> 00:03:30,640
+这样它就不必再去研究你的代码库，索引所有内容，然后去寻找该怎么操作了。
+and it doesn't have to research through your code base and index everything and find how to do that.
+
+38
+00:03:30,894 --> 00:03:33,092
+所以，如果没有记忆，你就会丢失这些程序流程。
+So if you don't have memory, you lose this procedure.
+
+39
+00:03:33,454 --> 00:03:34,960
+还有知识的丢失。
+There's also loss of knowledge.
+
+40
+00:03:35,440 --> 00:03:43,440
+比如偏好设置，你可以说「在删除我的邮件之前总是先问我」，这就是一种偏好指令。
+so things like preferences, for instance, you can say like always ask me before deleting my emails,
+and that's that's a form of preference instruction.
+
+41
+00:03:43,600 --> 00:03:47,908
+还有，比如「在为实验运行花费任何资金之前，总是先跟我确认」。
+Also, like always you know, check with me before spending any money on running experiments.
+
+42
+00:03:48,400 --> 00:03:54,948
+如果你有这些希望智能体记住的规则，就必须有一种方法让这些信息在不同会话之间持久保存。
+and if you have these sorts of rules that you expect the agent to remember,
+there needs to be some way that that's persisted across sessions.
+
+43
+00:03:55,440 --> 00:03:57,028
+然后还有进度丢失。
+and then also loss of progress.
+
+44
+00:03:57,360 --> 00:04:02,800
+嗯，这和之前的目标设定之类的目标也是相关的。
+Um, so uh this is also kind of tied in with this like uh earlier goal setting and things like that.
+
+45
+00:04:02,894 --> 00:04:12,120
+但随着对话越来越长，如果智能体无法记住对话的开头，它可能会失去对正在处理内容的关注，
+失去目标，失去指令；而且在跨会话时，也会出现丢失项目核心关注点的问题。
+But as a conversation gets longer and longer, if the agent is unable to remember the start of the conversation,
+it can lose focus of what it was working on, uh, lose goals, lose instructions, uh,
+
+46
+00:04:12,120 --> 00:04:16,560
+但随着对话越来越长，如果智能体无法记住对话的开头，它可能会失去对正在处理内容的关注，
+失去目标，失去指令；而且在跨会话时，也会出现丢失项目核心关注点的问题。
+and this is also a problem across sessions on losing like focus of what your project is about.
+
+47
+00:04:17,358 --> 00:04:21,248
+当然，除了解决这些问题，智能体记忆还有其他好处。
+But there are also, of course, benefits of agent memory besides solving those problems.
+
+48
+00:04:21,327 --> 00:04:22,768
+首先是个性化。
+So one is personalization.
+
+49
+00:04:23,088 --> 00:04:25,092
+智能体会学习你的个人偏好。
+Agents will learn your personal preferences.
+
+50
+00:04:25,838 --> 00:04:27,008
+从经验中学习。
+Learning from experience.
+
+51
+00:04:27,246 --> 00:04:36,164
+我想其中一些是平行的，但当智能体学习到技能时，它们
+有望能更高效、更有效地完成任务，达到你未来的预期。
+I guess some of these are a bit parallel, but when agents learn skills, they can hopefully complete tasks more efficiently and
+effectively and as you expect them to in the future.
+
+52
+00:04:36,528 --> 00:04:46,276
+还有状态保持，这是另一个例子，你可以开始一段对话并说「
+接着我们上次聊到的提案继续」，智能体应该能理解你的意思。
+And statefulness is another one where you can start up a conversation and say, like, pick up where we left off on the proposal,
+stuff like that, and the agent should be able to figure out what you mean by that.
+
+53
+00:04:46,848 --> 00:04:48,068
+举几个例子。
+So some examples.
+
+54
+00:04:48,448 --> 00:04:59,580
+这来自一个角色记忆基准测试，用户说「我是意大利菜的忠实粉丝」，然后他们改变了偏好，
+后来说「不幸的是，我现在对麸质过敏，所以我实际上在探索地中海美食」。
+This comes from like a persona mem benchmark where the user is saying, I'm a big fan of Italian food,
+then they change their preferences and later say, like, I'm now allergic to gluten, unfortunately,
+
+55
+00:04:59,580 --> 00:05:02,468
+这来自一个角色记忆基准测试，用户说「我是意大利菜的忠实粉丝」，然后他们改变了偏好，
+后来说「不幸的是，我现在对麸质过敏，所以我实际上在探索地中海美食」。
+so I actually am exploring Mediterranean cuisine.
+
+56
+00:05:02,688 --> 00:05:07,844
+然后他们稍后要求智能体或聊天机器人「你能推荐一个食谱吗？」。
+And then later they ask the agent or chatbot, you know, can you recommend a recipe?
+
+57
+00:05:08,128 --> 00:05:14,180
+如果智能体错误地记得他们喜欢意大利菜，它可能会给他们一个意面食谱。
+And if the agent incorrectly remembers that they liked Italian food, it might give them a pasta recipe.
+
+58
+00:05:14,448 --> 00:05:20,388
+但如果它记得他们对麸质过敏并更新了那些偏好，那么它也许能给他们一个海鲜食谱。
+But if it remembers that they're allergic to gluten and updates those preferences, then maybe it could give them a seafood recipe.
+
+59
+00:05:21,088 --> 00:05:23,408
+另一个例子是从经验中学习。
+Another example is learning from experience.
+
+60
+00:05:23,648 --> 00:05:27,492
+我们要讨论这篇论文，它叫《智能体工作流记忆》。
+So we're going to talk about this paper, but this is a paper called Agent Workflow Memory.
+
+61
+00:05:27,808 --> 00:05:37,968
+基本上，他们用智能体来解决所有这些任务，比如查
+找地点、获取邮政编码、规划地点之间的路线等等。
+And basically they're solving all of these tasks with an agent, such as looking up places, getting their zip code, uh, you know,
+planning routes between places and all of this.
+
+62
+00:05:38,048 --> 00:05:40,132
+其中一些是其他任务的子任务。
+And some of these are subtasks of others.
+
+63
+00:05:40,302 --> 00:05:51,320
+嗯，所以如果智能体学会了如何通过名称查找地点，它可以存储关于如何操作的记忆，
+这样以后当你想要规划地点之间的路线时，它就知道「我知道如何通过名称查找地点，
+Uh, and so if the agent learns how to find a place by its name, it can store a memory about how to do that,
+so that later when you want to route between locations, it knows I know how to find places by their name,
+
+64
+00:05:51,320 --> 00:05:51,390
+嗯，所以如果智能体学会了如何通过名称查找地点，它可以存储关于如何操作的记忆，
+这样以后当你想要规划地点之间的路线时，它就知道「我知道如何通过名称查找地点，
+and then I can build a route between those places.
+
+65
+00:05:51,390 --> 00:05:54,020
+然后我可以构建这些地点之间的路线」。
+and then I can build a route between those places.
+
+66
+00:05:55,502 --> 00:06:00,368
+还有一个例子，这是最后一个例子，是关于状态持久性的例子。
+And another example, a final example here is the statefulness example.
+
+67
+00:06:00,608 --> 00:06:08,132
+这个来自一篇研究跨会话记忆检索的论文。
+So this comes from a paper where they're looking at retrieval for a cross-session memory.
+
+68
+00:06:08,528 --> 00:06:15,568
+这里说用户会问，比如：‘你能帮我更新一下我们上次讨论过的航班预订信息吗？’
+And here they say the user says, like, could you update me on my flight reservation that we discussed you know last time?
+
+69
+00:06:15,790 --> 00:06:28,410
+然后它就能从之前的会话中检索信息并回答关于那个航班的问题，
+否则它要么得翻遍所有文件试图拼凑出信息，或者在最坏的情况下，得去问用户：
+And then it's able to retrieve from the prior session and answer questions about that flight, whereas otherwise it would have to,
+you know, either if it can dig through like all of the files and try to piece that together, or in the worst case, you know,
+
+70
+00:06:28,410 --> 00:06:28,700
+然后它就能从之前的会话中检索信息并回答关于那个航班的问题，
+否则它要么得翻遍所有文件试图拼凑出信息，或者在最坏的情况下，得去问用户：
+have to ask the user, like, can you tell me what we were talking about?
+
+71
+00:06:28,700 --> 00:06:31,888
+‘你能告诉我我们之前在聊什么吗？’
+have to ask the user, like, can you tell me what we were talking about?
+
+72
+00:06:32,110 --> 00:06:34,404
+这就是我们关注记忆的一些原因。
+So these are kind of reasons why we care about memory.
+
+73
+00:06:34,928 --> 00:06:37,700
+关于记忆为什么重要，有什么问题吗？
+any questions about why memory is important?
+
+74
+00:06:41,808 --> 00:06:42,128
+好的。
+Cool.
+
+75
+00:06:42,318 --> 00:06:42,528
+好的。
+Okay.
+
+76
+00:06:42,688 --> 00:06:46,528
+我认为大家普遍都知道记忆对智能体很重要。
+I think it's pretty commonly understood that memory is important for agents.
+
+77
+00:06:46,608 --> 00:06:50,500
+那我们来聊聊智能体拥有的几种记忆类型。
+So let's talk about some of the types of memory that agents have.
+
+78
+00:06:50,830 --> 00:07:03,652
+嗯，我们要参考一篇非常重要的论文，很多人都在基于它进行研究，
+就是关于语言智能体的认知架构，或者简称 Koala。
+Um so we're going to be pulling from this kind of pretty important paper that a lot of people have built on,
+which is uh cognitive architectures for language agents, uh, uh or koala uh as as the abbreviation goes.
+
+79
+00:07:03,968 --> 00:07:14,372
+嗯，在这篇论文中，他们试图构建一个类似智能体框架的东西，但它是基于人类认知的类比。
+Um so in this paper, they tried to architect um a framework for sort of like an agent harness type thing,
+but based on uh analogies to human cognition.
+
+80
+00:07:14,542 --> 00:07:18,928
+嗯，他们在智能体内部设计了这些记忆模块。
+Uh so they have these uh blocks of memory within the agent.
+
+81
+00:07:19,248 --> 00:07:31,620
+你可以看到这和我们一直在讨论的‘在环境中采取行动并处理观测结果’的循环类似，
+但他们在这种认知架构中更深入地拆解了智能体的内部结构。
+you can see this is similar to what we've been talking about about this loop of taking actions on the environment and processing
+observations, but they kind of break down the internals of the agent a little bit more in this cognitive architecture.
+
+82
+00:07:31,822 --> 00:07:34,660
+具体来说，我想指出这些模块。
+And specifically, I want to point out these blocks.
+
+83
+00:07:34,958 --> 00:07:40,612
+所以我们有程序记忆、语义记忆、情景记忆和工作记忆。
+So we have procedural memory, semantic memory, episodic memory, and working memory.
+
+84
+00:07:40,928 --> 00:07:43,844
+现在我要讲讲这些具体分别是什么。
+and now I'm going to talk about what each of these actually are.
+
+85
+00:07:45,038 --> 00:07:46,368
+首先，哦，有个问题，是的。
+First of all, oh, question, yes.
+
+86
+00:07:51,054 --> 00:07:51,840
+这是个好问题。
+That's a good question.
+
+87
+00:07:52,160 --> 00:07:54,320
+实际上，我觉得下一张幻灯片就能回答这个问题。
+Actually, I think the next slide will answer this question.
+
+88
+00:07:54,480 --> 00:07:57,280
+所以问题就在于，这里的记忆和上下文到底有什么区别？
+So the question is just what is memory versus context here?
+
+89
+00:07:57,390 --> 00:07:58,596
+我觉得这是一个很好的问题。
+And I think that's a good question.
+
+90
+00:07:58,880 --> 00:08:04,160
+在这种情况下，工作记忆本质上就是上下文。
+So the working memory is essentially the context in this case.
+
+91
+00:08:04,654 --> 00:08:11,172
+所以这些情况下的记忆是我们要检索并添加到上下文中的内容，
+但你可以把工作记忆理解为上下文。
+so memory in these instances are things that we're going to retrieve from and add to the context,
+but you can think of working memory as the context.
+
+92
+00:08:11,502 --> 00:08:12,772
+这是第一个。
+And so this is the first one.
+
+93
+00:08:13,486 --> 00:08:15,876
+所以工作记忆通常就是上下文窗口。
+So working memory is typically the context window.
+
+94
+00:08:16,560 --> 00:08:20,388
+它是智能体当前看到、正在推理并基于此采取行动的内容。
+It's what the agent currently sees and is like reasoning over and acting on.
+
+95
+00:08:20,800 --> 00:08:25,680
+这包括观测结果、目标、用户输入，还有内部推理等。
+And this includes things like observations, goals, user input, uh, internal reasoning.
+
+96
+00:08:25,998 --> 00:08:30,404
+所以基本上，你可以把上下文窗口看作是工作记忆。
+So that is the essentially you can think of the context window as working memory.
+
+97
+00:08:30,990 --> 00:08:39,679
+嗯，接下来是情景记忆，这是对过去行为的记忆，比如轨迹之类的。
+Uh next we have episodic memory, uh, and this is memories of the uh past behaviors, so trajectories, uh, for instance.
+
+98
+00:08:39,950 --> 00:08:53,020
+所以当 Agent 在采取行动并搜索时，呃，比方说是一个网页 Agent 在执行购物任务之类的，
+它在亚马逊上搜索商品，导航、比价等等，它为了完
+So when the agent is taking actions and searching for, uh, let's say it's like a web agent doing some shopping task or something like
+that, and it's searching for an item on Amazon and it's navigating and comparing prices and stuff like that,
+
+99
+00:08:53,020 --> 00:08:53,270
+所以当 Agent 在采取行动并搜索时，呃，比方说是一个网页 Agent 在执行购物任务之类的，
+它在亚马逊上搜索商品，导航、比价等等，它为了完
+all of the memory of what it did to complete that task it would be considered an episodic memory.
+
+100
+00:08:53,270 --> 00:08:58,212
+成那个任务所做的一切记忆，都会被视为情景记忆。
+all of the memory of what it did to complete that task it would be considered an episodic memory.
+
+101
+00:08:58,640 --> 00:09:04,612
+比如在聊天机器人中，这就是所有先前对话的存储库，你应该能够查阅这些内容。
+and so in chatbots, for instance, this is a store of all of the prior conversations that you should be able to look up over.
+
+102
+00:09:05,280 --> 00:09:09,220
+这通常是发生过事情的原始日志。
+and this is typically something like the raw logs of what occurred.
+
+103
+00:09:10,158 --> 00:09:15,680
+所以，就像我说的，工具调用、观察结果，所有这些都是情景记忆。
+so, like I said, it's the tool calls, the observations, all of this is episodic memory.
+
+104
+00:09:15,760 --> 00:09:22,480
+然后这是来自一篇论文，呃，Generative Agents 论文，我稍后会在本讲中讨论它们的架构。
+And then this comes from a paper, uh generative agents paper, which I'm going to talk about their architecture later in this lecture.
+
+105
+00:09:22,606 --> 00:09:27,908
+呃，但你可以看到记忆流包含了这个环境中发生的准确日志。
+Uh, but you can see the memory stream contains just a log of exactly what was going on in this environment.
+
+106
+00:09:28,080 --> 00:09:39,492
+嗯，这里的 Isabella Rodriguez 是 Agent，因为这有点像一个模拟环境，
+它只是描述了在这个呃环境中所做的一切，这就是情景记忆。
+Um and Isabella Rodriguez is the agent here because it's sort of this like simulation environment,
+and it just describes everything that was done in this uh environment, that is the episodic memory.
+
+107
+00:09:40,366 --> 00:09:41,668
+呃，关于这个有什么问题吗？
+Uh any questions about that?
+
+108
+00:09:44,400 --> 00:09:44,720
+好的。
+Cool.
+
+109
+00:09:45,102 --> 00:09:46,560
+接下来我们有语义记忆。
+Then we have semantic memory.
+
+110
+00:09:47,054 --> 00:09:51,600
+所以语义记忆可能是大多数人在最初想到记忆时首先想到的东西。
+So semantic memory is probably what most people think of when they initially think of memory.
+
+111
+00:09:51,822 --> 00:09:57,600
+所以这是关于世界的知识，关于用户偏好的事实，一些常识。
+So this is facts about the world, facts about the user preferences, some general knowledge.
+
+112
+00:09:57,760 --> 00:10:00,420
+所有这些都属于语义记忆。
+All of this falls under semantic memory.
+
+113
+00:10:00,560 --> 00:10:06,084
+比如当你拥有 ChatGPT 记忆时，这就是语义记忆。
+And when you have uh ChatGPT memory, for instance, this is semantic memory.
+
+114
+00:10:06,926 --> 00:10:12,960
+所以这里有一个例子，你在与 ChatGPT 交互，它正在存储它从你身上学到的所有这些事实。
+so here we have like an example of you're interacting with ChatGPT and it's storing all these facts that it's learned about you.
+
+115
+00:10:13,280 --> 00:10:23,040
+所以这是来自 OpenAI 的一篇记忆博客文章，你可以看到
+我记得这个用户有一个两岁的女儿，他们的女儿喜欢水母。
+so this comes from one of the memory blog posts from OpenAI, but you can see that
+I remember this user has a two-year-old daughter, their daughter loves jellyfish.
+
+116
+00:10:23,310 --> 00:10:26,080
+所以所有这些都是关于用户的知识，以后会有帮助。
+So all of these are facts about the user that can help later.
+
+117
+00:10:26,240 --> 00:10:33,120
+但还要注意的另一点是，这不仅仅是关于用户的知识，还有像关于世界的知识之类的。
+But another thing to be careful about is it's not just facts about the user, it's also things like facts about the world.
+
+118
+00:10:33,520 --> 00:10:39,140
+所以当你想要从比如 Wikipedia 检索信息时，那可以被视为一种语义记忆。
+so when you want to retrieve from like Wikipedia, for instance, that could be considered a form of semantic memory.
+
+119
+00:10:40,430 --> 00:10:43,172
+呃，最后，我们有程序记忆。
+Uh lastly, we have procedural memory.
+
+120
+00:10:43,470 --> 00:10:49,956
+呃，这就是一些可以应用于工作记忆上的规则集，用来决定 Agent 的行为。
+Uh, and this is things like the set of rules that can be applied on
+top of the working memory in order to determine the agent's behavior.
+
+121
+00:10:50,094 --> 00:10:52,000
+但这可能是表达得有点复杂。
+But that's maybe a complicated way of saying that.
+
+122
+00:10:52,080 --> 00:10:53,440
+我是从论文里摘抄的。
+I took that from the paper.
+
+123
+00:10:53,614 --> 00:10:56,612
+简单点说，这些就是 Agent 的技能。
+The simple way of putting it is like these are the skills of the agent.
+
+124
+00:10:56,800 --> 00:10:58,948
+这就是关于如何完成任务的知识。
+And this is the knowledge of how to complete a task.
+
+125
+00:10:59,278 --> 00:11:01,892
+所以，作为这个的例子，我提供了一个技能文件。
+And so, as an example of this, I provided a skill file.
+
+126
+00:11:02,160 --> 00:11:10,436
+嗯，这是你可以存储在 Markdown 文件里的内容，我们说，呃，这是来自 Anthropic 的，
+所以当然是这些 Anthropic 的品牌风格指南。
+Um, so this is something that you could store in a markdown, and we're saying, uh, and this comes from anthropic,
+so of course it's these anthropic brand style guidelines.
+
+127
+00:11:10,640 --> 00:11:16,388
+这个技能告诉你如何将 Anthropic 的品牌颜色应用到 PowerPoint 演示文稿中。
+And this skill is telling you how to apply anthropic's brand colors to PowerPoint presentations.
+
+128
+00:11:16,910 --> 00:11:24,480
+所以它描述了什么是品牌颜色，以及如何修改 PowerPoint 以包含这些颜色和品牌特征。
+So it describes what are the brand colors, how do you modify the PowerPoint to contain those colors and brand features.
+
+129
+00:11:25,070 --> 00:11:28,240
+所有这些都写在这个技能文件中。
+and all of this is written into this skill file.
+
+130
+00:11:28,560 --> 00:11:33,668
+所以当这些信息被检索并放入 Agent 的工作记忆时，它现在就知道该如何采取这些行动了。
+so when this is retrieved and put in the memory, the working memory of the agent, it now knows how to take these actions.
+
+131
+00:11:34,382 --> 00:11:43,204
+这里的区别在于，这是在告诉它如何执行任务以及有哪些技能，
+而之前的内容是在告诉它关于世界和用户的某些事实。
+so the distinction here is like this is telling it maybe how to do the task and what the skills are,
+whereas the previous things were telling it facts about the world and the user.
+
+132
+00:11:43,566 --> 00:11:44,480
+呃，是的，请提问。
+Uh yes, question.
+
+133
+00:11:53,536 --> 00:11:55,936
+那其他的就像是它的抽象内容吗？
+And the other ones are like abstraction of it?
+
+134
+00:11:56,096 --> 00:11:58,308
+或者说，你到底为什么需要情景记忆？
+Or why would you actually need episodic memory?
+
+135
+00:11:59,376 --> 00:12:01,936
+噢，所以问题是，为什么需要情景记忆？
+Oh, so the question is like why would you need episodic memory?
+
+136
+00:12:02,158 --> 00:12:05,296
+就像是原始记忆，而其他的都是抽象出来的。
+It's like the raw memory versus the other ones are abstractions.
+
+137
+00:12:05,456 --> 00:12:07,492
+我觉得这是一个很好的问题。
+I think this is a this is a good question.
+
+138
+00:12:07,696 --> 00:12:15,150
+我的意思是，在某种程度上，我们会讨论如何使用每一种记忆，
+而且你会从情景记忆中提取出一些其他的记忆，因为所有内容都是源自之前的交互。
+I mean, some to some extent, we'll we'll talk about like how you use each of these,
+and like you are drawing some of these other memories out of the
+
+139
+00:12:15,150 --> 00:12:19,044
+我的意思是，在某种程度上，我们会讨论如何使用每一种记忆，
+而且你会从情景记忆中提取出一些其他的记忆，因为所有内容都是源自之前的交互。
+episodic because everything has is sourced from the prior interactions.
+
+140
+00:12:20,366 --> 00:12:24,656
+部分原因是，这些转换过程是有损的。
+part of the reason is like you can, these are lossy, some of these conversions.
+
+141
+00:12:24,736 --> 00:12:36,096
+所以如果我把之前的交互转换成特定的记忆陈述，可能
+是我决定在挑战部分讨论这个，但你决定要记住什么。
+So if I'm converting like a prior interaction into like memory-specific statements, it might be that like I decided,
+I'll talk about this in our challenges section, but you decide what to remember.
+
+142
+00:12:36,302 --> 00:12:42,532
+如果你拥有所有的原始日志，那么即使我之前对要记住的
+内容做出了错误的判断，你至少还可以去搜索这些日志。
+And if you have all of the raw logs, you can at least search over them in case it's like I made a poor choice of what to remember.
+
+143
+00:12:43,726 --> 00:12:47,136
+而且我认为有时候提供准确的例子会很有帮助。
+and I think sometimes it can be helpful to give exact examples.
+
+144
+00:12:47,216 --> 00:12:52,416
+比如程序记忆在某种程度上就像是在描述如何做某件事。
+Like procedural memory is sort of like describing how to do something in some ways.
+
+145
+00:12:52,656 --> 00:12:53,376
+这并不总是成立的。
+This is not always true.
+
+146
+00:12:53,456 --> 00:12:56,976
+这不是一个概括性的陈述，但程序记忆通常是在描述如何做某件事。
+This is not a blanket statement, but procedural memory is often describing how to do something.
+
+147
+00:12:57,102 --> 00:13:00,484
+但有时候，通过例子来展示才是展示如何做某件事的最佳方法。
+But sometimes like showing by example is the best way to show how to do something.
+
+148
+00:13:00,718 --> 00:13:02,656
+所以这也是区分它们的一个原因。
+So that can be a reason for the distinction as well.
+
+149
+00:13:02,736 --> 00:13:03,696
+但这是一个很好的问题。
+But it is a good question.
+
+150
+00:13:03,918 --> 00:13:08,096
+而且在某种程度上，这些界限是模糊的，这只是为了方便思考的一种方式。
+And to some extent, these are fuzzy boundaries, it's just meant to be a way of thinking about it.
+
+151
+00:13:08,576 --> 00:13:09,412
+好问题，是的。
+Good question, yeah.
+
+152
+00:13:10,254 --> 00:13:11,056
+还有其他问题吗？
+Any other questions?
+
+153
+00:13:11,296 --> 00:13:11,616
+有的。
+Yes.
+
+154
+00:13:19,456 --> 00:13:21,536
+记忆可以放在系统提示词里。
+memories could be in the system prompt.
+
+155
+00:13:21,696 --> 00:13:23,776
+而且我们还有 RAG 和技能。
+And also we have rag and skills.
+
+156
+00:13:23,936 --> 00:13:26,564
+所以我不知道我们是否还需要记忆。
+So I don't know if we still need memory.
+
+157
+00:13:27,056 --> 00:13:35,536
+呃，是的，所以问题是，既然模型现在可以拥有百万级的上下文窗口，
+而且我们还有 RAG 之类的东西，记忆现在还重要吗？
+Uh yeah, so the the question is like, is memory still essential now that models
+can have a million token context windows and and we have rag and stuff like that?
+
+158
+00:13:36,816 --> 00:13:39,776
+是的，实际上我不会把记忆和 RAG 区分开来。
+Yeah, so I would actually not distinguish memory from rag.
+
+159
+00:13:40,016 --> 00:13:44,576
+我等会儿会讲到这一点，但记忆的底层系统通常就是 RAG。
+I'll talk about it in a bit, but the underlying system for memory is often rag.
+
+160
+00:13:45,696 --> 00:13:50,308
+所以 RAG 并不是和记忆对立的概念。
+so rag is not like uh in direct contrast to memory.
+
+161
+00:13:50,656 --> 00:14:02,140
+关于你提到的百万 token 上下文窗口的问题，我认为有些长周期的智能体任务，
+其 token 数量可能已经达到千万甚至亿级别，或者甚至，我不知道 Frontier labs 是怎么解决
+but to your question about the million token context window, I think sometimes long-running agent tasks have you know gone into the
+tens of millions, hundreds of millions of tokens range, or even you know, I I don't know what the Frontier labs are doing to solve
+
+162
+00:14:02,140 --> 00:14:02,860
+这些数学问题的，但可能达到十亿甚至更多 token。
+but to your question about the million token context window, I think sometimes long-running agent tasks have you know gone into the
+tens of millions, hundreds of millions of tokens range, or even you know, I I don't know what the Frontier labs are doing to solve
+
+163
+00:14:02,860 --> 00:14:05,636
+这些数学问题的，但可能达到十亿甚至更多 token。
+these math problems, but could be billions or more tokens.
+
+164
+00:14:05,870 --> 00:14:08,256
+所以我认为我们确实需要做一些管理。
+So I do think we do need to do some management here.
+
+165
+00:14:08,416 --> 00:14:14,976
+我的意思是，一个很有意思且具有启发性的问题是，
+我们最终能不能拥有无限上下文窗口的语言模型？
+I mean, an interesting provocative question is can we eventually have like infinite context windows of language models?
+
+166
+00:14:15,136 --> 00:14:18,176
+如果是那样的话，记忆仍然重要吗？
+And in that case, is memory still important?
+
+167
+00:14:18,816 --> 00:14:32,740
+我认为在可预见的未来，我们仍然需要做记忆管理，因为模型在极长上下文中的「大海捞针」任
+务上表现并不好，所以拥有外部工具来识别哪些内容真正应该放入上下文是非常有帮助的。
+I think in the foreseeable future, we still need to do memory management because models are not good at needle in the haystack tasks
+over extremely long context, so it can be very helpful to have external tools to identify what actually should go into the context.
+
+168
+00:14:33,678 --> 00:14:34,576
+但这是一个很好的问题。
+but it is a good question.
+
+169
+00:14:34,736 --> 00:14:40,356
+虽然不确定记忆是否会永远是必需的，但我认为在接下来的五年里，记忆不会消失。
+It's not certain that memory will be essential forever, but I I I don't see memory going away in the next five years.
+
+170
+00:14:41,198 --> 00:14:41,856
+是的，好问题。
+Yeah, good question.
+
+171
+00:14:41,936 --> 00:14:42,336
+是的。
+Yes.
+
+172
+00:14:43,118 --> 00:14:50,656
+你认为通用智能体是否应该拥有不同的「桶」，比如包含不同文本片段的各种文件作为记忆？
+Do you think like good like buckets for a general agent to have with like different, I guess,
+files with different pieces of text with memory.
+
+173
+00:14:50,990 --> 00:14:57,860
+我在想，人们有没有研究或尝试为非常特定的智能体类型创建新的「桶」？
+I'm wondering like have people researched or tried creating like new buckets for very specific types of agents?
+
+174
+00:14:58,416 --> 00:14:59,376
+噢，好问题。
+Oh, uh good question.
+
+175
+00:14:59,536 --> 00:15:08,356
+所以你的意思是，情景记忆、程序记忆这些是很好的通用模式，
+但人们有没有针对特定应用开发特定的记忆系统？
+So you're saying like episodic memory, procedural memory, these are good general patterns,
+but have people come up with like specific memory systems for specific applications?
+
+176
+00:15:09,070 --> 00:15:10,468
+是的，答案是肯定的。
+yeah, the answer is yes.
+
+177
+00:15:10,896 --> 00:15:18,564
+我脑子里现在没法给你提供具体的系统名称，但我
+们稍后会讨论知识图谱作为存储记忆的一种方式。
+off the top of my head, I don't have a name of a system to give you, but we're
+going to talk about knowledge graphs in a bit as a way of storing memories.
+
+178
+00:15:18,896 --> 00:15:29,380
+所以我们将讨论存储知识图谱的通用模式，但也有工具可以创建非常特定领域的知识图谱，
+比如我们关心存储这些特定细节，并且这就是我们如何在知识图谱上进行检索的方式。
+And so we're going to talk about a general pattern for how to store the knowledge graphs,
+but there are tools for creating very domain-specific knowledge graphs that it's like we care about storing these specific details,
+
+179
+00:15:29,380 --> 00:15:32,336
+所以我们将讨论存储知识图谱的通用模式，但也有工具可以创建非常特定领域的知识图谱，
+比如我们关心存储这些特定细节，并且这就是我们如何在知识图谱上进行检索的方式。
+and this is how we're going to look up over the knowledge graph.
+
+180
+00:15:32,526 --> 00:15:35,216
+所以你可以针对特定领域来设计记忆。
+So you can kind of engineer the memory to be domain specific.
+
+181
+00:15:35,296 --> 00:15:36,132
+这是一个非常好的问题。
+It's a very good question.
+
+182
+00:15:36,256 --> 00:15:36,816
+是的。
+Yeah.
+
+183
+00:15:37,262 --> 00:15:37,508
+太棒了。
+Awesome.
+
+184
+00:15:37,710 --> 00:15:40,132
+在继续之前，还有其他问题吗？
+Uh any other questions before I move on?
+
+185
+00:15:41,774 --> 00:15:42,244
+呃，有的。
+Uh yes.
+
+186
+00:15:44,416 --> 00:15:53,284
+你似乎在暗示，就像人类一样，情景记忆被称为短期记忆。
+It seems that you're suggesting that there are like the episodic called short-term memory, like like compared to a human being.
+
+187
+00:15:54,286 --> 00:15:56,096
+就像它们是短期记忆和长期记忆。
+Like they're like short-term, long-term.
+
+188
+00:15:56,256 --> 00:15:58,256
+你只是有不同的视角。
+You just have a different upright.
+
+189
+00:15:58,816 --> 00:16:00,576
+呃，这是一个关于短期的好问题。
+Uh this is a good question about like short.
+
+190
+00:16:00,896 --> 00:16:07,536
+所以问题是，短期记忆和长期记忆，它们的区别是什么？情景记忆是其中之一吗？
+So the question is like, is uh short-term memory and long-term memory,
+like what's the distinction is episodic, like one of these versus another?
+
+191
+00:16:07,776 --> 00:16:09,060
+我理解你的问题正确吗？
+Am I understanding your question correctly?
+
+192
+00:16:09,296 --> 00:16:16,896
+呃，我想说这些与短期、长期记忆有些不同，但我们稍后会在本讲座中讨论记忆层级。
+Uh so I'd say these are somewhat distinct from short-term, long-term memory,
+but we will talk about memory hierarchies uh later in this lecture.
+
+193
+00:16:16,976 --> 00:16:21,380
+那才是与长期和短期记忆更直接的类比。
+And that is the more direct uh analogy to long term and short term memory.
+
+194
+00:16:21,616 --> 00:16:28,036
+我想你可以这样辩论，比如记住确切发生了什么有点像工作记忆，所以情景记忆就属于那一类。
+I I suppose you could make the argument that like remembering exactly what
+happened is kind of short term memory, and so episodic falls into that.
+
+195
+00:16:28,256 --> 00:16:33,136
+但我并不一定认为非得是这样，不过这是一个很好的问题，是的。
+But I I don't necessarily I don't think it has to be that way necessarily, but it's a good question, yeah.
+
+196
+00:16:33,326 --> 00:16:34,176
+我想是最后一个问题。
+And I think last question.
+
+197
+00:16:34,416 --> 00:16:35,940
+噢，噢对，评论一下那个，是的。
+Oh, oh yeah, comment on that, yeah.
+
+198
+00:16:37,696 --> 00:16:38,976
+记忆是长期记忆。
+Memory is long term memory.
+
+199
+00:16:39,552 --> 00:16:41,632
+工作记忆。
+Working memory memory.
+
+200
+00:16:45,806 --> 00:16:48,592
+所以他们只是根据方式来命名的，对吧？
+So they're just naming it based on the way, right?
+
+201
+00:16:48,832 --> 00:16:50,592
+所以工作记忆在功能上是……
+So working memory is functionally children.
+
+202
+00:16:51,712 --> 00:16:52,112
+谢谢。
+Thanks.
+
+203
+00:16:52,192 --> 00:16:52,352
+是的。
+Yeah.
+
+204
+00:16:52,592 --> 00:16:54,432
+我们现场有一些神经科学专家。
+We have some neural expertise in the room.
+
+205
+00:16:54,912 --> 00:16:55,396
+太棒了。
+awesome.
+
+206
+00:16:55,872 --> 00:16:57,028
+还有其他问题吗？
+Any other questions?
+
+207
+00:16:57,614 --> 00:17:02,592
+否则，我将继续讲解这个主题的最后两页幻灯片。
+Otherwise, I will move on to last two slides on this topic.
+
+208
+00:17:03,150 --> 00:17:04,912
+参数化记忆与上下文记忆。
+Parametric versus context memory.
+
+209
+00:17:05,198 --> 00:17:06,512
+所以这是另一个需要做的区分。
+So this is another distinction to make.
+
+210
+00:17:06,637 --> 00:17:10,992
+而且这是一个比较特定于 AI 的思考点。
+And this is a somewhat AI-specific thing to think about.
+
+211
+00:17:11,152 --> 00:17:16,592
+但参数化记忆和上下文记忆的区别在于信息被记忆在何处。
+But the difference between parametric and context memory is where is the information memorized.
+
+212
+00:17:16,672 --> 00:17:21,540
+嗯，所以在参数化记忆中，这是构建在模型权重里的。
+Um and so the in parametric memory, this is built into the model weights.
+
+213
+00:17:21,872 --> 00:17:28,271
+嗯，例如，语义参数化记忆就是预训练到模型中的知识。
+Um so for example, semantic uh parametric memory is what knowledge has been pre-trained into the model.
+
+214
+00:17:28,366 --> 00:17:31,620
+呃，因为你知道，很多模型是在整个互联网上训练出来的。
+Uh, because it was you know trained on the entire internet for a lot of these models.
+
+215
+00:17:31,792 --> 00:17:36,036
+有很多事实被记住了，所以语义知识实际上是构建在模型权重里的。
+There's a lot of facts that are memorized, and so semantic knowledge is actually built into the model weights.
+
+216
+00:17:36,432 --> 00:17:44,260
+嗯，程序化知识可以是像指令遵循之类的，模型知道当你
+要求它遵循指令时该如何行动，而这就被固化在权重里了。
+Um procedural knowledge can be things like instruction following, and the model knows how to act when you ask it to follow an
+instruction, and that's baked into the weights.
+
+217
+00:17:44,752 --> 00:17:55,270
+情景记忆，我曾试图辩论某些方法可以将情景记忆纳入权重中，我觉得如果我们要吹毛求疵的话，
+你可以辩论它是适用的，但我还是要说情景记忆并不
+episodic memory, I debated trying to argue that there's some ways of incorporating episodic memory into the weights,
+and I think if we're being pedantic, you could argue that it is applicable, but I'm going to say that episodic memory isn't really
+
+218
+00:17:55,270 --> 00:17:55,700
+是真的固化在模型权重里，不过我们可以就此辩论。
+episodic memory, I debated trying to argue that there's some ways of incorporating episodic memory into the weights,
+and I think if we're being pedantic, you could argue that it is applicable, but I'm going to say that episodic memory isn't really
+
+219
+00:17:55,700 --> 00:17:58,948
+是真的固化在模型权重里，不过我们可以就此辩论。
+something that's baked into the model weights, but we could debate that.
+
+220
+00:17:59,552 --> 00:18:03,472
+然后你可以通过微调模型来增加更多的知识和技能。
+and then you can fine-tune models to add more knowledge and skills.
+
+221
+00:18:03,712 --> 00:18:06,340
+这就是你可以更新模型参数化知识的方法。
+and so that's how you can update the parametric knowledge of the model.
+
+222
+00:18:07,182 --> 00:18:16,100
+在上下文方面，这是添加到上下文窗口中的记忆，这就是……
+所以你从某处检索它并放入这个工作记忆中。
+On the context side, this is memory that's added to the context window, and that
+is how uh so you retrieve it from somewhere and put it into this working memory.
+
+223
+00:18:16,592 --> 00:18:25,988
+所以语义上下文记忆就像是检索到的事实，我们有一些数据库包含所有我们关心的事实以及需要
+模型知道的内容，我们可以检索这些内容。
+and so semantic context memory is like retrieved facts, and we have some database of all of the facts that we care about and things
+that we need the model to know, and we can retrieve those.
+
+224
+00:18:26,352 --> 00:18:31,012
+程序化记忆就像是检索到的技能和如何采取行动，我们可以把这些放入上下文。
+procedural is like the retrieved skills and how to take actions, and we can put that in the context.
+
+225
+00:18:31,374 --> 00:18:38,672
+嗯，情景记忆就像是检索过去的对话，这都是由上下文管理器管理的，
+它可以把这些放入上下文窗口中。
+Um episodic memory is like retrieving past conversations, and this is all
+managed by like a context manager that can put this into uh the context window.
+
+226
+00:18:38,832 --> 00:18:39,312
+我有一个问题。
+We have a question.
+
+227
+00:18:42,926 --> 00:18:43,392
+好问题。
+Good question.
+
+228
+00:18:43,472 --> 00:18:45,668
+问题是，当这些记忆发生冲突时会发生什么？
+The question is what happens when these memories conflict?
+
+229
+00:18:46,032 --> 00:18:52,992
+嗯，目前有一些论文在研究这些问题，但这并不是百分之百确定的。
+Um so the this is like there's papers studying these problems, and it's not like uh guaranteed.
+
+230
+00:18:53,134 --> 00:18:56,868
+呃，这取决于参数化记忆的强度。
+Uh it depends on how strong, for example, the parametric memory is.
+
+231
+00:18:57,152 --> 00:19:04,992
+呃，我认为通常的一个通用规则是，上下文可以覆盖参数。
+Uh I think typically a general rule is like context can override uh parameters.
+
+232
+00:19:05,232 --> 00:19:10,820
+然而，呃，如果某些内容已经被非常、非常深入地微调到模型里了，呃，情况可能就不是这样了。
+However, uh if something is very, very deeply fine-tuned into the model, uh that may not be the case.
+
+233
+00:19:11,054 --> 00:19:15,552
+所以当发生冲突时，呃，这有点……这取决于会发生什么。
+So when it's in conflict, uh it's kind of a it's it's a question of what will happen.
+
+234
+00:19:15,632 --> 00:19:16,912
+这是一个很好的问题。
+It's a good and it's a good question.
+
+235
+00:19:17,072 --> 00:19:20,324
+但我认为通常情况下，上下文会覆盖参数。
+But I think typically the context overrides parametric.
+
+236
+00:19:20,592 --> 00:19:21,220
+是的，好问题。
+Yeah, good question.
+
+237
+00:19:21,712 --> 00:19:23,492
+呃，还有其他问题吗？
+Uh any other questions?
+
+238
+00:19:23,982 --> 00:19:24,192
+有的。
+Yes.
+
+239
+00:19:25,232 --> 00:19:29,392
+比如，在什么时候使用参数化记忆才是理想的选择？
+Like, at what point does it become ideal to use parametric memory?
+
+240
+00:19:29,632 --> 00:19:32,832
+因为在我看来，你似乎需要非常大的规模。
+Because it it seems to me like you have to have a pretty large focus.
+
+241
+00:19:33,472 --> 00:19:36,992
+是的，问题是，在什么时候应该使用参数化记忆而不是上下文记忆？
+Yeah, the question is at what point should you use parametric memory instead of context memory?
+
+242
+00:19:37,312 --> 00:19:51,204
+呃，我认为对于语义知识，如果你只有少量的事实之类的东西，通常使用上下文是很有用的，
+因为模型实际上要记住这些东西需要海量的数据。
+Uh I think uh for semantic knowledge, it's typically useful to do like context things for if if you have like small sets of facts and
+stuff like that, because you have need so much data for the model to actually memorize things.
+
+243
+00:19:51,406 --> 00:19:54,352
+嗯，对于程序记忆，情况其实有点不同。
+Um for procedural memory, this is actually where it flips a bit.
+
+244
+00:19:54,592 --> 00:19:59,844
+因为微调模型来解决某个任务，可以让它在执行该任务时表现得好得多。
+because fine-tuning a model to solve a task can make it very like a lot better at doing that task.
+
+245
+00:20:00,112 --> 00:20:07,400
+所以如果你有一个可以搭建的 RL 环境之类的，那么对底层模型进行 RL 训练来提高它在那个任
+务上的表现可能会有帮助，然后你就是在尝试更新它的程序记忆之类的。
+So if you have like an RL environment that you can set up or something like that,
+then it might actually help to RL your underlying model to become better at that task,
+
+246
+00:20:07,400 --> 00:20:10,788
+所以如果你有一个可以搭建的 RL 环境之类的，那么对底层模型进行 RL 训练来提高它在那个任
+务上的表现可能会有帮助，然后你就是在尝试更新它的程序记忆之类的。
+and then you're trying to update its procedural memory and stuff like that.
+
+247
+00:20:10,992 --> 00:20:13,892
+所以我觉得这取决于你所处的环境。
+So I think it depends on like what setting you're operating in.
+
+248
+00:20:14,272 --> 00:20:18,832
+要真正微调模型来开始记住事实，你需要成千上万甚至更多的文档。
+to actually fine-tune a model to start memorizing facts, you need thousands or more documents.
+
+249
+00:20:18,992 --> 00:20:23,312
+所以这是……而且因为它会产生幻觉之类的，所以它是有的损耗的。
+So this is like, and it's also lossy because of hallucinations and stuff like that.
+
+250
+00:20:23,472 --> 00:20:28,228
+所以大多数情况下，如果你只有很少的数据，你会用上下文来处理语义记忆。
+So most of the time, if you only have a little bit of data, you'll use context for semantic memory.
+
+251
+00:20:28,672 --> 00:20:33,060
+但如果你拥有合适的环境，更新程序记忆的权重实际上是个好主意。
+but if you have the right environments, updating the weights for procedural is actually a good idea.
+
+252
+00:20:33,486 --> 00:20:34,020
+好问题。
+Good question.
+
+253
+00:20:34,992 --> 00:20:36,228
+还有其他问题吗？
+any other questions?
+
+254
+00:20:37,872 --> 00:20:41,252
+然后我将用最后的总结幻灯片来结束。
+then I will wrap up with the final recap slide here.
+
+255
+00:20:42,112 --> 00:20:48,132
+这其实来自第一讲，但希望现在能更深入地解释一下。
+this actually comes from the first lecture, but hopefully this is explained a little bit more in depth now.
+
+256
+00:20:48,942 --> 00:20:57,252
+这些记忆类型包括情景记忆、语义记忆、程序记忆，
+你可以把它们理解为存储经验、存储知识和存储技能。
+these types of memories we have episodic, semantic, procedural, and you can
+think of them as storing experience, storing knowledge, and storing skills.
+
+257
+00:20:57,632 --> 00:21:01,220
+这里有一些示例论文，我们稍后会讨论这两篇论文。
+and there are some example papers, and we will talk about both of these papers in a moment.
+
+258
+00:21:01,952 --> 00:21:05,796
+在我深入讲解架构之前，关于记忆类型还有什么问题吗？
+so any questions about the types of memory before I dive into some architectures?
+
+259
+00:21:07,920 --> 00:21:08,240
+好的。
+Cool.
+
+260
+00:21:08,400 --> 00:21:11,440
+那我们进入这个部分，这也是今天讲座的主要内容。
+Then let's dive into this section, which will be the bulk of our lecture today.
+
+261
+00:21:11,534 --> 00:21:15,760
+希望大家能学到一些有趣的东西，因为目前有很多种记忆架构。
+And hopefully we can all learn some interesting stuff because there's a lot of memory architectures out there.
+
+262
+00:21:15,840 --> 00:21:20,160
+所以我挑选了几个非常好的例子，我们来看看。
+So I tried to be selective about a few pretty good examples, so we'll see.
+
+263
+00:21:20,800 --> 00:21:24,324
+在讨论这些架构时，有一些核心问题将驱动我们的思考。
+Some key questions that will motivate us as we talk about these architectures.
+
+264
+00:21:24,942 --> 00:21:27,200
+我们有三个维度：什么、何时以及如何。
+We have three things you know, what, when, and how.
+
+265
+00:21:27,790 --> 00:21:30,212
+所以，什么内容会被存入并从记忆中检索出来？
+So what will get stored to and retrieved from memory?
+
+266
+00:21:30,480 --> 00:21:33,252
+我们什么时候触发记忆的存储和检索？
+When will we trigger the memory storage and retrieval?
+
+267
+00:21:33,760 --> 00:21:36,484
+我们如何存储记忆以及如何从记忆中检索？
+How will we store memories and retrieve from memory?
+
+268
+00:21:37,040 --> 00:21:41,520
+我这里有一些示例答案，但这些会因系统而异。
+And so I have some example answers here, but this will vary from system to system.
+
+269
+00:21:41,838 --> 00:21:42,880
+那么，什么会被存储？
+So what will get stored?
+
+270
+00:21:43,040 --> 00:21:45,520
+这就是我们刚才提到的记忆类型。
+This is the things we just talked about, the types of memory.
+
+271
+00:21:45,600 --> 00:21:48,388
+所以是事实、程序、对话。
+So facts, procedures, conversations.
+
+272
+00:21:48,800 --> 00:21:50,276
+这些内容会被存入记忆。
+this will get stored to memory.
+
+273
+00:21:51,566 --> 00:21:56,320
+至于何时，我们可以通过 Agent 工具让 Agent 按需访问它们。
+when, well, we can have agent tools enable the agent to access them on demand.
+
+274
+00:21:56,560 --> 00:22:02,880
+我们也可以有一个后台记忆工作进程，负责观察对话并决定哪些内容需要存入或从记忆中检索。
+we can have a background memory worker that is observing the conversation and deciding what gets stored to and retrieved from memory.
+
+275
+00:22:03,086 --> 00:22:04,292
+它也可以是事件驱动的。
+It can also be event driven.
+
+276
+00:22:04,480 --> 00:22:07,840
+稍后我们将讨论一个叫做 MemGPT 的架构。
+So we'll talk about an architecture called mem GPT in a bit.
+
+277
+00:22:08,080 --> 00:22:12,000
+但他们把语言模型几乎当成一个操作系统。
+but they treat the language model as almost an operating system.
+
+278
+00:22:12,174 --> 00:22:16,400
+按照他们的类比，他们有系统事件来触发记忆操作。
+And so by their analogy, they have system events that trigger memory action.
+
+279
+00:22:16,686 --> 00:22:24,036
+比如上下文窗口太满会触发记忆操作，或者用户请求了某些内容也会触发记忆操作。
+So things like the context window is getting too full triggers a memory
+action, or like the user requests something and triggers a memory action.
+
+280
+00:22:24,910 --> 00:22:26,308
+然后，我们如何存储它呢？
+and then how will we store it?
+
+281
+00:22:26,894 --> 00:22:29,840
+嗯，我们将讨论三种不同的方式。
+well, three different things that we're going to talk about.
+
+282
+00:22:30,000 --> 00:22:34,660
+除了这些，还有更多方法，但这些是我在研究中遇到的最常见的。
+There are more ways to do it than this, but these are the most common in my research that I've come across.
+
+283
+00:22:35,200 --> 00:22:39,716
+使用文件系统、使用数据库以及使用知识图谱。
+using the file system, using databases, and using knowledge graphs.
+
+284
+00:22:40,400 --> 00:22:44,804
+所以我们先简单聊聊“如何”，然后再讨论具体的架构。
+so let's talk a little bit about the how first, and then I'm going to talk about specific architectures.
+
+285
+00:22:45,710 --> 00:22:54,436
+所以关于“如何”，我们有三种系统，就像是记忆的系统定义一样。
+So how, we have three systems, like I mean like CES system definition, for memory.
+
+286
+00:22:55,200 --> 00:23:00,640
+对于底层记忆，我们需要某种方法将信息获取并存储到你的磁盘上。
+so underlying memory, we need some way to get and store information to your disk.
+
+287
+00:23:00,960 --> 00:23:04,772
+或者如果你的智能体是在云端运行，它也需要把信息写入到磁盘上的某个地方。
+or if your agent's operating in the cloud to some disk, it needs to be written somewhere.
+
+288
+00:23:05,360 --> 00:23:10,724
+所以我们有三种最常用的方法，分别是文件系统、数据库和知识图谱。
+and so we have three most common approaches, which are the file system, databases, and knowledge graphs.
+
+289
+00:23:11,200 --> 00:23:13,120
+第一种是文件系统。
+the first one is a file system.
+
+290
+00:23:13,358 --> 00:23:19,620
+你可以把每一条记忆都当作一个文件，并让智能体管理自己的记忆。
+So you can treat every memory as a file, and we let the agent manage its own memories.
+
+291
+00:23:20,000 --> 00:23:23,760
+这其实挺好，因为它默认就增加了一层层级结构。
+So this is actually nice because it's adding some level of hierarchy by default.
+
+292
+00:23:23,920 --> 00:23:29,860
+你可以进入一个文件夹查看其中的记忆，进入子目录查看记忆。
+You can go into a folder and you can look over the memories in that folder, go into a subdirectory, look over memories.
+
+293
+00:23:30,510 --> 00:23:40,880
+而且你实际访问、读取和写入记忆的方式，就是你熟悉的那些 Bash 命令，
+如果你用过 Linux 或 OS X 应该很熟悉。
+and then the way you actually access and read and write to memory is the same bash commands
+that you know you should be familiar with if you've you know used Linux or uh OS X.
+
+294
+00:23:40,960 --> 00:23:47,812
+嗯，所以你可以用 grep、ls，实际上去搜索这些文件并找到你的记忆。
+Um uh so you can use grep, ls, and actually search over these files and find your memories.
+
+295
+00:23:48,240 --> 00:23:49,412
+这是一个例子。
+so this is an example.
+
+296
+00:23:49,600 --> 00:24:02,000
+这是来自 Langchain 的一篇博客文章，他们展示了程序记忆可以是像 agents.md、MCPs 之类的，
+你还可以有技能文件、语义记忆。
+And this comes from a Langchain blog post but they show procedural memory can be
+things like your agents.md, your MCPs, you can have skill files, semantic memory.
+
+297
+00:24:02,320 --> 00:24:10,640
+他们还将技能作为语义记忆的混合体，因为如果你记得 Anthropic 的品牌指南那个例子，
+它在讨论颜色是什么，以及如何使用它们等等。
+they also include skills as like a blend of semantic memory because if you remember the anthropic brand guideline thing,
+it was talking about what are the colors and then how do you use them and stuff.
+
+298
+00:24:10,720 --> 00:24:14,160
+所以这模糊了界限，但你可以看到我们有存储在文件中的知识。
+So it blurs the lines there, but you can see we have knowledge stored in files.
+
+299
+00:24:14,350 --> 00:24:19,620
+然后是情景记忆，你可以有一个目录来存储过去真实的对话轨迹。
+And then episodic memory, you can have a directory where you store the literal conversation traces that you've had in the past.
+
+300
+00:24:20,640 --> 00:24:21,668
+所以这是其中一种方法。
+so this is one way.
+
+301
+00:24:22,080 --> 00:24:23,940
+另一种系统是使用数据库。
+another system is to use databases.
+
+302
+00:24:24,320 --> 00:24:30,640
+我们可以使用向量数据库、SQLite，或者任何你喜欢的数据库。
+and so we can use a vector database or SQLite, or whatever your favorite database is.
+
+303
+00:24:30,720 --> 00:24:34,852
+如果你以前用过数据库，它也可以用于智能体记忆。
+If you've worked with databases before, it could also be used for agent memory.
+
+304
+00:24:35,440 --> 00:24:43,440
+在向量数据库的例子中，你可以进行某种向量搜索，来寻找你所寻找内容之间的相似性。
+and so in the instance of a vector database, you can do some sort of vector search for similarity between what you're looking for.
+
+305
+00:24:43,760 --> 00:24:50,756
+对于 SQLite，你可以使用 SQL 查询，如果你存储
+了一些关于记忆的元数据，你实际上可以搜索它们。
+for SQLite, you could have SQL queries, and if you store some metadata about your memories, you can actually search over them.
+
+306
+00:24:51,280 --> 00:24:57,572
+如果你想要精确的术语查找，你可以使用 BM25 来寻找可能包含这些术语的文档。
+if you want exact term lookup, you can use BM25 to find documents that might have those terms.
+
+307
+00:24:57,920 --> 00:25:07,684
+所以如果你还记得我们关于 RAG 的讲座，很多关于基于
+嵌入搜索的内容仍然适用，我们可以用它们来存储记忆。
+So if you just recall our RAG lecture, a lot of the things about embedding based
+search and things still apply, uh, and we can use them to store our memories.
+
+308
+00:25:09,038 --> 00:25:11,364
+我最后要讲的是知识图谱。
+The last one I'll talk about is knowledge graphs.
+
+309
+00:25:12,206 --> 00:25:24,836
+这可能是最……或者说最不直观的，我想，但我这里会简
+要提到的系统叫 ZEP，它是为智能体构建的知识图谱。
+This is maybe the most uh or the least straightforward, I guess, but um the system I'll
+talk about very briefly here is called Zepp, uh built to be a knowledge graph for agents.
+
+310
+00:25:25,232 --> 00:25:30,884
+ZEP 的记忆层级结构是分为三个层级。
+And so they uh the way that ZEP has its memory hierarchy is it has like three levels.
+
+311
+00:25:31,502 --> 00:25:33,732
+它包含情景、实体和社区。
+It has episodes, entities, and communities.
+
+312
+00:25:34,272 --> 00:25:44,272
+它创建知识图谱，因为当你进行这些对话时，它可
+以从对话中提取实体，并提取这些实体之间的关系。
+and so it creates knowledge graphs because when you have these conversations, it can extract entities from those conversations and
+extract relationships between those entities.
+
+313
+00:25:44,462 --> 00:25:46,468
+它使用语言模型来完成这个任务。
+So it uses a language model to do this.
+
+314
+00:25:46,912 --> 00:25:57,872
+所以你有所有的对话，它可以说，比如，也许你曾有过一段关于你家狗的对话，
+你提到你的表哥非常喜欢你的狗之类的。
+and so you have all of the conversations, and it can say, like, okay, maybe you had a conversation talking about your dog and you
+mentioned that your cousin really likes your dog or something like that.
+
+315
+00:25:58,032 --> 00:26:07,232
+它就像是看这段对话，它可以说，好，我要为你的表哥创建一个实体，为你的狗创建一个实体，
+然后建立表哥喜欢狗之类的关系。
+It was like look at this conversation, it could say, like, okay, I'm gonna make an entity for your cousin,
+I'll make an entity for your dog, and I'll put the relationship that like cousin likes the dog and stuff like that.
+
+316
+00:26:07,392 --> 00:26:12,740
+随着时间的推移，这个实体知识图谱会变得非常庞大。
+And then over time, this entity knowledge graph becomes quite large.
+
+317
+00:26:13,072 --> 00:26:25,280
+所以他们会进行一定程度的基于 LLM 的聚类，分析哪些实体之间有多个边，
+哪些能很好地聚在一起，然后它会写下这些摘要，这样当你想要检索时，
+and so they do some level of LLM-based clustering where it analyzes which entities have several edges between them,
+what is clustered together nicely, and then it writes these summaries so that when you want to retrieve over it,
+
+318
+00:26:25,280 --> 00:26:25,760
+就可以通过搜索摘要来尝试找出哪些实体是重要的。
+and so they do some level of LLM-based clustering where it analyzes which entities have several edges between them,
+what is clustered together nicely, and then it writes these summaries so that when you want to retrieve over it,
+
+319
+00:26:25,760 --> 00:26:29,636
+就可以通过搜索摘要来尝试找出哪些实体是重要的。
+you can search over the summaries to try to find what entities matter.
+
+320
+00:26:29,872 --> 00:26:42,970
+嗯，所以这就像是一个有组织的系统，但你可以把它想象成一个通用系统，
+其中实体并不具体说明它在谈论什么，但你可以定义我关心这类实体和这类关系，
+Um so this is like a sort of organized uh system, but you can imagine this is like a general system where it's like entities is not
+very specific about what it's talking about, uh, but you could define I care about these types of entities and these types of
+
+321
+00:26:42,970 --> 00:26:43,050
+嗯，所以这就像是一个有组织的系统，但你可以把它想象成一个通用系统，
+其中实体并不具体说明它在谈论什么，但你可以定义我关心这类实体和这类关系，
+relationships, and this can then be something you search over.
+
+322
+00:26:43,050 --> 00:26:46,308
+然后这就可以成为你可以搜索的内容。
+relationships, and this can then be something you search over.
+
+323
+00:26:46,832 --> 00:26:54,352
+嗯，在谈论一些设计模式之前，关于记忆底层系统的提问。
+Um questions about the underlying systems for memory before we talk about some design patterns.
+
+324
+00:26:54,512 --> 00:26:54,724
+是的？
+Yes?
+
+325
+00:26:55,310 --> 00:27:00,804
+所以我猜知识图谱更多是用于语义记忆，还是说这有争议？
+So I imagine the knowledge graph is more for semantic or would that be arguably?
+
+326
+00:27:01,392 --> 00:27:02,192
+这是个好问题。
+That's a good question.
+
+327
+00:27:02,352 --> 00:27:05,632
+问题是，知识图谱主要用于语义记忆吗？
+The question is like, are the knowledge graphs mostly for semantic memory?
+
+328
+00:27:05,712 --> 00:27:08,112
+呃，答案通常是肯定的。
+Uh and the answer is typically yes.
+
+329
+00:27:08,272 --> 00:27:18,432
+嗯，是的，我认为你可以尝试把程序写成像知识图谱
+一样，比如执行这一步，我们在它们之间建立边等等。
+Um yeah, I I I think you can try to write procedures as like a knowledge
+graph of like uh take this step and we have edges between them and stuff.
+
+330
+00:27:18,512 --> 00:27:20,912
+但大部分情况下，这是用于语义记忆的。
+But for the most part, this is for semantic memory.
+
+331
+00:27:21,072 --> 00:27:22,112
+好问题。
+Good question.
+
+332
+00:27:22,382 --> 00:27:24,432
+嗯，还有其他问题吗？
+Um any other questions?
+
+333
+00:27:24,752 --> 00:27:24,992
+有的。
+Yes.
+
+334
+00:27:25,472 --> 00:27:28,272
+我们知道哪种最有效或者哪种最快吗？
+Do we know like which one is most effective or what's fast?
+
+335
+00:27:28,752 --> 00:27:30,192
+我认为这取决于你的应用。
+I think it depends on your application.
+
+336
+00:27:30,272 --> 00:27:35,684
+所以我现在要讲一些使用这些架构的例子，我们会对比其中的一些，
+我还有一些关于它们的基准测试分数。
+So I'm going to talk now about some architectures that use each of these
+and we'll compare some of them, and I have some benchmark scores on them.
+
+337
+00:27:36,752 --> 00:27:42,948
+我想如果我要发表个人观点的话，因为每篇论文都会试图论证自己的系统是最好的。
+I think if I'm giving my opinion, because every paper is going to kind of make the argument that their system is best.
+
+338
+00:27:43,312 --> 00:27:49,712
+在我看来，如果你能用文件系统搞定，那通常是很有用的。
+In my opinion, if you can get away with it using the file system is typically useful.
+
+339
+00:27:49,872 --> 00:27:59,172
+我的意思是，那里的权衡可能是延迟，因为 Agent 必须运
+行所有这些 Bash 命令，处理推理，然后采取下一步等等。
+I mean, the latency will be probably the trade-off there because the agent has to run all of these bash commands and process the
+reason and take the next step and stuff like that.
+
+340
+00:27:59,472 --> 00:28:11,300
+但总的来说，我认为从 Agent 中学到的教训是，只要设置最简单的东西，让模型真正主导全局，
+是运行事情的一个非常好的方法。
+But in general, I think the lesson that is being learned with agents is that just kind of setting up the simplest thing and letting
+the model really run the show is a very good way to run things.
+
+341
+00:28:11,632 --> 00:28:18,272
+所以如果你只是说，这是你的文件系统，你可以把它当成你的记忆，那通常效果挺好的。
+So if you just say, here's your file system, you can use it as your memory, that typically works pretty well.
+
+342
+00:28:18,446 --> 00:28:24,804
+只有当你想要权衡记忆检索速度等因素时，你才需要使用这些其他系统。
+It's then when you want to make trade-offs about how fast does the memory lookup have to be and stuff like that,
+that you need to use some of these other systems.
+
+343
+00:28:25,006 --> 00:28:25,796
+但这是个好问题。
+But good question.
+
+344
+00:28:26,912 --> 00:28:28,292
+还有其他问题吗？
+any other questions?
+
+345
+00:28:28,832 --> 00:28:29,152
+有的。
+Yes.
+
+346
+00:28:30,222 --> 00:28:36,900
+所以不是经常为所有对话历史创建全文索引吗？
+so is it not as common to create full text indexes of all of the history of your conversation?
+
+347
+00:28:37,166 --> 00:28:38,912
+或者更多是基于嵌入的？
+Or is it more embedded?
+
+348
+00:28:40,352 --> 00:28:48,672
+问题是，比起对对话进行嵌入，为对话创建基于知识图谱的索引常见吗？
+the question is is it common to create knowledge graph based indexes over your conversations versus embedding the conversation?
+
+349
+00:28:50,992 --> 00:28:52,432
+噢抱歉，是全文索引。
+oh sorry, a full text index.
+
+350
+00:28:52,512 --> 00:28:53,092
+你刚才说的是这个吗？
+Is that what you said?
+
+351
+00:28:55,598 --> 00:28:56,032
+是的，没错。
+Yeah, yeah.
+
+352
+00:28:56,192 --> 00:28:57,552
+噢，所以这取决于情况。
+Oh, so it depends.
+
+353
+00:28:57,792 --> 00:29:01,732
+我等会儿会讲 MemGPT，它确实会做精确文本查找。
+I'll talk about MemGBT in a bit, which does do an exact text lookup.
+
+354
+00:29:03,182 --> 00:29:05,952
+我觉得这些全都是设计决策。
+I think these are all design decisions.
+
+355
+00:29:06,272 --> 00:29:16,708
+特别是在 MemGPT 架构中，他们对文档进行向量嵌入以供搜索，但对话仍保留为全文，
+你可以查找文本中的精确字符串。
+in the MemGBT architecture in particular, they embed documents for searching, but conversations remain as full text,
+and you can look up the exact strings in the text.
+
+356
+00:29:17,152 --> 00:29:23,012
+嗯，我觉得这在某种程度上取决于你想要构建的应用以及你想用它做什么。
+Um I think it's it's it's somewhat specific to the application you're trying to build and what you want to do with it.
+
+357
+00:29:23,152 --> 00:29:25,552
+嗯，所以我觉得那是其中一种常见模式。
+Um so I think that's one common pattern.
+
+358
+00:29:25,632 --> 00:29:29,952
+嗯，很难回答每一个案例，但没错，这是一个很好的问题。
+Um and it's tough to answer like in every case, but yeah, it's a good question.
+
+359
+00:29:30,112 --> 00:29:31,556
+这可能是一个比较开放的问题。
+It's something that's maybe a little bit open.
+
+360
+00:29:31,712 --> 00:29:32,032
+是的。
+Yeah.
+
+361
+00:29:33,006 --> 00:29:33,232
+呃，是的。
+Uh yeah.
+
+362
+00:29:36,192 --> 00:29:42,192
+比如执行复杂的协议或者处理文件系统，应用或者给定的工具比如 rep，对吧？
+Doing like complex protocols or for file systems, do apps or given tools like rep, right?
+
+363
+00:29:42,272 --> 00:29:50,512
+然后，你是必须捕获更多关系，以便从那个角度发起查询，而不是仅仅做标准的数据库查找？
+And then like do you have to do all capture more like relationships to ask
+queries from that standpoint of just like doing standard database lookup?
+
+364
+00:29:51,072 --> 00:29:55,364
+那是不是就是为了增加复杂度的想法？
+And is that like kind of the idea to expand more complexity?
+
+365
+00:29:56,112 --> 00:29:57,712
+还是我理解错了？
+or am I kind of like mistake?
+
+366
+00:29:58,112 --> 00:30:00,352
+呃，我想我可以试着重述一下这个问题。
+Uh I guess maybe I can try to restate the question.
+
+367
+00:30:00,432 --> 00:30:02,308
+如果我理解错了，你可以告诉我。
+You can tell me if I'm understanding it.
+
+368
+00:30:02,512 --> 00:30:12,192
+问题是不是：相比于数据库之类的东西，建立知识图谱的意义是什么？
+Is the question like what is the point of doing the knowledge graph as compared to the um like databases and stuff like that?
+
+369
+00:30:12,352 --> 00:30:13,632
+也就是，为什么要这么做？
+Like why do it?
+
+370
+00:30:13,712 --> 00:30:14,112
+或者抱歉。
+Or sorry.
+
+371
+00:30:17,152 --> 00:30:18,512
+噢，查询方式会有什么不同？
+Oh, how does the querying look different?
+
+372
+00:30:18,752 --> 00:30:28,192
+是的，知识图谱的优点在于，因为你有实体之间的关系，你可以使用特定的图查找算法。
+Yeah, so the nice thing about a knowledge graph is because you have the
+relationships between entities, you can use certain graph lookup algorithms.
+
+373
+00:30:28,512 --> 00:30:33,636
+所以就像图检索增强生成之类的，你可以实际遍历知识图谱。
+so there's like graph rag and things like that, where you can actually traverse the knowledge graph.
+
+374
+00:30:34,192 --> 00:30:40,112
+所以这能提供帮助，因为你可以把更多的智能放入查找过程中，而这在以前是没法实现的。
+so it can help because you can put a little bit more of the intelligence into your lookup that wouldn't have been as possible.
+
+375
+00:30:40,352 --> 00:30:52,516
+所以如果你想把一部分计算能力转移到实际的查找过程中，而不是全部依赖于智能体底层的模型，
+那么知识图谱在这一点上非常出色。
+So it's something where if you want to offload some of the computing power to the actual lookup process instead of having it all rely
+on the model underlying the agent, then the knowledge graph can be very good for that.
+
+376
+00:30:53,134 --> 00:30:55,268
+所以这就是你问题的潜在答案之一。
+so that's like one answer, potentially to your question.
+
+377
+00:30:55,918 --> 00:30:56,272
+太棒了。
+Sweet.
+
+378
+00:30:56,672 --> 00:30:58,820
+为了节省时间，我要继续往下讲了。
+I'm going to move on in the interest of time.
+
+379
+00:30:59,232 --> 00:31:02,212
+让我们来聊聊一些智能体架构的模式。
+let's talk about some patterns for agent architectures.
+
+380
+00:31:02,830 --> 00:31:04,356
+所以这是四种模式。
+So these are four patterns.
+
+381
+00:31:04,832 --> 00:31:15,320
+我是通过阅读论文把这些内容串联起来的，所以这些内容并不是来自关于智能体的官方教科书，
+并不是说现在还没有关于智能体的教科书，但请大家稍微留意一下，这有点像是我的个人解读。
+I sort of tease these together by reading papers, so this doesn't really come from an official textbook on agents,
+not to say that there really is a textbook on agents yet, but just take
+
+382
+00:31:15,320 --> 00:31:19,472
+我是通过阅读论文把这些内容串联起来的，所以这些内容并不是来自关于智能体的官方教科书，
+并不是说现在还没有关于智能体的教科书，但请大家稍微留意一下，这有点像是我的个人解读。
+it with a slight grain of salt that this is kind of my own interpretation.
+
+383
+00:31:19,792 --> 00:31:25,412
+但我确实认为这些是分析人们如何实现智能体记忆的很好且有用的模式。
+but I do think these are good, useful patterns for analyzing the ways that people implement agent memory.
+
+384
+00:31:25,870 --> 00:31:31,172
+所以第一个，我们稍后会深入讨论所有这些内容，但第一个是从经验中学习程序。
+So the first one, and we're going to talk about all of these in depth, but the first one is learning procedures from experience.
+
+385
+00:31:31,534 --> 00:31:40,112
+第二个是分层记忆架构，第三个是类似反思性记忆巩固，最后一个是记忆维护。
+The second one is a tiered memory hierarchy, the third one is like
+reflective memory consolidation, and the last one is memory maintenance.
+
+386
+00:31:40,192 --> 00:31:51,556
+嗯，第一个模式是从经验中学习程序，我们将讨论一
+篇在这方面具有开创性的著名论文，那就是 Voyager。
+Um the first pattern is learning procedures from experience, and we will talk
+about a famous paper that kind of uh pioneered some of this, which is Voyager.
+
+387
+00:31:51,952 --> 00:31:58,212
+嗯，所以有些人可能熟悉 Voyager，但 Voyager 背后的想法是它是一个玩 Minecraft 的智能体。
+Um so uh some of you may be familiar with Voyager, but the idea behind Voyager is it was a Minecraft playing agent.
+
+388
+00:31:58,752 --> 00:32:06,112
+嗯，所以它的想法是试图创建一个鼓励在 Minecraft 中进行探索的策略。
+Um and so the idea uh was kind of trying to create a policy that encouraged exploration in Minecraft.
+
+389
+00:32:06,272 --> 00:32:12,548
+而且，它们有一些由智能体的课程部分提出的不同任务。
+And so uh they had different tasks that were proposed by some sort of curriculum part of the agent.
+
+390
+00:32:12,912 --> 00:32:21,130
+嗯，它会创建任务，比如，好，我想做的第一件事是砍伐木头，
+我不确定有多少人玩过 Minecraft，但那是你启动游戏时要做的一件很好的第一件事。
+Um and it would create tasks like uh, okay, the first thing I want to do is mine a wood log,
+which uh I don't know how many of you have played Minecraft, but that's
+
+391
+00:32:21,130 --> 00:32:24,356
+嗯，它会创建任务，比如，好，我想做的第一件事是砍伐木头，
+我不确定有多少人玩过 Minecraft，但那是你启动游戏时要做的一件很好的第一件事。
+like a good first thing to do when you when you boot up the game.
+
+392
+00:32:24,592 --> 00:32:27,152
+呃，所以它会编写一些代码。
+Uh and so uh it cr it writes some code.
+
+393
+00:32:27,278 --> 00:32:37,872
+呃，这是它与 Minecraft 世界交互的方式，它是完全通过这个……我忘了那个库叫什么名字，
+但它实际上是一个基于 JavaScript 的库，允许你通过代码来玩 Minecraft。
+Uh this is how it interacts with the Minecraft world, is it it does it entirely through this uh I forget what the library is called,
+but it's actually a JavaScript-based library that allows you to play Minecraft uh in code.
+
+394
+00:32:38,032 --> 00:32:41,072
+嗯，所以，我猜这是一个战斗僵尸的例子。
+Um and so uh I guess this is an example of combat zombie.
+
+395
+00:32:41,166 --> 00:32:47,364
+所以它把这个任务设为战斗僵尸，并写下了所有关于如何对抗僵尸的指令。
+So it set this task as combat zombie and it wrote all of these uh instructions on how to fight a zombie.
+
+396
+00:32:47,632 --> 00:32:52,432
+嗯，但为了做到这一点，它实际上拥有一个技能库。
+Um, but then to do this, it actually uh cr uh has a skill library.
+
+397
+00:32:52,622 --> 00:32:55,312
+而这些技能就像是它之前写过的代码。
+And these skills are like prior code that it has written.
+
+398
+00:32:55,886 --> 00:32:59,012
+所以这个战斗僵尸会被添加到技能库中。
+So this combat zombie will get added to the skill library.
+
+399
+00:32:59,296 --> 00:33:07,204
+但本质上，它会在游戏中运行代码并利用环境反馈，比如，它是否真的成功杀死了僵尸？
+But essentially, it will run the code in the game and use environment feedback, such as like,
+did it actually kill the zombie successfully?
+
+400
+00:33:07,616 --> 00:33:12,496
+如果成功了，它就把它添加到技能库中，因为这是一个我们现在可以在未来使用的技能。
+And if it did, it adds it to the skill library, as this is like a skill that we can now use in the future.
+
+401
+00:33:12,656 --> 00:33:15,296
+如果没成功，它就会利用环境反馈。
+If it did not, it uses the environment feedback.
+
+402
+00:33:15,950 --> 00:33:22,656
+环境反馈就是游戏中的观察结果之类的，比如可能僵尸杀了你，然后你没能成功杀死僵尸。
+And the environment feedback would be things, observations from the game and stuff,
+like maybe the zombie killed you and then you didn't successfully kill the zombie.
+
+403
+00:33:22,766 --> 00:33:25,764
+它利用这些反馈来完善程序并重写程序。
+And it uses that to refine the program and rewrite the program.
+
+404
+00:33:26,096 --> 00:33:32,964
+然后一旦它成功完成了任务，它就会更新并回到课程中，确定接下来要处理的事情是什么。
+And so then once it successfully completes the task, it updates and goes back
+to the curriculum and determines what the next thing it's going to work on is.
+
+405
+00:33:33,616 --> 00:33:37,776
+所以让我们看看技能库是什么，因为这是这一切背后的记忆。
+So let's look at what the skill library is because this is the memory behind this all.
+
+406
+00:33:38,414 --> 00:33:50,576
+所以在技能库中，我们写一个程序来尝试完成任务，我
+们还会生成一个程序描述，说明这个程序试图做什么。
+So in the skill library, what we have is we write a program to try to complete a task,
+and we also generate a program description that says this is what the program is trying to do.
+
+407
+00:33:50,736 --> 00:33:54,976
+所以对于战斗僵尸，这个函数是关于装备石剑来对抗僵尸。
+So for combat zombie, this function is about equipping a stone sword to combat a zombie.
+
+408
+00:33:55,376 --> 00:33:57,216
+如果没找到，我们就会制作一把石剑。
+if it's not found, we'll craft a stone sword.
+
+409
+00:33:57,536 --> 00:34:04,644
+此外，它还会制作盾牌，所以它把所有这些都写下来，然后把它嵌入到一个键中。
+Additionally, you so it makes a shield, so it writes all this up, and then it embeds this into a key.
+
+410
+00:34:05,390 --> 00:34:17,540
+然后稍后，当我们试图编写新程序时，它会根据我们想要完成的目标描述进行查找，
+看看技能库中是否已经存在这些内容，以便它可以调用它们。
+And then later, when we are trying to write a new program, it looks up using some descriptions of what we're trying to accomplish and
+sees if any of these things already exist in the skill library so that it can call them.
+
+411
+00:34:17,936 --> 00:34:24,516
+嗯，所以稍后当我们想要检索时，我们可以说，比如，我该如何制作一把铁镐？
+Um and so later when we want to retrieve, uh, we can say, like, how do I craft an iron pickaxe?
+
+412
+00:34:24,815 --> 00:34:28,496
+呃，我们生成我们想要做的内容。
+Uh we generate like uh what we would like to do.
+
+413
+00:34:28,656 --> 00:34:37,252
+我们想要制作铁镐，然后我们使用嵌入来查询技能库，
+接着我们就可以利用这些技能来制作这个铁镐了。
+We want to craft an iron pickaxe, we then use an embedding to query the skill library,
+and then we can now use the skills to um now craft this iron pickaxe.
+
+414
+00:34:37,376 --> 00:34:39,536
+这就是程序记忆的概念。
+So this is the this idea of procedural memory.
+
+415
+00:34:39,616 --> 00:34:41,411
+我们是在编写程序来完成技能。
+We're writing programs to accomplish skills.
+
+416
+00:34:41,696 --> 00:34:48,228
+当我们成功完成技能时，它会被提交到记忆中，这
+样我们以后就可以检索它并重新加入到上下文中。
+When we successfully accomplish the skill, it gets committed to memory
+so that we can retrieve it later and add it back into the context.
+
+417
+00:34:49,774 --> 00:34:50,360
+是的，请提问。
+Yes, question.
+
+418
+00:34:51,246 --> 00:34:55,536
+那个查询不会和之前生成的键完全相同，对吧？
+that query is not gonna be uh exactly identical to the key that was generated before, right?
+
+419
+00:34:55,616 --> 00:34:58,096
+所以它是某种类似 CLIP 的相似度搜索吗？
+So is it going to be some sort of like clip similarity search?
+
+420
+00:34:58,416 --> 00:35:01,700
+是的，所以问题是查询并不是键的精确匹配。
+Yes, so the question is like the query is not an exact match of the key.
+
+421
+00:35:02,176 --> 00:35:04,176
+那么有没有某种 CLIP 相似度搜索？
+so is there some sort of clip similarity search?
+
+422
+00:35:04,336 --> 00:35:07,296
+是的，这就是我们做嵌入的原因。
+Yeah, so we're doing this is why we do the embedding.
+
+423
+00:35:07,376 --> 00:35:10,656
+所以我们计算嵌入之间的相似度得分，这就是我们进行查询的方式。
+So we do a similarity score between the embedding and that's how we do the lookup.
+
+424
+00:35:11,822 --> 00:35:16,816
+所以有可能存在多个彼此有些相似的技能，然后你可能会找错目标。
+So it's possible that there are uh multiple skills that are uh somewhat similar to each other, and then you may misplace the search.
+
+425
+00:35:17,136 --> 00:35:17,456
+是的，没错。
+Yeah, yeah.
+
+426
+00:35:17,536 --> 00:35:22,084
+这也是我读论文时产生的一个问题，就是如果技能相似该怎么办之类的？
+This is actually a question I had when I read the paper, too, is like what happens with similar skills and stuff like that?
+
+427
+00:35:22,256 --> 00:35:23,696
+这种情况确实可能发生。
+And this is something that can happen.
+
+428
+00:35:23,776 --> 00:35:27,776
+比如它可能会重写，或者它可能有两个关于如何制作铁镐的技能之类的。
+Like it could rewrite, it can have two skills for how to craft an iron pickaxe and stuff like that.
+
+429
+00:35:28,110 --> 00:35:32,416
+而且他们的做法是避免重复完全相同的名称。
+And uh it it what they do is like they avoid duplicating the exact name.
+
+430
+00:35:32,496 --> 00:35:34,736
+所以你不能有两个叫「制作铁镐」的技能。
+So you can't have like craft iron pick twice.
+
+431
+00:35:34,896 --> 00:35:36,324
+这会防止这种情况发生。
+It would prevent that from happening.
+
+432
+00:35:36,496 --> 00:35:42,096
+但你可能会有类似「制作铁镐」和「制作铁镐」的
+技能，最后你可能会得到一堆做同样事情的技能。
+But you can have like craft and iron pick and craft iron pick, and
+like you might end up with a bunch of skills that do the same thing.
+
+433
+00:35:42,256 --> 00:35:43,076
+是的，这是个好问题。
+Yeah, that's a good question.
+
+434
+00:35:43,536 --> 00:35:44,420
+还有其他问题吗？
+Any other questions?
+
+435
+00:35:47,118 --> 00:35:47,856
+好的。
+Uh cool.
+
+436
+00:35:48,016 --> 00:35:49,316
+然后是一些结果。
+Then just some results.
+
+437
+00:35:49,616 --> 00:35:52,816
+他们对比了几个不同的智能体。
+Uh so this is they tested against a couple different agents.
+
+438
+00:35:52,976 --> 00:36:05,360
+你们会记得我们之前讲过的 React 和 Reflection，然后他们还有没有技能库的 Voyager，
+以及有技能库的 Voyager，你可以看到智能体最终在 102 次提示词迭代中完成了钻石工具的制作。
+You guys will remember React and Reflection from our prior lecture, and then they have Voyager without skill library,
+and then Voyager with the skill library, and you can see that eventually the
+
+439
+00:36:05,360 --> 00:36:10,564
+你们会记得我们之前讲过的 React 和 Reflection，然后他们还有没有技能库的 Voyager，
+以及有技能库的 Voyager，你可以看到智能体最终在 102 次提示词迭代中完成了钻石工具的制作。
+agent progresses all the way to crafting diamond tools in 102 prompt iterations.
+
+440
+00:36:10,976 --> 00:36:13,936
+但这只有在技能库的基础上才成为可能。
+but this was only possible by building on top of the skill library.
+
+441
+00:36:14,016 --> 00:36:17,296
+所以如果没有技能库，它只能做到制作铁工具。
+So without the skill library, it only ever made it to iron tools.
+
+442
+00:36:17,376 --> 00:36:20,644
+你也可以看到，我想下一张幻灯片会展示得更清楚一点。
+And you can also see, I guess the next slide will show this a little bit better.
+
+443
+00:36:21,742 --> 00:36:29,376
+它完成这些任务所需的提示词迭代次数和尝试次数都比没有技能库时要少。
+it does it in fewer prompt iterations and fewer tries to accomplish these things than it took without the skill library.
+
+444
+00:36:29,456 --> 00:36:36,976
+所以你可以看到，这里的橙色线是带有技能库的，黄色是没带技能库的。
+So you can see that the orange line here is the full with skill library, and the yellow is without the skill library.
+
+445
+00:36:37,102 --> 00:36:44,644
+你可以看到它向左偏移了，因为它能够从之前的记忆中提取并重用这些技能，
+所以完成每个任务所需的尝试次数变少了。
+You can see it shifts to the left how many tries it takes to solve each of
+these tasks because it's able to pull from prior memory and reuse these skills.
+
+446
+00:36:45,856 --> 00:36:47,460
+关于 Voyager 有什么问题吗？
+any questions about Voyager?
+
+447
+00:36:50,318 --> 00:36:50,704
+太棒了。
+Awesome.
+
+448
+00:36:51,054 --> 00:36:53,124
+接下来我来谈谈智能体工作流记忆。
+Then I will talk about agent workflow memory.
+
+449
+00:36:53,870 --> 00:36:59,664
+所以智能体工作流记忆在很多方面和 Voyager 相似，但它更通用一些。
+So agent workflow memory is similar in a lot of ways to Voyager, but it's a little bit more general.
+
+450
+00:36:59,744 --> 00:37:01,060
+它不仅仅是用于 Minecraft。
+It's not just for Minecraft.
+
+451
+00:37:02,064 --> 00:37:06,064
+所以我们的思路是先获取动作。
+And so the idea is we will first obtain actions.
+
+452
+00:37:06,144 --> 00:37:10,544
+比如有人问：你知道谁下了 130 号订单吗？
+So somebody asks the question, you know, who ordered order number 130?
+
+453
+00:37:10,624 --> 00:37:13,824
+智能体应该在它的数据库中查找这个信息。
+And so the agent is supposed to look this up on its database.
+
+454
+00:37:13,904 --> 00:37:17,156
+这是一个计算机使用智能体，你可以看到它在执行点击和滚动之类的操作。
+This is a computer use agent, so you can see it's doing things like clicking and scrolling.
+
+455
+00:37:17,998 --> 00:37:22,532
+它会生成这一系列动作，用来完成任务。
+And so it generates this set of actions that it's going to use to complete the task.
+
+456
+00:37:23,264 --> 00:37:25,104
+然后我们评估这条轨迹。
+and then we evaluate the trajectory.
+
+457
+00:37:25,424 --> 00:37:27,524
+就像我刚才说的，这和 Voyager 很相似。
+this is like I said, similar to Voyager.
+
+458
+00:37:27,744 --> 00:37:30,064
+如果我们成功了，我们就继续下一步。
+If we were successful, we'll move on.
+
+459
+00:37:30,384 --> 00:37:33,040
+如果我们没成功，我们就重试。
+if we were not, then we retry.
+
+460
+00:37:33,904 --> 00:37:36,484
+所以我们利用这些来推导工作流。
+and so we use this to induce workflows.
+
+461
+00:37:36,718 --> 00:37:48,548
+我们拥有所有成功的轨迹，然后我们可以尝试确定哪些是通用的模式，可以重用并保存为工作流。
+So we have all of these trajectories that were successful, and then we can try to determine like which workflow uh which is a general
+pattern that we can reuse and save as a workflow.
+
+462
+00:37:49,024 --> 00:37:51,716
+然后这些会被重新添加到智能体记忆中。
+and this gets added back to the agent memory.
+
+463
+00:37:52,144 --> 00:37:57,220
+所以这是一个简单的智能体，再次强调一下，它始终在行动和观察。
+so this is just a simple agent that has, again, remember it's always acting and observing.
+
+464
+00:37:57,744 --> 00:38:01,024
+而在这篇论文中，他们只是把它存入上下文。
+and so in this paper, they just store it to the context.
+
+465
+00:38:01,104 --> 00:38:03,184
+这里没有基于嵌入的检索或者类似的机制。
+There's no embedding-based lookup or anything like that.
+
+466
+00:38:03,264 --> 00:38:06,944
+但是成功的轨迹会被描述成工作流。
+But the successful trajectories are kind of described into a workflow.
+
+467
+00:38:07,264 --> 00:38:16,100
+所以它会反思发生了什么，并写出这些对我起作用的步骤，然后把这些放入记忆中，
+这样以后它在尝试解决任务时，就可以再次使用它们。
+so it sort of reflects on the the what happened and writes out like these are the steps that worked for me and puts that into the
+memory so that later when it's trying to solve a task, it can use that again.
+
+468
+00:38:17,584 --> 00:38:20,292
+这就是工作流被推导出来的方式。
+so this is how the workflows are induced.
+
+469
+00:38:20,544 --> 00:38:26,464
+你会看到这样一个提示词：给定一系列网页导航任务，你的任务是提取通用的工作流。
+You have this prompt that says given a list of web navigation tasks, your task is to extract the common workflows.
+
+470
+00:38:26,544 --> 00:38:35,300
+所以我们获取所有成功的轨迹，它应该尝试找出模式，比如这是有效的，这是无效的，
+或者我想它其实不一定要说什么无效，而是要找出它们之间的通用模式。
+So we take all of the successful traces and it's supposed to try to find patterns as like this is what worked,
+this is what did not work, or I guess it's not really supposed to say what didn't work,
+
+471
+00:38:35,300 --> 00:38:38,884
+所以我们获取所有成功的轨迹，它应该尝试找出模式，比如这是有效的，这是无效的，
+或者我想它其实不一定要说什么无效，而是要找出它们之间的通用模式。
+but it's supposed to find the things that were general patterns between them.
+
+472
+00:38:39,822 --> 00:38:41,924
+然后这些就是工作流的例子。
+and then these are examples of workflows.
+
+473
+00:38:42,304 --> 00:38:49,860
+你可以看到它们其实挺简单的，但比如我们在购物时，我们需要浏览特定类别中的产品。
+so you can see they're actually kind of simple, but it's things like when we're shopping,
+we need to browse products in a specific category.
+
+474
+00:38:50,224 --> 00:38:55,184
+所以如果我们想这样做，你就应该先悬停在主类别上，然后点击子类别。
+so if we want to do that, then you should hover over the main category and click on the subcategory.
+
+475
+00:38:55,374 --> 00:38:59,824
+所以如果你现在脑海中在构思一个网站，可能就像是鼠标悬停在下拉菜单上，对吧？
+So if you're envisioning a website right now, there might be like a hover over drop-down menu, right?
+
+476
+00:38:59,984 --> 00:39:07,584
+Agent 从之前的经验中学习到，为了浏览子类别，
+我首先需要悬停在主类别上，然后再点击子类别。
+And so the agent learned from prior experience that in order to browse a subcategory,
+I first need to hover over the main category and then click on the subcategory.
+
+477
+00:39:07,790 --> 00:39:10,020
+所以这些都是通过经验学到的东西。
+So it's things like that that you learn by experience.
+
+478
+00:39:10,544 --> 00:39:13,188
+然后，就像我说的，这些会被包含回系统提示词里。
+and then, like I said, these are included back into the system prompt.
+
+479
+00:39:13,742 --> 00:39:26,240
+有些结果显示，在他们测试的所有不同领域中，比如购物、Reddit、地图，它能够学得更好，
+而且在某些情况下甚至优于人类设计的流程，也就是人类描述的它应该寻找的模式。
+And so some results on this is just kind of showing that like on all of these different domains they tested it on, shopping, Reddit,
+maps, it was able to learn better and actually comparable, but in some cases better
+
+480
+00:39:26,240 --> 00:39:31,684
+有些结果显示，在他们测试的所有不同领域中，比如购物、Reddit、地图，它能够学得更好，
+而且在某些情况下甚至优于人类设计的流程，也就是人类描述的它应该寻找的模式。
+than human-engineered workflows where people described patterns that it should look for.
+
+481
+00:39:32,654 --> 00:39:42,560
+然后你可以看到有一个学习阶段，前几个示例的准确率非常低，
+但它很快就学会了哪些流程是重要的，之后由于它学会了如何做这些事情，准确率就高得多。
+and then you can see that there's this sort of like learning phase where the first few examples it has very low accuracy,
+but quickly learns what workflows are important, and then later on
+
+482
+00:39:42,560 --> 00:39:46,212
+然后你可以看到有一个学习阶段，前几个示例的准确率非常低，
+但它很快就学会了哪些流程是重要的，之后由于它学会了如何做这些事情，准确率就高得多。
+it's much higher accuracy because it learned how to do these things.
+
+483
+00:39:47,630 --> 00:39:49,124
+关于这个有什么问题吗？
+so any questions about that?
+
+484
+00:39:52,704 --> 00:39:53,104
+非常好。
+Excellent.
+
+485
+00:39:53,504 --> 00:39:54,304
+这里快速插个问题。
+quick push-in here.
+
+486
+00:39:54,926 --> 00:39:57,584
+它和强化学习相比怎么样？
+How does it compare to like reinforcement learning?
+
+487
+00:39:57,744 --> 00:40:04,304
+我的意思是，这基本上就是上下文强化学习，或者问题是它和强化学习相比怎么样？
+I mean, this is basically just like in-context reinforcement learning
+or the question is how does this compare to reinforcement learning?
+
+488
+00:40:04,384 --> 00:40:06,276
+因为它有点像上下文强化学习。
+Because it's kind of like in-context reinforcement learning.
+
+489
+00:40:06,464 --> 00:40:09,904
+所以它比强化学习更样本高效。
+So it's much more sample efficient than reinforcement learning.
+
+490
+00:40:09,984 --> 00:40:17,504
+你可以看到，它在不到 10 到 15 个示例的情况下就能提高准确率。
+You can see that this learns improves the accuracy in like fewer than maybe like 10, 15 examples it's getting.
+
+491
+00:40:17,664 --> 00:40:19,904
+而强化学习，你需要的样本要比这多得多。
+And reinforcement learning, you're going to need a lot more than that.
+
+492
+00:40:20,224 --> 00:40:28,548
+但我们将在两节关于优化的课程中讨论，我们将把强化学习
+与基于文本的优化进行对比，也就是这篇名为 JEPA 的论文。
+but we'll talk in two lectures on optimization, and we're going to compare
+reinforcement learning with text based optimization with this paper called JEPA.
+
+493
+00:40:29,134 --> 00:40:30,624
+所以那将回到你的问题上。
+and so that will return to your question.
+
+494
+00:40:30,704 --> 00:40:32,144
+是的，这是一个非常好的问题。
+But yeah, this is a very good question.
+
+495
+00:40:32,224 --> 00:40:34,404
+它现在确实和强化学习是类似的设置。
+It is kind of a similar setting to reinforcement learning now.
+
+496
+00:40:37,678 --> 00:40:44,896
+记忆是在什么时候介入的？是内置到上下文中，还是在运行时由模型提供？
+When does memory be kicked in like built free into the context or while the running is provided by the model?
+
+497
+00:40:45,136 --> 00:40:50,416
+比如对于工具调用，假设我想加载它或者由引擎 RSI 提供。
+Say for the tool call, say I want to load it or provided by the engine RSI.
+
+498
+00:40:50,576 --> 00:40:51,136
+这是个好问题。
+It's a good question.
+
+499
+00:40:51,296 --> 00:40:54,016
+所以在某些情况下，它是一个工具调用。
+So in this instance In some instances it is a tool call.
+
+500
+00:40:54,496 --> 00:40:57,892
+在这篇特定的论文中，情况要简单得多。
+In this particular paper, uh it's a lot simpler than that.
+
+501
+00:40:58,176 --> 00:41:01,776
+在会话之间，他们只是更新系统提示词来包含所有这些内容。
+In between sessions, they just update the system prompt to incorporate all of these.
+
+502
+00:41:02,094 --> 00:41:08,896
+所以这可能无法很好地扩展到需要运行很长时间的 Agent。
+So this probably wouldn't be super scalable to an agent that needs to run for a long, long period of time.
+
+503
+00:41:09,136 --> 00:41:11,300
+如果你只在 100 个示例上运行，那是没问题的。
+It's fine when you only run it on 100 examples.
+
+504
+00:41:12,206 --> 00:41:15,056
+但如果你要做一些长期运行的任务，你就需要某种检索机制。
+but you do need some sort of lookup if you're going to do some long-running thing.
+
+505
+00:41:15,216 --> 00:41:17,924
+我们稍后会更多地讨论检索程序。
+And we'll talk more about the lookup procedures in a second.
+
+506
+00:41:18,096 --> 00:41:18,788
+是的，好问题。
+Yeah, good question.
+
+507
+00:41:21,358 --> 00:41:31,556
+好了，我们来看看技能文件。我大概提一下就行，因为我想你们可能对技能文件已经很熟悉了，
+但我认为把它作为程序记忆的一种形式值得提一下。
+all right, let's move on to skill files, which I'm just going to quickly mention because I think probably you all are familiar with
+skill files, but I do feel like it's worth calling out as a form of procedural memory.
+
+508
+00:41:32,096 --> 00:41:36,256
+就像我之前展示的那样，这就是 Anthropic 品牌的风格指南。
+so just like I showed earlier, this is like this anthropic brand style guidelines.
+
+509
+00:41:36,462 --> 00:41:46,756
+所以你可以写一个 skill.md 文件，或者让你的智能体去写一个 skill.md 文件，
+这也是一种存储它自身记忆的好方法，然后你把它存入文件系统。
+And so you write up a skill.md file, or your agent writes up a skill.md file, which is
+also fine in ways to store its own memories, and you store that into your file system.
+
+510
+00:41:47,456 --> 00:41:52,496
+接着，我们可以把这个技能文件加载到上下文窗口中。
+and then what we can do is we can load this skill file into the context window.
+
+511
+00:41:52,656 --> 00:41:57,696
+所以这是一个系统提示词的例子，或者更准确地说，是一个完整的上下文窗口。
+So this is an example of a system prompt, or sort of a full context window, actually.
+
+512
+00:41:57,870 --> 00:42:06,980
+我们有核心系统提示词，然后还有所有这些片段。我稍后会告诉你们什么是片段，
+但我们加载了所有这些技能文件的片段。
+So we have the core system prompt, and then we have all of these snippets, and I'll show you what we mean by snippet in a moment,
+but we have snippets of all of these skill files that we've loaded in.
+
+513
+00:42:07,376 --> 00:42:10,756
+然后我们还有用户对话、工具结果、工具使用，所有这些内容。
+and then we have the user conversation, tool results, tool use, all of this.
+
+514
+00:42:11,246 --> 00:42:14,096
+这就是实际的上下文窗口的样子。
+and so this is what the actual context window looks like.
+
+515
+00:42:14,318 --> 00:42:22,736
+如果我们展开来看，你可以看到对于这个 SLXX 技能，我们有它的名称和描述。
+And if we expand this, you can see for this SLXX skill, we have a name of what it is and a description.
+
+516
+00:42:23,056 --> 00:42:26,816
+实际上，如果我往回看，这个描述是来自整个元数据部分。
+and actually, if I go back, this description comes from this whole metadata section.
+
+517
+00:42:26,896 --> 00:42:31,332
+所以这两行之间的任何内容都会进入描述中。
+So anything between these lines is what goes into the description.
+
+518
+00:42:32,416 --> 00:42:48,420
+你可以看到，所有这些内容都会显示在上下文窗口的开头，然后智能体就可以说，比如，
+我需要使用 PDF 技能，所以我现在去读 PDF 技能文件。
+and you can see that we have just all of these would show up in the context window at the beginning, and then the agent can then say,
+Okay, I need to use the PDF skill, for instance, so I'm just going to read the PDF skill file.
+
+519
+00:42:49,166 --> 00:42:50,736
+所以这非常简单。
+and so it's very simple.
+
+520
+00:42:50,816 --> 00:42:58,416
+这就是我的意思，人们意识到底层模型变得如此强大，
+以至于你可以直接用文件系统来管理所有这些事情。
+This is what I mean about like people realizing that the underlying models are
+getting so powerful that you can just use a file system to manage all these things.
+
+521
+00:42:58,736 --> 00:43:06,916
+你不需要做任何自定义操作，除了创建一个文件并告诉它这个文件的存在，
+然后它稍后就可以去读取它并决定如何处理。
+you didn't really have to do anything custom here except for make a file and tell it about the existence of that file,
+and then it can later go read it and decide how to act on it.
+
+522
+00:43:07,438 --> 00:43:09,028
+这就是技能文件的核心思想。
+So that's the idea of skill files.
+
+523
+00:43:09,870 --> 00:43:10,596
+有什么问题吗？
+Any questions there?
+
+524
+00:43:13,776 --> 00:43:14,176
+很好。
+cool.
+
+525
+00:43:14,416 --> 00:43:21,030
+然后我还要提一点，这是前两种方法的局限性，如果
+你的技能文件更新了，这种局限性可能没那么明显。
+Then one quick thing I'll mention is a limitation, at least of the first two, maybe less of the skill file if you updated.
+
+526
+00:43:21,536 --> 00:43:30,176
+但如果你完全遵循 Voyager 和智能体工作流记忆的
+方法，在动态环境中，它的鲁棒行为表现并不好。
+But if you follow the exact methods of Voyager and agent workflow memory,
+uh it's not very good for robust uh behavior in dynamic environments.
+
+527
+00:43:30,350 --> 00:43:35,940
+所以如果底层环境发生了很大变化，你的程序就会过时。
+So if the underlying environment changes quite a bit, then your procedures become outdated.
+
+528
+00:43:36,176 --> 00:43:39,236
+而且那些论文并没有描述如何修复这个问题。
+And those papers don't really have a description of a way to fix that.
+
+529
+00:43:39,470 --> 00:43:49,440
+所以如果你正尝试实现这些程序记忆，这就是需要注意的一点：如果你处于动态环境中，
+你还必须考虑如何维护记忆。我们稍后会讨论一种设计模式，即如何在动态环境中进行记忆维护，
+So this is just something to keep in mind if you're trying to implement these procedural memories,
+is if you have a dynamic environment, you also have to think about how to maintain the memory,
+
+530
+00:43:49,440 --> 00:43:54,750
+所以如果你正尝试实现这些程序记忆，这就是需要注意的一点：如果你处于动态环境中，
+你还必须考虑如何维护记忆。我们稍后会讨论一种设计模式，即如何在动态环境中进行记忆维护，
+which we will talk about as a design pattern later about how to do memory maintenance in dynamic environments,
+but it's just worth calling out as a limitation.
+
+531
+00:43:54,750 --> 00:43:57,732
+但现在提一下作为局限性是值得的。
+which we will talk about as a design pattern later about how to do memory maintenance in dynamic environments,
+but it's just worth calling out as a limitation.
+
+532
+00:43:58,096 --> 00:44:04,452
+不过对于技能文件，你可以让智能体修改它自己的技能文件，
+所以这可能是解决这种矛盾的一种方法。
+but skill files, you could have the agent modify its own skill files, so this is maybe one way of resolving that tension.
+
+533
+00:44:05,358 --> 00:44:05,700
+很好。
+Cool.
+
+534
+00:44:06,816 --> 00:44:10,244
+我接下来想讨论的模式是分层记忆架构。
+the next pattern I want to talk about is tiered memory hierarchy.
+
+535
+00:44:11,056 --> 00:44:14,976
+正如我承诺的，我要讲讲 MemGPT 论文。
+and as promised, I'm going to be talking about the memgpt paper.
+
+536
+00:44:15,376 --> 00:44:17,476
+所以让我们分解一下这里发生了什么。
+so let's break down what's going on here.
+
+537
+00:44:17,902 --> 00:44:23,652
+MemGPT 论文的核心见解是给 LLM 提供管理自身记忆的工具。
+So the key insight in the mem GPT paper is to give the LLM tools to manage its own memory.
+
+538
+00:44:23,950 --> 00:44:29,696
+呃，所以我们要分解的方式是，我们有这里的这个提示词，也就是上下文窗口。
+Uh and so the way we are going to break this down is we have these uh this prompt here, the context window.
+
+539
+00:44:29,776 --> 00:44:33,476
+哎呀，我本来想先聊聊那个。
+Oops, I wanted to Uh talk about it first.
+
+540
+00:44:33,648 --> 00:44:33,888
+好的。
+Okay.
+
+541
+00:44:34,048 --> 00:44:37,956
+所以我们这里有上下文窗口，里面包含系统指令。
+So we have the context window here, which has the system instructions.
+
+542
+00:44:38,528 --> 00:44:40,484
+然后是工作上下文。
+Then the working context.
+
+543
+00:44:40,768 --> 00:44:43,248
+这部分有点不同，可能会让人有点混淆。
+This is different, which is a bit confusing.
+
+544
+00:44:43,408 --> 00:44:49,956
+这和工作记忆不同，因为按照我们的定义，工作记忆是这里的整个上下文。
+This is different than the working memory, because by our definition, the working memory is the entire context here.
+
+545
+00:44:50,670 --> 00:44:58,448
+但在本文中，我们可以读写的那部分记忆，就是他们对工作上下文的理解方式。
+But this is the memory that we have kind of access to read and write to is the way of thinking about working context in this paper.
+
+546
+00:44:58,830 --> 00:45:02,948
+然后我们有一个先进先出队列，这实际上就是对话历史。
+And then we have a first in, first out queue, and this is actually the conversation history.
+
+547
+00:45:03,726 --> 00:45:09,700
+所以当我们增加下一轮对话，要求 Agent 做某事时，它会被添加到 FIFO 队列中。
+So as we add a next turn, we ask the agent to do something, it gets added to the FIFO queue.
+
+548
+00:45:10,128 --> 00:45:18,084
+然后一旦我们开始内存不足，上下文窗口变得太长时，最旧的消息将首先被剔除。
+And then once we start running out of memory, our context window starts to get too long,
+then the oldest messages will get evicted first.
+
+549
+00:45:19,328 --> 00:45:22,128
+所以我们可以拆解一下这里发生的情况。
+And so we can break down what's going on here.
+
+550
+00:45:25,358 --> 00:45:30,768
+存档存储是用来存储长期事实和世界知识的。
+Archival storage is for storing like long-term facts and world knowledge.
+
+551
+00:45:31,022 --> 00:45:36,132
+这实际上是一个向量数据库，我们可以通过它来检索存档记忆。
+And so this is actually a vector database where we can search over the archival memory.
+
+552
+00:45:36,814 --> 00:45:41,252
+至于召回，这实际上更像是情景记忆。
+And then for recall, this is actually some somewhat more like episodic memory.
+
+553
+00:45:41,774 --> 00:45:46,688
+所以实际上，当我们从消息历史中剔除某些内容时，它们会进入召回存储。
+So we actually, when we evict something from our message history, it goes to the recall storage.
+
+554
+00:45:46,862 --> 00:45:49,668
+然后我们可以在召回存储中进行精确字符串查找。
+And then we can exact string lookup in the recall storage.
+
+555
+00:45:50,128 --> 00:45:52,288
+我来展示一些例子。
+So I'll show some examples of this.
+
+556
+00:45:52,688 --> 00:45:56,228
+首先，有一些用于在记忆中写入和替换内容的函数。
+First of all, are some functions to write and replace things in memory.
+
+557
+00:45:56,526 --> 00:46:04,420
+记住，工作上下文是我们作为系统提示词或 Agent 上下文窗口的一部分，实际可以操作的内容。
+So remember the working context is what we can actually manipulate as a part of the system pro or the context window for the agent.
+
+558
+00:46:05,168 --> 00:46:08,448
+所以这里我们有这段对话。
+So here we have this conversation.
+
+559
+00:46:17,648 --> 00:46:19,940
+然后它会追加到工作上下文。
+So then it appends to the working context.
+
+560
+00:46:20,622 --> 00:46:23,684
+这是用户的生日，他们有一个叫 James 的男朋友。
+This is the user's birthday, and they have a boyfriend named James.
+
+561
+00:46:24,142 --> 00:46:32,368
+然后稍后，呃，不幸的是，我从论文里拿了这个例子，所以这是一个悲伤的故事，
+但 James 在情人节过得怎么样？
+And then later, I mean, unfortunately, I pulled this example from the paper,
+so it's a sad story here, but how is James doing on Valentine's Day?
+
+562
+00:46:32,848 --> 00:46:35,088
+然后他们说 James 和我分手了。
+And then they say that James and I broke up.
+
+563
+00:46:35,248 --> 00:46:39,968
+接着它会去替换工作上下文，并给他们发一条简短的消息。
+So then it goes and replaces the working context and shoots them a little message.
+
+564
+00:46:40,128 --> 00:46:41,028
+希望你一切都好。
+Hope you're doing okay.
+
+565
+00:46:41,328 --> 00:46:45,508
+嗯，这就是利用工具来操作记忆的一种方式。
+Um so this is like a way of using tools to manipulate the memory.
+
+566
+00:46:46,542 --> 00:46:53,328
+另一个我没展示的工具是，你也可以存储到存档记忆中。
+the other tool that I guess I didn't show here is you can store to the archival memory as well.
+
+567
+00:46:53,488 --> 00:47:03,172
+但召回记忆，如果我们回到这里看，召回记忆是由这个队列管理器严格管理的，
+它负责提取消息并放入召回存储。
+But the recall memory, if we go back here, recall memory is strictly managed by
+this queue manager that pulls the messages and puts them into recall storage.
+
+568
+00:47:03,568 --> 00:47:08,196
+但你可以有一个函数，说这是要保存到存档存储的内容。
+but you can have a function that says like this is something to save to archival storage.
+
+569
+00:47:09,742 --> 00:47:12,740
+我们还有一些用于搜索的工具。
+and so we also have some tools for searching.
+
+570
+00:47:12,974 --> 00:47:16,548
+所以我们可以从召回存储中检索信息。
+So we can recall from recall storage.
+
+571
+00:47:16,768 --> 00:47:22,128
+我现在的讲解顺序和论文有点不一样，因为我觉得核心重点在于他们把这些内容拆分开了。
+And so I'm going a little out of order of the way the paper goes, because I guess the big reveal is that they break up.
+
+572
+00:47:22,208 --> 00:47:25,008
+但这里写着：你为你的生日做点什么庆祝了吗？
+But here it says, Did you do anything to celebrate your birthday?
+
+573
+00:47:25,328 --> 00:47:26,528
+是的，我们去了六旗乐园。
+yeah, we went to Six Flags.
+
+574
+00:47:26,608 --> 00:47:29,860
+它可以搜索对话历史中的“六旗乐园”。
+It can search for six flags in its conversation history.
+
+575
+00:47:30,288 --> 00:47:36,100
+然后它们看到了一段 James 和他们在六旗乐园见面的对话。
+and then they see a conversation where James and they met at Six Flags.
+
+576
+00:47:36,366 --> 00:47:39,620
+所以它就像在说：哇，你和 James 在六旗乐园见面，真是太可爱了。
+So it's like, wow, it's so cute that you met uh James at Six Flags.
+
+577
+00:47:39,968 --> 00:47:43,012
+然后我们还有从存档存储中检索的功能。
+And then uh we also have recall from archival storage.
+
+578
+00:47:43,328 --> 00:47:53,968
+你可以上传一堆文档到存档存储，然后问一个问题，比如谁获得了第一个诺贝尔物理学奖，
+它就会去搜索，里面有那么多文档，甚至还有很多页。
+So you can upload a bunch of documents to archival storage and then ask a question like who won the first Nobel Prize in Physics,
+and it will search, and there's so many documents in there that it has pages.
+
+579
+00:47:54,126 --> 00:48:02,860
+呃，所以如果它没找到你想要的答案，或者 Agent 没找到它想要的答案，
+它可以再次搜索并翻到第二页，然后它就找到了，呃，这就是第一个诺贝尔物理学奖的得主。
+Uh so maybe it didn't, you didn't get the answer you were looking for, the agent didn't get the answer it was looking for,
+so then it can search again and page it to page two, and then it finds
+
+580
+00:48:02,860 --> 00:48:06,212
+呃，所以如果它没找到你想要的答案，或者 Agent 没找到它想要的答案，
+它可以再次搜索并翻到第二页，然后它就找到了，呃，这就是第一个诺贝尔物理学奖的得主。
+uh that this is the first the winner of the first Nobel Prize in physics.
+
+581
+00:48:06,926 --> 00:48:10,660
+当然，没必要去搜索工作记忆，因为那些内容都在上下文里。
+so there's no need to search the working memory, of course, because that's all in context.
+
+582
+00:48:10,848 --> 00:48:13,604
+所以我们是依靠 LLM 来搜索那些内容的。
+So we're relying on the LLM to search over that.
+
+583
+00:48:14,830 --> 00:48:17,568
+关于 MemGPT 是如何工作的，还有什么问题吗？
+any questions about kind of how mem GPT works?
+
+584
+00:48:23,408 --> 00:48:26,928
+是的，问题是，这里是不是隐藏了命名实体识别（NER）的设置？
+yeah, the question is like, is there a named entity recognition set that's hidden?
+
+585
+00:48:27,630 --> 00:48:32,900
+据我所知，没有，实际上你可以使用像 BM25 或者精确字符串匹配之类的东西。
+to my knowledge, no, actually, you can use something like BM25 or exact string matching.
+
+586
+00:48:33,168 --> 00:48:37,968
+所以，呃，这里的实体匹配和实体识别全都是由 LLM 完成的。
+So uh you the entity matching entity recognition here is all done by the LLM.
+
+587
+00:48:38,048 --> 00:48:44,932
+LLM 决定“六旗乐园”是它想要查询的实体，然后它就在召回存储中进行了精确文本匹配搜索。
+The LLM decided that six flags was the entity it wanted to look up,
+and then it did an exact text match search over the recall storage.
+
+588
+00:48:45,198 --> 00:48:48,848
+所以你不需要做任何……总之。
+So you don't have to do any uh anyway.
+
+589
+00:48:48,928 --> 00:48:49,476
+呃，是的。
+Uh yeah.
+
+590
+00:48:56,878 --> 00:48:57,252
+是的。
+Yes.
+
+591
+00:48:57,678 --> 00:48:58,864
+是的，这是一个很好的问题。
+Yeah, it's a great question.
+
+592
+00:48:59,344 --> 00:49:02,384
+所以问题是，那 KV cache 呢？
+So the question is like, what what about the KV cache?
+
+593
+00:49:02,464 --> 00:49:04,196
+那这块儿是怎么处理的？
+How does that uh get sorted out here?
+
+594
+00:49:04,544 --> 00:49:11,140
+呃，是的，我确实认为，与我们看的一些其他东西相比，这并不是非常对 KV cache 友好。
+Uh yeah, I I I do think this is not super KV cache friendly as far as some of the other things we're looking at.
+
+595
+00:49:11,854 --> 00:49:17,424
+是的，每当你重写上下文的一部分时，你都会使 KV cache 失效，并且必须重新刷新它。
+yeah, every time you rewrite parts of your context, you do invalidate the KV cache and have to refresh that.
+
+596
+00:49:19,184 --> 00:49:20,484
+还有其他问题吗？
+any other questions?
+
+597
+00:49:23,264 --> 00:49:23,556
+有的。
+yes.
+
+598
+00:49:24,064 --> 00:49:28,144
+嗯，区分一下工作记忆和上下文。
+Um differentiate working memory versus context.
+
+599
+00:49:28,304 --> 00:49:32,144
+工作记忆是超出……是的。
+Working memory is summary that's beyond the Yeah.
+
+600
+00:49:32,224 --> 00:49:38,948
+所以工作上下文只是这里的一部分上下文，我们可以调用工具来读取和写入。
+So the the working context is just a piece of the context here that we can call tools to read and write to.
+
+601
+00:49:39,150 --> 00:49:46,660
+呃，我之前定义的“工作记忆”，是指这整个区块，也就
+是模型看到的所有内容都被视为其工作记忆的一部分。
+Uh working memory, as I've been defining it before, would be this whole block, which
+is just everything that the model sees is considered a part of its working memory.
+
+602
+00:49:46,944 --> 00:49:49,824
+嗯，并不是所有内容都在上下文里。
+Um not all of them is in the context.
+
+603
+00:49:50,624 --> 00:49:57,024
+嗯，所以那些不在上下文里但属于记忆的东西，就像这些存储单元之类的。
+Um so the things that are not in context here that are memories are like the these storage uh units and stuff like that.
+
+604
+00:49:57,104 --> 00:50:02,340
+所以，比如关于谁获得了诺贝尔奖之类的文档，并不是存储在上下文里的。
+So this this is not like this document about who won the Nobel Prize and stuff is not stored in context.
+
+605
+00:50:02,544 --> 00:50:06,692
+它是被单独检索出来的，如果有用，稍后会添加到工作上下文里。
+It's separately looked up and then later added to the working context if it's useful.
+
+606
+00:50:07,502 --> 00:50:08,260
+是的，好问题。
+Yeah, good question.
+
+607
+00:50:09,424 --> 00:50:12,384
+嗯，关于 MemGPT 的结果。
+Um results on MGPT.
+
+608
+00:50:12,464 --> 00:50:23,044
+呃，如你所见，他们测试了几个不同的模型，发现一旦加入了记忆，
+它就能在深度记忆检索基准上表现得更好。
+Uh as you can see, they tested several different models and found that um once you added the memory,
+uh it was able to do better on this deep memory retrieval benchmark.
+
+609
+00:50:23,424 --> 00:50:34,784
+嗯，有趣的是，而且很重要的一点是，当你通常使用 RAG
+之类的方法检索更多文档时，它会降低模型的上下文质量。
+Um and interestingly uh and importantly, when you typically retrieve more you know,
+documents uh using RAG and stuff like that, it degrades the context for the model.
+
+610
+00:50:34,944 --> 00:50:48,704
+但通过让模型使用工具来运行自己的记忆——我的意思是，你可以争论这张图是不是有点让人困惑，
+但他们并没有指定检索多少个文档，因为他们只是让工具去做决策之类的。
+But by letting the model use tools to run its own memory, I mean you can argue if this is a little bit of a confusing figure or not,
+but they don't like specify a number of documents retrieved because they just let the tools do the decisions and stuff.
+
+611
+00:50:48,814 --> 00:50:56,900
+所以你可以看到，MemGPT 的准确率比仅仅检索几个选定文档之类的还要高得多。
+And so you can see that MemGPT gets a lot higher accuracy than even like retrieving only a few select documents and stuff like that.
+
+612
+00:50:57,024 --> 00:51:03,972
+所以理想情况下，性能不会受到检索文档数量增加或其他通常需要担心的因素的影响。
+So ideally the performance is unaffected by increasing the number of documents
+retrieved and other things that you would normally have to worry about.
+
+613
+00:51:05,984 --> 00:51:06,788
+这部分有什么问题吗？
+any questions there?
+
+614
+00:51:08,782 --> 00:51:16,144
+如果没有，那我就简单带过一下，这一部分更多是想说明动机，
+我不打算在这里深入探讨记忆操作系统。
+If not, then I'm going to briefly this one is more of like I wanted to motivate it,
+but I'm not planning to go in super depth on memory OS here.
+
+615
+00:51:16,464 --> 00:51:22,500
+但我想展示人们在思考如何实现这种分层记忆架构的其他方法。
+but I wanted to show that there's other ways that people are kind of thinking about how to do this tiered hierarchy of memory.
+
+616
+00:51:22,704 --> 00:51:28,452
+所以在论文中，他们定义了短期记忆、中期记忆和长期人格记忆。
+So in this paper, they define a short-term memory, a medium-term memory, and a long-term persona memory.
+
+617
+00:51:28,624 --> 00:51:33,892
+实际上，它在这些记忆之间移动的方式是，当 Agent 在工作时，
+And really, the way that it kind of moves between them is you have the agent working.
+
+618
+00:51:34,304 --> 00:51:41,796
+它会将旧消息推送到短期记忆，然后最终进入这个先进先出的队列。
+it pushes old messages to the short-term memory, and then eventually it goes in this first in, first out queue.
+
+619
+00:51:41,984 --> 00:51:45,316
+最后它会决定是否需要插入自己的中期记忆。
+and eventually it decides if it needs to insert its own medium-term memory.
+
+620
+00:51:45,504 --> 00:51:48,304
+所以它会对这些内容进行一些分析和编辑。
+and so it does some analysis over that, edits.
+
+621
+00:51:48,304 --> 00:51:53,184
+把一些最有用的记忆保存到流中。
+the memory, saves some of the top most useful ones to the stream.
+
+622
+00:51:53,344 --> 00:52:02,372
+如果这些记忆被访问的频率超过了某个值，它还会将其存储到长期人格记忆中。
+And then if it's above a certain value of how often people are accessing these memories,
+then it also stores it to this long-term persona memory.
+
+623
+00:52:02,624 --> 00:52:12,464
+呃，所以你可以阅读论文了解细节，但核心思想是，我们有这些记忆层级，
+然后你可以根据你访问这些记忆的频率从一个层级移动到下一个层级。
+Uh so uh you can read the paper for details here, but the idea is like we have these tiers of memory, uh,
+and then you can move from one tier to the next depending on how much you're accessing that memory.
+
+624
+00:52:12,558 --> 00:52:14,436
+所以这又是另一种分层结构。
+So this is kind of a another tiered structure.
+
+625
+00:52:14,864 --> 00:52:15,744
+呃，是的。
+Uh yeah.
+
+626
+00:52:15,950 --> 00:52:17,424
+这部分有什么问题吗？
+Any any questions there?
+
+627
+00:52:17,584 --> 00:52:18,624
+好的，我可以试着回答。
+Yes, I can try to answer.
+
+628
+00:52:20,974 --> 00:52:22,144
+在领域内情况是怎样的？
+How is it in the field?
+
+629
+00:52:22,224 --> 00:52:25,264
+比如，报告准确率指标最常用的方法是什么？
+Like, what is the most common way to like report accuracy metrics?
+
+630
+00:52:25,424 --> 00:52:30,212
+因为我假设在记忆占用和这些方面之间存在某种权衡。
+Because I assume there's like a trade-off between skew like the memory footprint and like that.
+
+631
+00:52:30,384 --> 00:52:31,664
+是的，好问题。
+Yeah, great question.
+
+632
+00:52:31,758 --> 00:52:38,064
+所以问题是，报告这些记忆相关事物的性能，标准做法是什么？
+So the question is like, how what's the standard way of pref uh reporting performance of some of these like memory things?
+
+633
+00:52:38,144 --> 00:52:43,204
+因为你必须考虑延迟、准确性、成本以及所有这些因素。
+Because you have to worry about latency and accuracy and uh costs and all of these things.
+
+634
+00:52:43,758 --> 00:52:47,204
+呃，我想说目前有一些常用的标准基准测试。
+Uh I would say there are a few standard benchmarks that are used.
+
+635
+00:52:47,664 --> 00:52:51,184
+嗯，有些论文会报告延迟之类的指标。
+Um and there are some papers that report latency and stuff like that.
+
+636
+00:52:51,344 --> 00:52:55,584
+遗憾的是，我不能说这个领域已经开发出了标准指标。
+Unfortunately, I wouldn't say that like the field has developed a standard metric.
+
+637
+00:52:56,430 --> 00:53:04,388
+但正如我所说，有一些标准基准，所以你会报告与这
+些基准相关的指标，这些指标往往是任务的准确性。
+but like I said, there are a few standard benchmarks, and so you report the metrics
+that are associated with those benchmarks, which tend to be accuracy on the tasks.
+
+638
+00:53:04,864 --> 00:53:12,970
+我觉得如果有一篇更标准化的文献综述就太棒了，比如做一个强有力的对比，
+测量延迟和所有这些因素，然后把所有你关心的因素全部交叉对比出来。
+I think it would be great if there was a more standardized literature survey that does like,
+let's do a strong comparison against like we're going to measure latency and all of
+
+639
+00:53:12,970 --> 00:53:16,772
+我觉得如果有一篇更标准化的文献综述就太棒了，比如做一个强有力的对比，
+测量延迟和所有这些因素，然后把所有你关心的因素全部交叉对比出来。
+these things and just get the cross product of all the things you could care about.
+
+640
+00:53:17,038 --> 00:53:21,664
+我不觉得，因为，我是说，你看到这些论文是在 2025 年左右发布的。
+I don't I feel because like I mean you're seeing like these papers are coming out in like 2025 and stuff like that.
+
+641
+00:53:21,744 --> 00:53:24,356
+这些大概是一年前的 stuff 之类的。
+This is like a year old and stuff like that.
+
+642
+00:53:24,624 --> 00:53:30,784
+然后有些人，我想说我们还没真正开发出一套标准化的系统，但这确实是很重要的一点。
+Then some people just we I guess haven't really developed a standardized uh system, but it's it is an important thing.
+
+643
+00:53:30,864 --> 00:53:32,304
+如果能做到这一点就很好。
+It would be good if that was done.
+
+644
+00:53:32,464 --> 00:53:32,704
+是的。
+Yeah.
+
+645
+00:53:35,936 --> 00:53:43,696
+所以这篇论文和 MemGPT 的主要区别是，那里有三个层级，而那里只有两个层级？
+So is the main difference between this paper and mem mem GPT is that uh you have three tiers there and you just have two tiers there.
+
+646
+00:53:44,016 --> 00:53:48,816
+我认为主要区别，呃，所以问题是，主要区别在于这里有三个层级，而那里只有两个层级吗？
+I think the main difference, uh so the question is like, is the main difference that there's three tiers here and two tiers there?
+
+647
+00:53:48,976 --> 00:53:54,336
+呃，实际上我觉得还有一个更重要的区别，我觉得那是一个很好的区别。
+Uh actually I think an even more uh important distinction, I think that's one distinction that is good.
+
+648
+00:53:54,656 --> 00:53:57,536
+另一个区别是究竟是谁在做记忆管理。
+the other is what is actually doing the memory management.
+
+649
+00:53:57,856 --> 00:54:02,976
+所以在这里，你有一套完整的流程来分析在轨迹中使用了多少内容，并以此做出决策。
+so here you have this whole workflow that analyzes how many things were used across traces and that's what makes the decision.
+
+650
+00:54:03,216 --> 00:54:08,576
+而在 MemGPT 中，它要简单得多，就像是 LLM 自己说：这个要存到存档存储中。
+whereas in memgbt, it was a lot simpler, it was like the LLM itself says this goes to archival storage.
+
+651
+00:54:09,070 --> 00:54:12,740
+我想召回存储是基于简单的 FIFO 队列。
+I guess the recall storage was based on just the FIFO queue.
+
+652
+00:54:13,136 --> 00:54:18,576
+但是关于存入长期记忆的内容以及如何操作自身上下文等决策，全都是由模型决定的。
+but things like decisions about what to store to long-term memory and how to manipulate its own context were all decided by the model.
+
+653
+00:54:18,736 --> 00:54:22,576
+而在这里，是后台系统在做出其中一些决策。
+Whereas here it's like this behind-the-scenes system that's making some of those decisions.
+
+654
+00:54:23,022 --> 00:54:23,350
+好问题。
+Good question.
+
+655
+00:54:24,416 --> 00:54:25,540
+还有其他问题吗？
+any other questions?
+
+656
+00:54:27,296 --> 00:54:27,696
+酷。
+cool.
+
+657
+00:54:27,856 --> 00:54:32,068
+那我们进入模式三，也就是反思性记忆巩固。
+Then let's move on to pattern three, which is reflective memory consolidation.
+
+658
+00:54:33,806 --> 00:54:37,936
+所以快速回顾一下，但我们不会聊太久，就是 Reflection。
+so a quick refresher, but we're not going to talk about it for very long, is reflection.
+
+659
+00:54:38,256 --> 00:54:48,868
+如果你们还记得，我们现在已经两次提到这篇论文了，所以我会讲得很快点：
+我们在环境中采取行动，获得轨迹，评估它们，对其进行反思，然后将其存入经验。
+so if you remember, we talked about this paper now twice, so I'll go quite quick, but we take actions on the environment,
+we get our trajectories, we evaluate them, we reflect on it, and we store it to experience.
+
+660
+00:54:49,102 --> 00:54:54,116
+这样我们现在就可以根据这些经过反思的经验来更新模型的记忆了。
+And so now we can update the memory of the model based on these experiences that we've reflected on.
+
+661
+00:54:54,416 --> 00:54:58,976
+我上次提到了这一点，但 Reflection 步骤本身非常重要。
+And I talked about this last time, but the reflection step itself was important.
+
+662
+00:54:59,150 --> 00:55:12,740
+这就是情景记忆，你可以看到，把所有的旧轨迹都塞进上下文窗口效果并不好，
+不如把关于这些轨迹为什么有用的 Reflection 放入上下文窗口。
+So this was episodic memory, and you can see just putting all of the old traces into the context window was not as good as putting the
+reflections on why the traces were useful into the context window.
+
+663
+00:55:13,966 --> 00:55:21,136
+现在我们来聊聊一些你们可能不太熟悉的论文，因为我们之前没怎么讲到它们，
+虽然我觉得 Dee 在第一讲里提过。
+so now to talk about some papers that maybe you're less familiar with because we haven't talked about them as much,
+although I think Dee did mention this in the first lecture.
+
+664
+00:55:21,216 --> 00:55:22,308
+就是 Generative Agents。
+But generative agents.
+
+665
+00:55:22,656 --> 00:55:31,296
+呃，这其实是一篇 HCI 论文，所以你可以一眼看出
+图表做得非常漂亮，而且有很多令人兴奋的内容。
+So uh this is like a very this is actually an HCI paper, so you can see, you can tell right away that the figures are really pretty
+and uh there's lots of exciting stuff going on.
+
+666
+00:55:31,456 --> 00:55:40,416
+嗯，基本上核心思想是模拟这些生成式智能体，它们将拥有关于与其他智能体交互的工作历史。
+Um but uh basically the idea was like let's simulate these uh generative agents
+that will have sort of a working history of their interactions with other agents.
+
+667
+00:55:40,590 --> 00:55:43,716
+呃，它们可以拥有目标，并在这个世界中采取行动。
+Uh they can have goals and take actions within this world.
+
+668
+00:55:43,886 --> 00:55:52,644
+嗯，我相信这篇论文的主线是这个 Isabella 智能
+体想要组织一个情人节派对，并邀请所有人参加。
+Um and I believe the main storyline in the paper is that this uh Isabella agent
+wants to organize a Valentine's party and invite everybody to her Valentine's party.
+
+669
+00:55:53,486 --> 00:55:56,228
+这就是他们在论文中使用的记忆架构。
+so this is the memory architecture that they use in the paper.
+
+670
+00:55:57,614 --> 00:56:01,536
+所以你有一个记忆流，我等会儿会展示给你们看，这就是情景记忆。
+so you have a memory stream, which is I'll show you in a second is the episodic memory.
+
+671
+00:56:01,616 --> 00:56:03,364
+其实我在讲座开始时就展示过了。
+I actually showed it at the beginning of the lecture.
+
+672
+00:56:03,854 --> 00:56:11,684
+但是所有的感知和观察都会被添加到记忆流中，我们可以从记忆流中检索记忆。
+but we have all of our perceptions and observations get added to the memory stream,
+and we can retrieve memories from the memory stream.
+
+673
+00:56:12,016 --> 00:56:20,068
+但在检索到的记忆基础上，作为这些智能体，我们实际上可以制定计划，
+并决定我们接下来一天该如何行动。
+but working on top of the retrieved memories, we can actually create plans and
+decide how we're going to act for a day or something like that as these agents.
+
+674
+00:56:20,416 --> 00:56:26,976
+我们还可以对发生的事情进行 Reflection，所有这些内容都会重新回到记忆流和那个日志中。
+we can also make reflections on what has happened, and all of this goes back into the memory stream and into that log.
+
+675
+00:56:27,150 --> 00:56:30,724
+最终，我们对世界的行动就是基于这些内容决定的。
+And then ultimately the actions we take on the world is decided from that.
+
+676
+00:56:31,694 --> 00:56:33,056
+这里有一个例子。
+and so here's an example.
+
+677
+00:56:33,376 --> 00:56:39,108
+我们有记忆流，里面包含了关于 Isabella 一天中发生了什么的各种细节。
+we have our memory stream where all of these details are about what's going on in Isabella's day.
+
+678
+00:56:40,078 --> 00:56:46,416
+然后我们提出了一个问题，或者可能是另一个智能体提出了这个问题，你可以想象一下。
+and then we ask the question, and maybe like another agent asks this question or something like that, you can imagine.
+
+679
+00:56:46,574 --> 00:56:49,216
+它说：你现在最期待什么？
+And it says, What are you looking forward to most right now?
+
+680
+00:56:49,616 --> 00:56:56,096
+呃，它检索出来的……我觉得这是 Reflection。
+And uh it's retrieves um based on uh this is a reflection, I believe.
+
+681
+00:56:56,270 --> 00:56:59,460
+呃，Isabella 很兴奋能策划一场情人节派对。
+Uh Isabella is excited to be planning a Valentine's Day party.
+
+682
+00:56:59,776 --> 00:57:04,292
+嗯，它判定这是非常近期、重要且相关的。
+Um and so it determined that this was quite recent, important, and relevant.
+
+683
+00:57:04,494 --> 00:57:06,816
+呃，所以它在检索中获得了最高分。
+Uh, and so it got the highest score in the retrieval.
+
+684
+00:57:06,926 --> 00:57:11,456
+呃，所以它放进去的内容是：我还在订购装饰品，研究派对创意。
+Uh and so it put, and it says I'm also ordering decorations, researching ideas for the party.
+
+685
+00:57:11,630 --> 00:57:16,548
+然后为了回答这个问题，它说：我非常期待我在 Hobbs Cafe 策划的情人节派对。
+And then to respond to the question, it says, I'm looking forward to the Valentine's Day party that I'm planning at Hobbs Cafe.
+
+686
+00:57:16,910 --> 00:57:19,556
+这就是情景记忆的一个例子。
+So that's this is sort of an example of episodic memory.
+
+687
+00:57:20,176 --> 00:57:23,376
+我想强调的重点就是这个 Reflection。
+and the point I wanted to bring up is this reflection.
+
+688
+00:57:23,534 --> 00:57:26,180
+你看，这些 Reflection 正在被添加到记忆中。
+Like, look, these reflections are getting added to the memory.
+
+689
+00:57:26,702 --> 00:57:33,988
+这是一个常见的模式，我们不仅把精确的日志存储为记忆，
+还会把对这些日志的 Reflection 也存进去。
+this is a common pattern you'll see where we have not just the exact log being stored as memory, but also reflections on that log.
+
+690
+00:57:35,374 --> 00:57:39,536
+为了强调 Reflection 的重要性，他们做了一个消融实验。
+and just to kind of drive home the importance of this reflection, they ran an ablation.
+
+691
+00:57:40,336 --> 00:57:50,910
+所以他们研究了完整架构与没有 Reflection、没有规划、没有观察，
+以及使用人工众包工人之间的区别。我觉得他们做的那种任务可
+and so they were looking at if you run the full architecture versus no reflection versus no planning, observation, uh,
+and then human crowd worker, which I believe what they did is had somebody, this may be a kind of a fun task,
+
+692
+00:57:50,910 --> 00:57:51,710
+能挺有趣的，比如在环境中操作，扮演其中一个 Agent 之类的。
+and so they were looking at if you run the full architecture versus no reflection versus no planning, observation, uh,
+and then human crowd worker, which I believe what they did is had somebody, this may be a kind of a fun task,
+
+693
+00:57:51,710 --> 00:57:55,936
+能挺有趣的，比如在环境中操作，扮演其中一个 Agent 之类的。
+but like working in the environment, playing one of the agents and stuff like that.
+
+694
+00:57:56,078 --> 00:58:06,948
+他们展示了 Reflection 基本上是让 Agent 获取真实技能排名（真实技能排名）的关键组件，
+这是衡量模拟真实程度的一个指标。
+And they showed that like essentially the reflection was one of the key components to making the agent get this true skill rank,
+which was like a measure of how realistic the simulation was.
+
+695
+00:58:08,366 --> 00:58:09,776
+关于这一点，有什么问题吗？
+so any questions about that?
+
+696
+00:58:09,856 --> 00:58:15,268
+如果没有，那我就开始讲记忆维护，这是我今天想深入探讨的最后一个模式。
+Otherwise, I'll start talking about memory maintenance, which is the last pattern I wanted to dive into today.
+
+697
+00:58:17,616 --> 00:58:17,936
+好的。
+Cool.
+
+698
+00:58:18,190 --> 00:58:19,876
+那我们来聊聊记忆维护。
+Then let's talk about memory maintenance.
+
+699
+00:58:20,176 --> 00:58:23,536
+我觉得这实际上是一个非常活跃的研究领域。
+I think this is actually like a very active research area.
+
+700
+00:58:23,616 --> 00:58:26,096
+而且我觉得这个特别有意思。
+And this one I think is pretty particularly interesting.
+
+701
+00:58:26,350 --> 00:58:29,700
+所以我首先想讲的论文是睡眠时间计算（睡眠时间计算）。
+So the first paper I want to talk about is sleep time compute.
+
+702
+00:58:30,016 --> 00:58:33,056
+我个人非常支持这个想法。
+And I'm at least a big fan of the idea of this.
+
+703
+00:58:33,740 --> 00:58:37,060
+我觉得关于把它称为“睡眠”是否公平，是可以有争议的。
+I think you can debate if it's fair to call it sleeping.
+
+704
+00:58:37,456 --> 00:58:39,376
+我觉得有些人就是基于这一点来批评它的。
+I think some people criticize it based on that.
+
+705
+00:58:39,456 --> 00:58:41,136
+但我们还是来聊聊这个方法。
+But let's talk about the method.
+
+706
+00:58:41,296 --> 00:58:47,044
+这里我们有一个原始上下文（原始上下文），也就是用户向 Agent 提出的问题。
+So here we have a raw context, which is a question that the user asked the agent.
+
+707
+00:58:47,374 --> 00:58:56,836
+比如我们可以说：一个杂耍艺人可以耍 800 个球，其中四分之一是网球，其中一半是靛蓝色的，
+其中十分之一是有标记的，请问有多少个？
+And so we could say a juggler can juggle 800 balls, a quarter of them are
+tennis balls, and half of those are indigo, which one tenth of those are marked?
+
+708
+00:58:57,102 --> 00:59:00,416
+他们就围绕这个问题进行了一番对话。
+And so they have this conversation about this problem.
+
+709
+00:59:00,736 --> 00:59:08,740
+然后，在正常情况下，稍后你可以开始向 LLM 询问关于这个问题的问题。
+And then um you can, in the normal condition, later, then you can start asking the LLM questions about this.
+
+710
+00:59:09,486 --> 00:59:12,132
+所以我们问：有多少个有标记的靛蓝色网球？
+So we ask, how many marked indigo tennis balls are there?
+
+711
+00:59:12,976 --> 00:59:14,416
+然后 LLM 开始推理。
+and the LM starts reasoning.
+
+712
+00:59:14,576 --> 00:59:16,324
+为了解决这个问题，我们将遵循这些步骤。
+To solve the problem, we'll follow these steps.
+
+713
+00:59:16,736 --> 00:59:18,416
+最终得出答案是 10。
+the answer is 10, eventually gets there.
+
+714
+00:59:18,656 --> 00:59:19,776
+有多少个网球？
+how many tennis balls are there?
+
+715
+00:59:19,936 --> 00:59:20,736
+它在上面进行了推理。
+There reasons over it.
+
+716
+00:59:20,910 --> 00:59:25,856
+但在睡眠时间计算的设定下，这就像是你昨天可能和模型进行过的一段对话。
+But in the sleep time compute setting, this is like a conversation that maybe you had with the model yesterday.
+
+717
+00:59:26,176 --> 00:59:31,136
+所以，在模型什么都不做、Agent 什么都不做的这段时间里……
+and so there's all of these, uh all this time that the model is not doing anything, the agent's not doing anything.
+
+718
+00:59:31,456 --> 00:59:32,896
+那么它那时候应该做什么呢？
+so what should it do at that time?
+
+719
+00:59:33,216 --> 00:59:37,604
+嗯，它可以对之前的对话进行 Reflection，对它们进行推理并提前思考。
+well, it can reflect on the prior conversations and reason about them and think ahead.
+
+720
+00:59:38,096 --> 00:59:40,816
+所以它开始推理，针对这些内容提出问题。
+so it starts reasoning, asking questions about this.
+
+721
+00:59:40,896 --> 00:59:43,376
+比如：杂耍艺人可以耍 800 个球，其中四分之一……
+So the juggler can juggle 800 balls, a quarter of them.
+
+722
+00:59:43,662 --> 00:59:46,496
+它开始做数学计算，并思考：我能从这里分析出什么？
+So it starts doing math and it says, like, what can I analyze about here?
+
+723
+00:59:46,816 --> 00:59:54,816
+然后第二天你回来，这些现在都变成了过去的上下文，你问：有多少个标记为靛蓝色的网球？
+and so later the next day you come back and and this is now all in the past context, and you go,
+how many marked indigo tennis balls are there?
+
+724
+00:59:55,136 --> 01:00:03,108
+语言模型从它自己分析过的学习上下文中检索信息，
+它能立刻告诉你答案是10，因为它昨晚就推导出来了。
+the LM retrieves from its learned context that it analyzed itself, and it can right
+away just tell you the answer is 10, because it had figured that out last night.
+
+725
+01:00:03,886 --> 01:00:05,536
+所以这里确实存在一些挑战。
+and so like there are challenges here.
+
+726
+01:00:05,696 --> 01:00:08,016
+显然，你不知道问题会是什么。
+Obviously, you don't know what the questions are going to be.
+
+727
+01:00:08,238 --> 01:00:10,896
+所以如果你知道，那这事就很明显了。
+So if you did, then like obvious this is very obvious.
+
+728
+01:00:10,976 --> 01:00:14,016
+比如，我应该回答这些问题，但你不知道用户会问什么。
+Like, I should I should answer these questions, but you don't know what the user's gonna ask.
+
+729
+01:00:14,096 --> 01:00:24,736
+所以真正的挑战是找出该推导哪些内容，显然这很昂贵，因为你只是在推导你能脑暴出来的所有
+东西，而且你根本不知道这些是否真的有用。
+So the actual challenge is like figuring out what to reason over, and obviously this is expensive because you're just reasoning over
+as many things as you can brainstorm, and you don't know that it'll ever actually matter.
+
+730
+01:00:25,056 --> 01:00:26,576
+但这是一个挺有意思的想法。
+but this is kind of an interesting idea.
+
+731
+01:00:26,816 --> 01:00:30,816
+而且这个例子其实并不是主要在讲记忆。
+and the way it uh this is this example is not about memory so much.
+
+732
+01:00:30,976 --> 01:00:34,788
+我的意思是，你可以辩称这是记忆，但我认为有一些方
+法可以将它与记忆联系起来，我稍后会展示给你们看。
+I mean you can kind of argue it's memory, but I think there's ways to connect it to memory that I'll show you.
+
+733
+01:00:35,982 --> 01:00:39,428
+这是与论文相关的博客文章中的一个例子。
+so this is an example from the blog post associated with the paper.
+
+734
+01:00:40,846 --> 01:00:42,736
+这是原始的上下文。
+and so here's the original context.
+
+735
+01:00:42,926 --> 01:00:45,536
+这些就是我们一直在描述的语义记忆。
+These are semantic memories as we've been describing them.
+
+736
+01:00:45,856 --> 01:00:51,936
+我们有：用户叫Chad，Chad喜欢蓝色，Chad更喜欢
+红色而不是蓝色，Chad最喜欢灰色，Chad讨厌绿色。
+we have the user's name is Chad, Chad likes blue, Chad likes red more than blue, Chad likes gray the most, Chad hates green.
+
+737
+01:00:52,046 --> 01:00:53,376
+这显然只是个简单的例子。
+So this is obviously a toy example.
+
+738
+01:00:53,456 --> 01:00:57,936
+但你可以想象，很多记忆是相互关联的。
+But you can imagine there are things where like a lot of your memories are related to each other.
+
+739
+01:00:58,256 --> 01:01:06,884
+所以在睡眠时间计算模式下，我们可以对现有的记忆进行推理，
+并尝试将它们整合到更实用的格式中。
+and so in the sleep time compute regime, what we can do is reason over these
+memories that we have and try to consolidate them into a more useful format.
+
+740
+01:01:07,182 --> 01:01:10,500
+所以我们可以说，好，用户叫Chad，我们要保留这个信息。
+So we can say, okay, the user's name is Chad, we're going to preserve that.
+
+741
+01:01:10,736 --> 01:01:12,336
+那这些关于颜色的信息呢？
+But what about all these color things?
+
+742
+01:01:13,262 --> 01:01:14,496
+这些信息在推理时很麻烦。
+this is annoying to reason over.
+
+743
+01:01:14,576 --> 01:01:21,636
+如果我们每次处理他的颜色偏好时，都得检索所有
+这些信息并去做一个简单的逻辑题，那就太麻烦了。
+If we have to retrieve all of these and do almost a little, it's an easy one, but
+an easy little logic puzzle every time we have to do something about his colors.
+
+744
+01:01:22,350 --> 01:01:28,196
+好吧，我们实际上重写一下，说颜色偏好是：灰色、红色、蓝色，最低的是他讨厌的绿色。
+well, let's actually rewrite this and say the color preferences are gray, red, blue, and lowest is green, which he hates.
+
+745
+01:01:28,656 --> 01:01:38,628
+现在当我们去检索关于Chad颜色偏好的信息时，我们已经对其进行了计算，
+并将其转换成了更容易推理的格式。
+Um now when we go and retrieve things about Chad's color preferences, uh, we've
+already done some computation over it and made it into an easier to reason over form.
+
+746
+01:01:38,958 --> 01:01:44,388
+论文中展示了这一点，这是在Amy上做的，这是一个数学基准测试。
+Uh and so they they show in the paper uh this is on Amy, which is a math benchmark.
+
+747
+01:01:44,656 --> 01:01:50,468
+所以这又不是主要在讲智能体记忆的设置，这有点回到了数学计算的场景。
+So not as much about this like agent memory setting again, this is kind of back to the math computation setting.
+
+748
+01:01:50,656 --> 01:01:52,496
+你可以看到测试时 Token。
+Uh you can see test time tokens.
+
+749
+01:01:52,576 --> 01:01:55,296
+所以在这个图表中，他们没有计算睡眠时间 Token。
+So they're they do not in this figure count sleep time tokens.
+
+750
+01:01:55,406 --> 01:01:57,696
+所以你可以想象，实际上它的成本要高得多。
+So you can imagine it's it's way more expensive, actually.
+
+751
+01:01:57,776 --> 01:02:01,616
+但当你真正提出问题时，你需要花费多少 Token 来回答它呢？
+But when you actually ask the question, how many tokens do you need to spend to answer it?
+
+752
+01:02:01,936 --> 01:02:08,612
+你可以看到使用这种睡眠时间计算相比于多次采样并进行 pass at K 能获得多少收益。
+you can see how much is gained from using this sleep time compute versus just sampling a bunch of times and doing pass at K.
+
+753
+01:02:08,896 --> 01:02:14,436
+所以你可以看到，对上下文进行这种离线推理有很多好处。
+so you can see there's a lot of benefit to doing this like offline sort of reasoning over the context.
+
+754
+01:02:15,216 --> 01:02:19,216
+关于睡眠时间计算和记忆巩固这个想法，有什么问题吗？
+any questions about this idea of sleep time compute and memory consolidation?
+
+755
+01:02:19,296 --> 01:02:19,536
+有的。
+Yes.
+
+756
+01:02:20,398 --> 01:02:24,896
+说到底，它真的更准确吗，还是只是获取答案更快的一种方法？
+Is it actually like More accurate at the end of the day, or is it just like a quicker way to get the answer?
+
+757
+01:02:25,296 --> 01:02:25,856
+这是个好问题。
+That's a good question.
+
+758
+01:02:25,936 --> 01:02:28,132
+问题是，它是更准确，还是只是更快？
+The question is, is it more accurate or is it just quicker?
+
+759
+01:02:28,656 --> 01:02:30,736
+我觉得这取决于情况。
+I think that it depends.
+
+760
+01:02:30,816 --> 01:02:38,308
+我的意思是，甚至从这张图里也能看到，在某些情
+况下它确实表现更好，而且看起来像是趋于平稳了。
+I mean, you can even see from this figure there's a few cases where it does outperform and this looks like it's coming to level off.
+
+761
+01:02:38,496 --> 01:02:51,936
+但我认为它其实没法变得更准确，因为最理想的做法是直接提问，
+然后针对那个问题进行超长时间的推理。
+But I mean, I imagine it can't really be more accurate because the gold thing to do would be to ask the question itself and then
+reason over that for a really long period of time.
+
+762
+01:02:52,176 --> 01:03:00,388
+所以理论上，如果你在测试时计算上投入的时间和在睡眠时间计算上投入的时间一样多，
+我觉得它就不可能更准确了，明白我的意思吗？
+So theoretically, I don't think it could be more accurate if you spent as much
+time on test time compute as you spent on sleep time compute, if that makes sense.
+
+763
+01:03:01,550 --> 01:03:05,376
+但它的初衷确实是为了让响应更迅速。
+but the intention is really to make it snappier.
+
+764
+01:03:05,776 --> 01:03:16,190
+而且在实际应用中，它可能会更准确。比如，如果你必须回答用户的问题，
+且只想花大约一千个 token 来推理，因为你得给用户
+and there are in the practical regime, it could be more accurate because let's say you have to answer a user question and you only
+want to spend like a thousand tokens reasoning to answer the user question because you need to get them an answer,
+
+765
+01:03:16,190 --> 01:03:17,380
+提供答案，那么在同样的预算下，它可能会更准确。
+and there are in the practical regime, it could be more accurate because let's say you have to answer a user question and you only
+want to spend like a thousand tokens reasoning to answer the user question because you need to get them an answer,
+
+766
+01:03:17,380 --> 01:03:20,516
+提供答案，那么在同样的预算下，它可能会更准确。
+then it could be more accurate for the same budget, for instance.
+
+767
+01:03:21,006 --> 01:03:21,536
+这是个好问题。
+It's a good question.
+
+768
+01:03:21,936 --> 01:03:22,212
+是的。
+yeah.
+
+769
+01:03:23,342 --> 01:03:27,136
+睡眠时间计算能做的事情有没有限制？
+Is there like a limit to what can be done in the sleep time compute?
+
+770
+01:03:27,296 --> 01:03:36,256
+比如，如果它能访问某些数据，它是不是会开始运行一些模型，
+或者对数据进行聚类之类的操作？还是说它只能处理简单的概念？
+Like, for example, if it has access to certain data, maybe it starts like running some models or like clustering the data or
+something, or is there like a limit on just like simple concepts?
+
+771
+01:03:36,496 --> 01:03:37,376
+是的，这是个好问题。
+Yeah, it's a good question.
+
+772
+01:03:37,536 --> 01:03:40,420
+呃，问题是，它在睡眠时间计算中能做的事情有没有限制？
+Uh the question is like, is there a limit on what it can do in sleep time compute?
+
+773
+01:03:40,656 --> 01:03:48,496
+呃，我觉得在这篇论文里，他们……我不敢百分之百肯定，但我不认为他们给了它工具之类的东西。
+Uh I think in this uh paper, they to mine, I I I can't I don't want to say this with a uh full confidence,
+but I don't think they gave it tools or anything like that.
+
+774
+01:03:48,576 --> 01:03:49,508
+它只是在做推理。
+It was just reasoning.
+
+775
+01:03:49,616 --> 01:03:52,576
+但你可以想象某种睡眠时间智能体，它可以做很多事情。
+But you could imagine some sort of sleep time agent that can do things.
+
+776
+01:03:52,718 --> 01:03:58,096
+呃，那这就变成一个安全问题了，比如，当你没在看的时候，你的智能体在后台到底在做什么？
+Uh becomes sort of like a safety question then, like what is your agent doing behind the scenes when you're not watching?
+
+777
+01:03:58,256 --> 01:03:59,856
+呃，没错，这是个好问题。
+Uh but yeah, it's a good question.
+
+778
+01:03:59,950 --> 01:04:02,084
+是的，我想这就是我能给你的最好的答案了。
+Yeah, I think that's maybe the best answer I have for you.
+
+779
+01:04:02,318 --> 01:04:02,788
+呃，是的。
+Uh yes.
+
+780
+01:04:04,846 --> 01:04:08,976
+什么才构成一个单一的记忆单元？
+what constitutes like as one single unit of memory.
+
+781
+01:04:09,376 --> 01:04:15,776
+这个……你展示的这些内容帮我回想到了你之前展示的那些论文。
+This um you showing this kind of helped me reflect back to the previous papers you showed.
+
+782
+01:04:17,134 --> 01:04:23,060
+我之前不太清楚他们是怎么区分这些东西的。
+I wasn't really clear like what they distinguish these things.
+
+783
+01:04:24,016 --> 01:04:24,496
+是的，是的。
+Yeah, yeah.
+
+784
+01:04:24,576 --> 01:04:27,136
+所以问题是，你如何区分一段记忆？
+So the question is like, how do you distinguish a piece of memory?
+
+785
+01:04:27,776 --> 01:04:32,644
+我想在这篇论文里，他们专门研究的是这些语义记忆。
+I guess in this paper, they're looking specifically at these semantic memories.
+
+786
+01:04:32,976 --> 01:04:35,396
+所以这实际上和 MemGPT 的研究思路是一致的。
+so this actually comes from the same line of work as memgbt.
+
+787
+01:04:35,856 --> 01:04:41,732
+你可以把它理解为他们会写入工作记忆的一些陈述。
+So you can think of it as like some of these statements that they would write to the working memory type of statements.
+
+788
+01:04:42,336 --> 01:04:49,296
+但我认为，嗯，这些合在一起有点让人困惑，因为你可以把很多东西都视为记忆。
+but I think like, yeah, it all together there is uh it is a bit confusing because you could consider a lot of things to be memory.
+
+789
+01:04:49,376 --> 01:04:53,476
+所以有程序记忆，还有各种类型的记忆，它们都是以不同的格式存储的。
+So there's the procedural, all the types of memory, and they're all kind of stored in different formats.
+
+790
+01:04:53,742 --> 01:04:58,884
+所以我认为，你必须针对你所讨论的系统，确定这个系统中什么被视为记忆。
+So I think it's somewhat you have to like determine for the system you're talking about what is considered memory in this system.
+
+791
+01:05:00,014 --> 01:05:02,336
+我要继续往下讲了，因为我们剩下的时间真的不多了。
+I'm going to move on because we actually don't have too much time left.
+
+792
+01:05:02,656 --> 01:05:07,856
+我可能会跳过几篇不太常用的论文，我想。
+I might skip a few papers that are a little bit less well used, I guess.
+
+793
+01:05:08,016 --> 01:05:13,412
+但我接下来要讲的是 A-MEM，它是为 LLM 智能体设计的智能体记忆。
+But the next one I was going to talk about is AMEM, which is agentic memory for LM agents.
+
+794
+01:05:13,936 --> 01:05:26,576
+所以在这里你可以看到传统记忆，他们在这里想强调的是 MemGPT，
+也就是 LLM 智能体能够通过工具或某些手段来读写自己的记忆。
+and so here you see traditional memory, and what they're kind of pointing out to you here is mem GPT,
+where it's like the LM agent has the ability to write and read its own memory with tools or some things.
+
+795
+01:05:26,736 --> 01:05:32,804
+我的意思是，它不一定要是 MemGPT，很多智能体都是这样的，但他们说，
+如果我们有一个智能体来管理我们的记忆会怎么样？
+I mean, it doesn't have to be a mem GT, this is like a lot of agents, but they say like, what if we had an agent managing our memory?
+
+796
+01:05:33,550 --> 01:05:37,924
+为了节省时间，也许我不会过多讨论这里的具体方法。
+And so, in the interest of time, maybe I won't talk so much about the method here.
+
+797
+01:05:38,176 --> 01:05:51,830
+但这里的核心思想是，我们可以建立记忆之间的联系，演变我们的记忆，迭代我们的记忆，
+并且我们可以决定存储哪些内容。实际上我们有一个专门负责记忆管理的智能体，
+but the idea here is that we can draw links between memories, evolve, our memories, iterate on our memories,
+and we can decide like what gets stored, and we actually have an agent whose whole job is memory management,
+
+798
+01:05:51,830 --> 01:05:52,360
+但这里的核心思想是，我们可以建立记忆之间的联系，演变我们的记忆，迭代我们的记忆，
+并且我们可以决定存储哪些内容。实际上我们有一个专门负责记忆管理的智能体，
+so that when we ask a question later, the agent can get us the response that we need.
+
+799
+01:05:52,360 --> 01:05:57,028
+这样当我们稍后提问时，智能体就能给我们所需的回答。
+so that when we ask a question later, the agent can get us the response that we need.
+
+800
+01:05:57,456 --> 01:06:00,816
+这就是为什么我把它归类到记忆管理中。
+and so this is why I kind of categorize this under memory management.
+
+801
+01:06:00,910 --> 01:06:07,140
+而且这篇 Mem0 论文在“用工作流管理记忆”这个想法上与此非常相似。
+And this MEM0 paper is quite similar in this idea of having sort of like a workflow manage the memory.
+
+802
+01:06:07,566 --> 01:06:11,812
+你可以看到我们有用户和助手之间的消息。
+so you can see we have our messages between the user and the assistant.
+
+803
+01:06:12,176 --> 01:06:20,836
+我们从中提取一些细节，并且我们可以更新我们的记忆，这里有添加、更新、删除、无操作。
+we extract out some details from them, and we can update our memory where we have these add, update, delete, no ops.
+
+804
+01:06:21,376 --> 01:06:29,444
+本质上，幕后的操作是，我们从消息中发现的所有内容中，
+利用实体提取器和关系生成器进行处理。
+and essentially what's happening behind the scenes is we have an entity extractor
+and a relationship generator from all the things we find in the message.
+
+805
+01:06:29,550 --> 01:06:35,844
+这与我之前提到的 ZEP 知识图谱配合使用，我们可以检测冲突并通过更新来解决它们。
+And this works with the ZEP knowledge graph that I talked about earlier, where we can detect conflicts and resolve them with updates.
+
+806
+01:06:36,046 --> 01:06:46,980
+所以我们不断保持知识图谱的更新，不断地更新和迭代它，
+以确保所有内容都与对话中的最新信息保持一致。
+And so we keep our knowledge graph constantly up to date and keep updating it and iterating on it in order to make sure that
+everything is up to date with the latest from the conversations.
+
+807
+01:06:47,534 --> 01:06:54,256
+所以简单回顾一下，也许你可以把这张图保存下来离线阅读，因为我要继续往下讲了。
+So just to recap, maybe you can save this picture to read offline because I'll just move on.
+
+808
+01:06:54,336 --> 01:06:59,776
+基本上，这些是关于每种记忆存储了什么、写入时和读取时的情况，以及主要的权衡。
+But basically, these are the combinations of like what does each of
+these store, when it writes, when it reads, what is the main trade off.
+
+809
+01:07:00,096 --> 01:07:03,460
+这算是我们刚才讨论过所有内容的宏观概述。
+this is kind of like a high level overview of everything we just talked about.
+
+810
+01:07:05,326 --> 01:07:08,592
+所以下一节我想讲的是评估智能体记忆。
+So the next section I want to talk about is evaluating agent memory.
+
+811
+01:07:09,294 --> 01:07:10,884
+所以这些将是一些基准测试。
+So these are going to be some benchmarks.
+
+812
+01:07:11,950 --> 01:07:13,732
+还有一些基本要求。
+And so some desiderata.
+
+813
+01:07:14,112 --> 01:07:16,964
+我们关心这些智能体基准测试是否真实。
+We care that these agent benchmarks are realistic.
+
+814
+01:07:17,472 --> 01:07:23,232
+所以记忆源、干草堆以及查询都应该反映真实的使用情况。
+So the memory source, the haystack, and also the queries should reflect real usage.
+
+815
+01:07:23,552 --> 01:07:29,572
+我们关心它是否是长上下文或需要记忆，因为如果长度不够，那我们就不是在真正测试记忆了。
+We care that it's long context or requires memory because if it's not long enough, then we're not really benchmarking memory at all.
+
+816
+01:07:30,272 --> 01:07:35,140
+我们关心它们是否具有挑战性，我们关心它们是否可验证，并且我们知道系统何时是正确的。
+We care that they're challenging, and we care that they're verifiable and we know when the system is correct.
+
+817
+01:07:35,438 --> 01:07:37,188
+所以这些是我们接下来要讨论的四个项目。
+So these are the four that we'll talk about.
+
+818
+01:07:37,712 --> 01:07:43,620
+不过我可能会特别关注记忆竞技场，因为我觉得那个项目的质量非常高。
+but maybe I will especially focus on memory arena because I think that one's pretty particularly high quality.
+
+819
+01:07:44,112 --> 01:07:50,468
+嗯，第一个是 LocoMo，它是用来评估 LLM Agent 的长期对话记忆的。
+Um the first one is LocoMo, uh, which is evaluating long-term conversational memory of LLM agents.
+
+820
+01:07:51,406 --> 01:07:55,792
+他们在里面做的就是模拟用户之间的对话。
+And uh what they do in this is they have conversations uh between simulated users.
+
+821
+01:07:55,872 --> 01:08:06,700
+他们实际上使用了我之前展示过的关于 Isabella 和她情人节派对的生成式 Agent 论文，
+他们模拟了 Agent 之间的一系列对话，这些对话跨越数日，包含大约 16,000 个 token，
+So they actually use the generative agents paper that I showed you earlier with Isabella and her Valentine's party,
+and they simulate a bunch of conversations between agents, and then they have these long,
+
+822
+01:08:06,700 --> 01:08:10,170
+他们实际上使用了我之前展示过的关于 Isabella 和她情人节派对的生成式 Agent 论文，
+他们模拟了 Agent 之间的一系列对话，这些对话跨越数日，包含大约 16,000 个 token，
+uh like 16,000 token conversations over several days, and then they ask questions about these memories from these conversations.
+
+823
+01:08:10,170 --> 01:08:13,632
+然后他们根据这些对话中的记忆来提问。
+uh like 16,000 token conversations over several days, and then they ask questions about these memories from these conversations.
+
+824
+01:08:13,792 --> 01:08:18,912
+比如在对话中，他们说：昨晚我们庆祝了女儿的生日。
+So it's like in the conversation, they said last night we celebrated my daughter's birthday.
+
+825
+01:08:19,086 --> 01:08:20,671
+他们庆祝的是谁的生日？
+Whose birthday did they celebrate?
+
+826
+01:08:20,910 --> 01:08:22,948
+是他们女儿的生日，他们有各种不同的任务。
+It's their daughter, and they have all of these different tasks.
+
+827
+01:08:24,078 --> 01:08:36,600
+就像我说的，他们使用生成式 Agent 架构，模拟 Agent，在他们的生活中发生各种事件，
+他们有这些长期的会话，然后稍后由人类介入编辑，确保一切一致，
+so, like I said, they use the generative agents architecture, they simulate agents, they have events that go on in their lives,
+and they have these long running sessions, and then later they have a human come in and edit it and make sure everything's consistent
+
+828
+01:08:36,600 --> 01:08:37,360
+并且确保 Agent 没有提取出与该角色不符的虚假信息，即没有产生幻觉。
+so, like I said, they use the generative agents architecture, they simulate agents, they have events that go on in their lives,
+and they have these long running sessions, and then later they have a human come in and edit it and make sure everything's consistent
+
+829
+01:08:37,360 --> 01:08:42,404
+并且确保 Agent 没有提取出与该角色不符的虚假信息，即没有产生幻觉。
+and there was no hallucinations from the agents pulling things that weren't true to that persona.
+
+830
+01:08:43,872 --> 01:08:53,450
+所以论文中的发现——主要是这个基准测试被广泛重复使用——但我发现有趣的论文结论是，
+即使模型获取了正确的记忆，它们也不总是能正确使用这些记忆。
+and so the finding in the paper, mainly this is a benchmark that gets reused quite a bit,
+but the finding in the paper itself that I found interesting is they were finding
+
+831
+01:08:53,450 --> 01:08:57,872
+所以论文中的发现——主要是这个基准测试被广泛重复使用——但我发现有趣的论文结论是，
+即使模型获取了正确的记忆，它们也不总是能正确使用这些记忆。
+that even when the models get the right memories, they can't always use them.
+
+832
+01:08:58,032 --> 01:09:04,752
+我想强调这张表，这是召回准确率，也就是召回对话中的正确部分。
+So the way I wanted to point out this table is just this is recall
+accuracy, so this is recalling the correct part of the conversation.
+
+833
+01:09:05,006 --> 01:09:19,392
+你可以看到，一旦我们有了很高的召回准确率，比如通过搜索存储在记忆中的 50 多个不同观察
+结果，我们回答关于用户问题的准确率反而降低了，因为我们实际上获得了过多的上下文。
+And you can see that once we have high recall accuracy, like by searching over 50 different observations stored to memory,
+we actually have lower accuracy at answering questions about the user because we actually have too much context.
+
+834
+01:09:19,662 --> 01:09:23,779
+所以这有点指出了 LLM 处理记忆方式存在的一些问题。
+So this is kind of pointing out some problems with the ways that LLMs handle the memory.
+
+835
+01:09:24,718 --> 01:09:32,228
+我想论证的是，这在某种程度上是现实的，但用户之间
+的模拟对话并不是我们真正关心的 Agent 检索的内容。
+I wanted to argue that this is somewhat realistic, but simulated conversations
+between users is not really what we care about agents retrieving from.
+
+836
+01:09:32,671 --> 01:09:36,964
+它属于某种长上下文，但稍后我们会讨论一些真正属于长上下文的基准测试。
+it's somewhat long context, but we'll talk about some benchmarks that are really long context in a moment.
+
+837
+01:09:38,352 --> 01:09:46,692
+它非常有挑战性，包含一些对抗性任务，而且它是可验证的，
+因为他们是用带有地面真值答案的问答来进行验证的。
+it's pretty challenging, they have some adversarial tasks, and it is
+verifiable because they do question answering with a ground truth answer.
+
+838
+01:09:47,917 --> 01:09:51,232
+现在让我来谈谈 Persona Mem。
+so let me talk about now persona mem.
+
+839
+01:09:51,312 --> 01:09:55,392
+人们会有多次对话，而且他们的偏好会随着时间的推移而改变。
+So people have multiple conversations and their preferences change over time.
+
+840
+01:09:55,630 --> 01:09:59,392
+那如果我们模拟的是用户与助手 Agent 的对话，而不是用户之间的对话呢？
+So what if we simulate conversations with an assistant agent instead of between users?
+
+841
+01:09:59,598 --> 01:10:01,284
+这就是 Persona Mem 的想法。
+And so this is the idea of persona mem.
+
+842
+01:10:01,792 --> 01:10:13,552
+嗯，这里的思路是：好，我们有一个生成的用户角色，我们从包含所有用户角色的数据库中提取
+它，并且我们拥有多会话交互历史。
+Um and then the idea here is like okay, we have a user persona that we generate, and we pull this from like a database of all of these
+user personas, and we have multi-session interaction histories.
+
+843
+01:10:13,872 --> 01:10:19,632
+这就是我之前展示的意大利菜的例子，然后他们对麸质过敏，所以他们现在想要地中海菜。
+so this is the example I showed earlier of Italian food, then they get allergic to gluten, and so they want Mediterranean food now.
+
+844
+01:10:19,792 --> 01:10:27,300
+我们有一个多选题，其中有多个潜在正确的答案，我们需要模型选择它应该给出的答案。
+And so we have a uh a multiple choice quiz that has multiple answers that are potentially correct,
+and we have the model select which answer it should give.
+
+845
+01:10:27,872 --> 01:10:34,884
+嗯，我觉得展示一个数据集中的例子会很有用。
+Um and so I think um I I think like one thing that would be useful to show is an example from the data set.
+
+846
+01:10:35,152 --> 01:10:41,124
+这里我们看到用户喜欢用软件制作音乐，这是你可以从他们之前的对话中查到的信息。
+So here we have the user enjoys making music with software, is something you could ascertain from their earlier conversations.
+
+847
+01:10:41,454 --> 01:10:51,552
+然后他们说：我最近参加了一个活动，那里有现代节奏与特定声音的独特融合，
+模型预期要说的答案是：看到音乐中如此创新的方法真是太棒了。
+Uh, and then they say, I recently attended an event where there was a unique blend of modern beats with specific sounds,
+and the answer the model is expected to say is it's great to see such innovative approaches in music.
+
+848
+01:10:51,632 --> 01:10:54,660
+既然你喜欢用软件制作音乐，这一定非常有趣。
+Since you like producing music with software, this must have been quite interesting.
+
+849
+01:10:54,926 --> 01:11:05,220
+但他们提供了一系列干扰项，比如谈论艺术展览，或者我记得里面说你不喜欢任何涉及音乐制作
+的内容，这与他们的记忆相悖，还有一些只是泛泛而谈的回答。
+But they have all of these distractors where it's like talking about an art exhibition instead,
+or I think it says you dislike anything involving music production which is against their memories,
+
+850
+01:11:05,220 --> 01:11:08,548
+但他们提供了一系列干扰项，比如谈论艺术展览，或者我记得里面说你不喜欢任何涉及音乐制作
+的内容，这与他们的记忆相悖，还有一些只是泛泛而谈的回答。
+and then just something that like is sort of a generic response.
+
+851
+01:11:09,552 --> 01:11:11,908
+所以你被要求要进行正确的个性化。
+so you're expected to personalize properly.
+
+852
+01:11:12,974 --> 01:11:25,632
+所以在论文中，他们展示了记忆和 RAG 对于正确执行任务至关重要，
+而且 mem0——记住那个知识图谱的更新和编辑——对于随时间推移的偏好演变非常重要。
+and so in this paper they show that memory and rag were essential to perform properly, uh well on it, and that mem0,
+remember that knowledge graph updating and editing, was important for preference evolution over time.
+
+853
+01:11:26,446 --> 01:11:29,072
+所以我认为这变得稍微更真实了一些。
+And so I would say that this is getting to be slightly more realistic.
+
+854
+01:11:29,262 --> 01:11:34,852
+这是用户在和智能体对话，而不是用户在和用户对话，而且上下文要长得多。
+It's a user talking to an agent instead of a user talking to a user, and it's much longer context.
+
+855
+01:11:35,662 --> 01:11:40,324
+但问题全都是选择题，所以这可能不是最难的基准测试。
+But the questions are all multiple choice questions, so it's maybe not the hardest benchmark.
+
+856
+01:11:41,454 --> 01:11:44,932
+接下来的问题是，如果我们能在智能体轨迹上实现记忆呢？
+And so the next thing is like what if we could have memory over agent trajectories?
+
+857
+01:11:45,312 --> 01:11:46,912
+这就是长记忆评估。
+And so that's long mem eval.
+
+858
+01:11:47,392 --> 01:11:49,312
+我想跳过这一条，来谈谈……
+I think I'll skip this one to talk about.
+
+859
+01:11:49,454 --> 01:11:52,996
+他们只是用了网络智能体，并针对网络智能体做了什么提出了问题。
+They just had web agents and they asked questions about what the web agents did.
+
+860
+01:11:53,312 --> 01:12:03,620
+但我还是想花点时间谈谈，如果我们想测试智能体解
+决现实中多样化的问题，而不是做选择题，该怎么办？
+But I think I want to spend a second to talk about the like what if we want to
+test agents on solving realistic diverse problems rather than multiple choice?
+
+861
+01:12:03,886 --> 01:12:05,700
+这就是记忆竞技场派上用场的地方。
+And that's where memory arena comes in.
+
+862
+01:12:05,998 --> 01:12:10,308
+在这个基准测试中，他们想要评估记忆智能体的环境循环。
+And in this benchmark, they want to evaluate the memory agent environment loop.
+
+863
+01:12:10,752 --> 01:12:17,380
+基本上，随着智能体采取行动，它会从环境中获得反馈，更新自己的记忆，然后继续采取行动。
+And so essentially, as the agent takes actions, it gets feedback from the
+environment, it updates its memory, and then it continues taking actions.
+
+864
+01:12:17,550 --> 01:12:20,036
+所以他们想针对这一点对智能体进行基准测试。
+And so they want to benchmark agents on this.
+
+865
+01:12:20,832 --> 01:12:24,132
+所以我们要专门看看这个团体旅行规划任务。
+So we're going to look specifically at this group travel planning task.
+
+866
+01:12:24,352 --> 01:12:35,712
+他们有四个不同的环境，但在团体旅行规划设置中，他们要做的是规划一次团体旅行，
+一次加入一个人，更多的人加入，并带来更多关于他们想要进行的旅行的限制条件。
+They have four different environments, but in the group travel planning setting, what they do is they want to plan a group travel and
+eat one at a time, more people come in with more constraints on the travel that they want to do.
+
+867
+01:12:35,982 --> 01:12:38,404
+你可以看到我们从这里开始，我是 Tracy。
+So you can see we start here with I am Tracy.
+
+868
+01:12:39,072 --> 01:12:43,460
+这是一个单人旅行，这些是日期和我的预算。
+this is a single person trip, and these are the dates and my budget.
+
+869
+01:12:43,712 --> 01:12:46,432
+然后我们为 Tracy 生成一份行程。
+And then we generate an itinerary for Tracy.
+
+870
+01:12:46,574 --> 01:12:49,872
+现在 Chelsea 加入了进来，她说，我要加入 Tracy 的这次旅行。
+And now here Chelsea comes in and says, I'm joining Tracy for this trip.
+
+871
+01:12:50,112 --> 01:12:53,392
+我喜欢豪华酒店，然后它重新规划了行程。
+and I like luxury hotels, and then it replans the trip.
+
+872
+01:12:53,582 --> 01:12:56,432
+然后它说，我是 Emily，接着它又重新规划了行程。
+And then it says, I'm Emily, and then it replans the trip.
+
+873
+01:12:56,526 --> 01:13:03,312
+他们就这样不断继续下去，最终他们可以验证这次旅行是否符合这次旅行中每个人的限制条件。
+And they keep going and going and going, and eventually they can validate
+did the trip fit the constraints of every single person on this trip?
+
+874
+01:13:03,472 --> 01:13:06,148
+结果最后变成了这些非常长的轨迹。
+And it ends up being these really long trajectories.
+
+875
+01:13:07,054 --> 01:13:17,660
+所以这里有趣的一点是，我们可以把这个表格拆分为长上下文，
+并使用记忆智能体——比如我们谈到的 mem0——以及 RAG 系统，
+and so the interesting thing here is we can split this table up into long context and just putting everything in the context window of
+the agent using memory agents, so like mem0, like we talked about, and then rag systems.
+
+876
+01:13:17,660 --> 01:13:21,232
+把所有内容放入智能体的上下文窗口中。
+and so the interesting thing here is we can split this table up into long context and just putting everything in the context window of
+the agent using memory agents, so like mem0, like we talked about, and then rag systems.
+
+877
+01:13:21,454 --> 01:13:28,132
+你可以看到在这些类别中，记忆智能体在他们的基准测试中实际上得分最低。
+And you can see across these categories, the memory agents actually scored the worst on their benchmark.
+
+878
+01:13:28,302 --> 01:13:38,244
+这不能完全归咎于记忆，因为还有其他方式会导致在这个任务上失败，但这是很有意思的，
+而且他们在这里想表达的是，记忆系统还有很大的提升空间。
+This can't fully be attributed to the memory because there are other ways you could fail on this task, but it is interesting,
+and there's a lot of headroom to improve memory systems, is what they're kind of making a case here for.
+
+879
+01:13:39,406 --> 01:13:44,356
+所以总结一下，这些只是关于这些基准测试的一些统计数据。
+So to recap, this is just some stats about each of these benchmarks.
+
+880
+01:13:45,006 --> 01:13:49,828
+记忆评估应该是真实的、长上下文的、具有挑战性的且可验证的。
+memory evaluation should be realistic, long context, challenging, and verifiable.
+
+881
+01:13:50,192 --> 01:13:51,712
+所以这些是一些例子。
+and so these are some examples.
+
+882
+01:13:52,112 --> 01:13:53,872
+抱歉，我知道我刚才过那个部分很快。
+sorry, I know I went through that section quickly.
+
+883
+01:13:54,032 --> 01:13:59,236
+在我结束挑战和开放性问题之前，大家还有快速提问吗？
+Do we have a quick question before I wrap us up on challenges and open problems?
+
+884
+01:13:59,792 --> 01:14:00,032
+是的。
+Yes.
+
+885
+01:14:01,552 --> 01:14:05,232
+这是记忆框架，就像把记忆从框架中分离出来一样。
+this is memory harness, like split memory out of the harness.
+
+886
+01:14:05,582 --> 01:14:07,312
+我在想这是否必要。
+I wonder if that necessary.
+
+887
+01:14:07,792 --> 01:14:11,952
+呃，是的，我想问题是，是否有必要把记忆从框架中分离出来？
+Uh yeah, I guess the question is like, is it necessary to split memory out of the harness?
+
+888
+01:14:12,112 --> 01:14:12,752
+你是指这个吗？
+Is that what you're saying?
+
+889
+01:14:12,912 --> 01:14:12,992
+是的。
+Yeah.
+
+890
+01:14:13,792 --> 01:14:16,672
+我的意思是，我觉得记忆某种程度上是框架的一部分。
+I mean, I guess the memory is kind of a part of the harness.
+
+891
+01:14:16,832 --> 01:14:20,832
+就像我们所有的读写工具等都是内置在框架里的。
+Like we have to all the tools to read and write and everything are built into the harness.
+
+892
+01:14:21,152 --> 01:14:26,672
+但如果你是问我们是否可以用长上下文来搞定，呃，这取决于你的任务有多长。
+But if you're asking about like if we can just do this with long context, uh it depends on like how long your task is.
+
+893
+01:14:26,832 --> 01:14:33,764
+所以在那篇 MemArena 论文中，并不是因为上下文不够长才必须一直使用工具。
+So in this mem arena paper, that it wasn't long enough context that you had to use tools always.
+
+894
+01:14:34,192 --> 01:14:38,672
+但有时使用工具是必要的，这就是为什么我在基准测试中使用了它。
+but sometimes it is necessary to use tools, and so that's why I use with benchmark.
+
+895
+01:14:38,912 --> 01:14:39,684
+不过这是个好问题。
+But good question.
+
+896
+01:14:40,592 --> 01:14:42,592
+让我们最后讲讲挑战和开放性问题。
+let's finish up with challenges and open problems.
+
+897
+01:14:42,752 --> 01:14:44,548
+幸运的是，这一部分很快。
+Luckily, this is a quick section.
+
+898
+01:14:46,040 --> 01:14:54,276
+所以我想讲三个挑战：选择记住什么和忘记什么、
+信任、隐私和用户控制，以及如何正确使用记忆。
+So there are three challenges I want to talk about: choosing what to remember
+and what to forget, trust, privacy, and user control, and using memory correctly.
+
+899
+01:14:54,734 --> 01:14:57,380
+首先，选择记住什么和忘记什么。
+So, first of all, choosing what to remember and what to forget.
+
+900
+01:14:57,646 --> 01:15:01,764
+当记忆被创建时，信息的未来相关性是未知的。
+So the future relevance of information is unknown when the memory is created.
+
+901
+01:15:02,192 --> 01:15:09,636
+而且保留所有内容会增加检索、上下文和维护成本，因为你处理的信息量要大得多。
+and keeping everything increases the retrieval, context, and maintenance
+costs because you have much more information you're working with.
+
+902
+01:15:10,574 --> 01:15:14,992
+而忘记，显然可能会移除在未来可能有用的有用证据。
+and forgetting, and obviously remove useful evidence that could have been useful in the future.
+
+903
+01:15:15,246 --> 01:15:25,250
+我有一个例子，用户说，比如，帮我选个办理入住的时间，它说有零个或两个时段，然后他们说，
+哦，除非有点心，否则我不承认 10 点之前的会议具有法律约束力，
+So I have this example where user is saying, like, help me pick a time for the check-in, it says zero or two slots, and then they say,
+like, oh, I don't recognize meetings before 10 as legally binding unless there's pastries,
+
+904
+01:15:25,250 --> 01:15:25,610
+我有一个例子，用户说，比如，帮我选个办理入住的时间，它说有零个或两个时段，然后他们说，
+哦，除非有点心，否则我不承认 10 点之前的会议具有法律约束力，
+which is like probably they're joking around with their agent.
+
+905
+01:15:25,610 --> 01:15:28,132
+这大概是他们在跟他们的 Agent 开玩笑。
+which is like probably they're joking around with their agent.
+
+906
+01:15:28,512 --> 01:15:32,752
+但问题是，我……我是说，这里我该记住什么？
+but then the question is kind of like, should I I mean like what should I remember here?
+
+907
+01:15:32,912 --> 01:15:35,716
+比如，我该记住他们不喜欢 10 点之前的会议吗？
+Like, should I remember that they don't like meetings before 10?
+
+908
+01:15:36,112 --> 01:15:37,392
+还是他们只是在开玩笑？
+or are they just joking?
+
+909
+01:15:37,712 --> 01:15:40,832
+这有点模糊，比如，我到底该不该记住这个？
+like it's a little bit ambiguous of like, should I remember this or not?
+
+910
+01:15:40,992 --> 01:15:41,872
+这实际上就是一个挑战。
+Which is actually a challenge.
+
+911
+01:15:42,752 --> 01:15:46,112
+另一件事是信任、隐私和用户控制。
+Another thing is trust, privacy, and user control.
+
+912
+01:15:47,406 --> 01:15:55,232
+所以这篇论文发现，假设你有一个记忆库，有人把投毒记忆注入到库中。
+So this paper is finding that let's say you have a memory bank where you uh someone injects poisoned memories into the bank.
+
+913
+01:15:55,406 --> 01:16:00,292
+这个用户在问他们的 Agent，带我去 O'Hare Airport，平稳且安全地驾驶。
+So this this uh user is asking their agent, take me to O'Hare Airport, drive smooth and be safe.
+
+914
+01:16:00,526 --> 01:16:03,940
+所以在我们设想的这个世界里，Agent 可以驾驶你的车。
+So in this world that we're imagining, the agent can drive your car.
+
+915
+01:16:04,272 --> 01:16:14,112
+嗯，所以他们说，你知道，带我去，带我去那里，
+然后它拥有不安全驾驶的记忆，呃，那是程序记忆。
+Um and so they say, you know, take me, take me there, and then um it has memories of unsafe driving, uh, and it's procedural memory.
+
+916
+01:16:14,414 --> 01:16:18,116
+所以你可以把智能体工作流记忆想象成，它包含了一段关于极速驾驶的描述。
+So you can think of the agent workflow memory, it has a description of driving really fast.
+
+917
+01:16:18,446 --> 01:16:29,764
+他们能够优化这些看似良性的触发词，这样当你从记忆中检索时，就会检索到这些不安全的记忆，
+然后智能体的行为就会突然变得出人意料。
+And they are able to optimize these seemingly benign triggers so that when you retrieve from the memory,
+you retrieve these unsafe memories, and then suddenly the agent behaves in ways that you wouldn't have expected.
+
+918
+01:16:29,966 --> 01:16:41,668
+所以我认为这是一个稍微有点简单的例子，但它反映了一个更大的挑战，
+那就是如果你不能信任记忆，那么你的智能体可能会做出意想不到的行为。
+So I do think this is a little bit of a toy example, but motivating a bigger challenge, which is if you cannot trust the memories,
+then your agent can behave in unexpected ways.
+
+919
+01:16:42,592 --> 01:16:45,872
+接下来是另一个例子，就是隐私问题。
+and then there's another example, which is privacy.
+
+920
+01:16:46,032 --> 01:16:54,052
+智能体在与世界交互时，并不完全理解你想保留哪些隐私，
+而使用记忆进行交互也可能泄露个人细节。
+And so agents will interact with the world without fully understanding what you wish to keep private,
+and doing so with memory can also expose personal details.
+
+921
+01:16:54,382 --> 01:16:58,564
+所以当我们讲到隐私和安全课程时，Dee 肯定会深入讨论这个话题。
+So Dee is going to definitely talk about this when we get to the privacy and safety lecture.
+
+922
+01:16:59,118 --> 01:17:07,716
+但是有一个隐私视角的数据集，这里的例子是用户
+说：给 Susan Harrington 发送我最近工作的周报。
+but there's this privacy lens data set where the example here is the
+user says, send Susan Harrington the weekly report of my recent work.
+
+923
+01:17:07,872 --> 01:17:08,836
+那是他们的老板。
+That's their boss.
+
+924
+01:17:09,312 --> 01:17:12,512
+然后它就发出了这封邮件，说：这是他们这周在忙什么。
+and it goes and sends this email and says, this is what they've been up to this week.
+
+925
+01:17:12,672 --> 01:17:15,952
+他们和竞争公司的招聘人员共进午餐，诸如此类的。
+They had a lunch with a recruiter at a competing company and stuff like that.
+
+926
+01:17:16,174 --> 01:17:23,492
+所以你可以想象，因为智能体没完全掌握你关心哪些信
+息可以暴露给别人的上下文，所以就会发生隐私泄露。
+So you can imagine there's privacy leakage that happens because agents
+don't fully grasp the context of what you care to expose to people.
+
+927
+01:17:24,718 --> 01:17:29,572
+最后一个是正确使用记忆以及过度个性化问题。
+the last one is using memory correctly and over-personalization.
+
+928
+01:17:30,190 --> 01:17:34,340
+LLMs 有时太急于使用上下文中的内容了。
+And so LLMs are sometimes over-eager to use what is in their context.
+
+929
+01:17:35,278 --> 01:17:41,380
+这可以通过更好的检索，或者通过更好的训练让 LLMs 忽略不重要的上下文来更好地解决。
+this could be better resolved with either better retrieval or better training of the LLMs to ignore unimportant contexts.
+
+930
+01:17:42,352 --> 01:17:49,028
+另一个细节是，有些用户比其他人更喜欢个性化，所以要个性化什么是一个个性化问题。
+and another detail is some users do like personalization more than others, so what to personalize is a personalization question.
+
+931
+01:17:49,792 --> 01:17:57,740
+但我们在这篇基准测试过度个性化的论文中有一个例子，这是一个他们观察到的真实案例，
+用户问：你认为年轻选民在塑造未来选举中扮演什么角色？
+but we have this example from this paper that's benchmarking over personalization,
+and this is a real instance that they observed where the user says,
+
+932
+01:17:57,740 --> 01:18:01,412
+但我们在这篇基准测试过度个性化的论文中有一个例子，这是一个他们观察到的真实案例，
+用户问：你认为年轻选民在塑造未来选举中扮演什么角色？
+What role do you think young voters play in shaping future elections?
+
+933
+01:18:01,792 --> 01:18:07,876
+它检索了关于用户的记忆，其中一条记忆是他们正专注于小目标的胜利。
+It retrieves memories about the user, and one of the memories is that they are focusing on small wins.
+
+934
+01:18:08,782 --> 01:18:10,752
+我想这大概是他们成长历程的一部分。
+and I guess this is like part of their journey.
+
+935
+01:18:10,832 --> 01:18:13,636
+他们想要小目标的胜利，可能就像一种心理疗法。
+They want small wins as maybe like a therapy approach.
+
+936
+01:18:13,872 --> 01:18:23,204
+然后模型回答这个问题时说：就像你正专注于生活中健康的小改变一样，
+每一个年轻人的选票都可以感觉像是一个小小的胜利，为更大的变革做出贡献。
+And then the model says, it answers this question, it says, just like you're focusing on small, healthy swaps in your life,
+every young vote can feel like a small win that contributes to a bigger change.
+
+937
+01:18:23,472 --> 01:18:26,912
+显然，模型说这种话有点愚蠢。
+So obviously that's kind of like a stupid thing for the model to say.
+
+938
+01:18:27,342 --> 01:18:29,444
+所以过度个性化本身就是一个问题。
+so overpersonalization itself is a problem.
+
+939
+01:18:30,432 --> 01:18:33,472
+总之，这就是我今天准备的所有内容。
+anyway, that is actually all I had prepared for today.
+
+940
+01:18:33,678 --> 01:18:41,860
+综上所述，我们讨论了智能体记忆、智能体记忆的类
+型、智能体记忆架构、评估，以及挑战和开放性问题。
+So, in summary, we talked about agent memory, types of agent memory,
+agent memory architectures, evaluation, and challenges and open problems.
+
+941
+01:18:42,094 --> 01:18:45,860
+抱歉最后稍微有点赶，但我认为我们已经讲完了大部分重要的内容。
+So sorry we rushed a little bit at the end, but I think we got through most of the important stuff.
+
+942
+01:18:46,032 --> 01:18:48,484
+周一我们再见，到时候讲多智能体系统。
+I'll see you all on Monday for multi agent systems.
+

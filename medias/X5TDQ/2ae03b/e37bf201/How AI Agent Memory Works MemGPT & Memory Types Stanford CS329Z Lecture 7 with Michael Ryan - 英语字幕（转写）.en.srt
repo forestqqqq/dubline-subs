@@ -1,0 +1,3584 @@
+1
+00:00:05,614 --> 00:00:15,600
+Today's lecture is on agent memory architectures, which uh should be an exciting subject because many people have been asking me about agent memory, and I think a few people are working on projects related to it.
+
+2
+00:00:15,680 --> 00:00:18,560
+So uh all right, so we're gonna talk about agent memory today.
+
+3
+00:00:18,702 --> 00:00:20,720
+Uh so I have some motivating examples here.
+
+4
+00:00:20,880 --> 00:00:31,440
+Uh first comes from this uh Andon Labs uh Luna agent, uh, which was running a company and had written all these policies about how to handle different situations.
+
+5
+00:00:31,726 --> 00:00:37,604
+And so you can see they have like an employee handbook that this agent had generated about what to do when an employee is late.
+
+6
+00:00:38,080 --> 00:00:40,196
+and then you can see when it's actually deployed.
+
+7
+00:00:40,560 --> 00:00:42,532
+this is somewhere in the memory of the agent.
+
+8
+00:00:42,880 --> 00:00:46,564
+and the employee says, I'm running late, like 45 minutes late or something like that.
+
+9
+00:00:46,800 --> 00:00:51,172
+And the Luna agent just says, No problem at all, just get here.
+
+10
+00:00:51,440 --> 00:00:57,796
+And apparently they claim that this happened many, many, many times, and it never gave them any warnings or any of these things.
+
+11
+00:00:58,000 --> 00:01:00,480
+So sometimes the memory is not always accessed.
+
+12
+00:01:00,654 --> 00:01:12,548
+And a maybe comedic example that we've presented in lecture before is somebody had written, well, I guess it wasn't very comedic to this person, but uh said, check this inbox and suggest what I should archive and delete.
+
+13
+00:01:12,800 --> 00:01:20,880
+The inbox was so long it got compacted, and the agent forgot that they were supposed to check and suggest and instead just started deleting all their emails.
+
+14
+00:01:20,960 --> 00:01:25,476
+So memory is pretty essential for long-running multi-session agents.
+
+15
+00:01:26,542 --> 00:01:34,244
+and today we're going to introduce some types of agent memory and a few concrete agent memory architectures for you to build on top of.
+
+16
+00:01:34,640 --> 00:01:49,540
+so the learning objectives for today are to recognize the importance of memory in multi-session user-facing agent systems, differentiate architectures for agent memory based on various design patterns, and identify some ongoing challenges with agent memory.
+
+17
+00:01:50,260 --> 00:01:53,680
+And the way we're going to go about this, this is our overview for today.
+
+18
+00:01:53,920 --> 00:01:58,244
+first I'm going to start by motivating agent memory a little bit more than just those two examples.
+
+19
+00:01:58,720 --> 00:02:06,276
+we're going to review types of agent memory, which uh Dee covered in the very first lecture overview of the class, but we're gonna go in a bit more depth today.
+
+20
+00:02:06,542 --> 00:02:11,556
+Uh then we're gonna talk for most of the class on a few agent memory architecture patterns.
+
+21
+00:02:11,790 --> 00:02:13,840
+Uh so I believe we have four that we're gonna cover.
+
+22
+00:02:14,030 --> 00:02:22,756
+Uh, and then I have some benchmarks that are used to evaluate agent memory um commonly, and so I'll talk through how those were constructed and what has gone into those benchmarks.
+
+23
+00:02:23,022 --> 00:02:30,340
+And finally, we'll conclude with some challenges and open problems, which maybe will also help as you're thinking about how you're going to implement uh memory for your projects.
+
+24
+00:02:30,702 --> 00:02:34,116
+Uh so any questions about the lecture uh today.
+
+25
+00:02:37,440 --> 00:02:37,920
+Cool.
+
+26
+00:02:38,080 --> 00:02:42,180
+If no questions, then I will move on to motivating agent memory.
+
+27
+00:02:42,720 --> 00:02:45,680
+Um so I'm gonna motivate this in two ways.
+
+28
+00:02:45,920 --> 00:02:50,320
+Uh examples of some problems without memory and then some reasons why memory helps us out.
+
+29
+00:02:50,480 --> 00:02:53,252
+So, first of all, some problems when we don't have memory.
+
+30
+00:02:53,520 --> 00:02:56,400
+Uh first of all, uh there's loss of these three things.
+
+31
+00:02:56,560 --> 00:02:57,796
+There's loss of procedure.
+
+32
+00:02:58,160 --> 00:03:04,160
+So every time uh you're interacting with the agent, you have to reinstruct it on what to do if you don't have memory.
+
+33
+00:03:04,480 --> 00:03:13,668
+so let's say you're working with your coding agent implementing some project and you have some script that you need to run to launch your jobs on your GPUs, for instance.
+
+34
+00:03:14,318 --> 00:03:22,560
+if your agent has memory, you can kind of talk through it once, figure out how you're going to do this launching procedure, and then the next time you can say launch the experiments.
+
+35
+00:03:22,640 --> 00:03:26,160
+And ideally, it can remember, we talked about this last time, how I do that.
+
+36
+00:03:26,400 --> 00:03:30,640
+and it doesn't have to research through your code base and index everything and find how to do that.
+
+37
+00:03:30,894 --> 00:03:33,092
+So if you don't have memory, you lose this procedure.
+
+38
+00:03:33,454 --> 00:03:34,960
+There's also loss of knowledge.
+
+39
+00:03:35,440 --> 00:03:43,440
+so things like preferences, for instance, you can say like always ask me before deleting my emails, and that's that's a form of preference instruction.
+
+40
+00:03:43,600 --> 00:03:47,908
+Also, like always you know, check with me before spending any money on running experiments.
+
+41
+00:03:48,400 --> 00:03:54,948
+and if you have these sorts of rules that you expect the agent to remember, there needs to be some way that that's persisted across sessions.
+
+42
+00:03:55,440 --> 00:03:57,028
+and then also loss of progress.
+
+43
+00:03:57,360 --> 00:04:02,800
+Um, so uh this is also kind of tied in with this like uh earlier goal setting and things like that.
+
+44
+00:04:02,894 --> 00:04:16,560
+But as a conversation gets longer and longer, if the agent is unable to remember the start of the conversation, it can lose focus of what it was working on, uh, lose goals, lose instructions, uh, and this is also a problem across sessions on losing like focus of what your project is about.
+
+45
+00:04:17,358 --> 00:04:21,248
+But there are also, of course, benefits of agent memory besides solving those problems.
+
+46
+00:04:21,328 --> 00:04:22,768
+So one is personalization.
+
+47
+00:04:23,088 --> 00:04:25,092
+Agents will learn your personal preferences.
+
+48
+00:04:25,838 --> 00:04:27,008
+Learning from experience.
+
+49
+00:04:27,246 --> 00:04:36,164
+I guess some of these are a bit parallel, but when agents learn skills, they can hopefully complete tasks more efficiently and effectively and as you expect them to in the future.
+
+50
+00:04:36,528 --> 00:04:46,276
+And statefulness is another one where you can start up a conversation and say, like, pick up where we left off on the proposal, stuff like that, and the agent should be able to figure out what you mean by that.
+
+51
+00:04:46,848 --> 00:04:48,068
+So some examples.
+
+52
+00:04:48,448 --> 00:05:02,468
+This comes from like a persona mem benchmark where the user is saying, I'm a big fan of Italian food, then they change their preferences and later say, like, I'm now allergic to gluten, unfortunately, so I actually am exploring Mediterranean cuisine.
+
+53
+00:05:02,688 --> 00:05:07,844
+And then later they ask the agent or chatbot, you know, can you recommend a recipe?
+
+54
+00:05:08,128 --> 00:05:14,180
+And if the agent incorrectly remembers that they liked Italian food, it might give them a pasta recipe.
+
+55
+00:05:14,448 --> 00:05:20,388
+But if it remembers that they're allergic to gluten and updates those preferences, then maybe it could give them a seafood recipe.
+
+56
+00:05:21,088 --> 00:05:23,408
+Another example is learning from experience.
+
+57
+00:05:23,648 --> 00:05:27,492
+So we're going to talk about this paper, but this is a paper called Agent Workflow Memory.
+
+58
+00:05:27,808 --> 00:05:37,968
+And basically they're solving all of these tasks with an agent, such as looking up places, getting their zip code, uh, you know, planning routes between places and all of this.
+
+59
+00:05:38,048 --> 00:05:40,132
+And some of these are subtasks of others.
+
+60
+00:05:40,302 --> 00:05:54,020
+Uh, and so if the agent learns how to find a place by its name, it can store a memory about how to do that, so that later when you want to route between locations, it knows I know how to find places by their name, and then I can build a route between those places.
+
+61
+00:05:55,502 --> 00:06:00,368
+And another example, a final example here is the statefulness example.
+
+62
+00:06:00,608 --> 00:06:08,132
+So this comes from a paper where they're looking at retrieval for a cross-session memory.
+
+63
+00:06:08,528 --> 00:06:15,568
+And here they say the user says, like, could you update me on my flight reservation that we discussed you know last time?
+
+64
+00:06:15,790 --> 00:06:31,888
+And then it's able to retrieve from the prior session and answer questions about that flight, whereas otherwise it would have to, you know, either if it can dig through like all of the files and try to piece that together, or in the worst case, you know, have to ask the user, like, can you tell me what we were talking about?
+
+65
+00:06:32,110 --> 00:06:34,404
+So these are kind of reasons why we care about memory.
+
+66
+00:06:34,928 --> 00:06:37,700
+any questions about why memory is important?
+
+67
+00:06:41,808 --> 00:06:42,128
+Cool.
+
+68
+00:06:42,318 --> 00:06:42,528
+Okay.
+
+69
+00:06:42,688 --> 00:06:46,528
+I think it's pretty commonly understood that memory is important for agents.
+
+70
+00:06:46,608 --> 00:06:50,500
+So let's talk about some of the types of memory that agents have.
+
+71
+00:06:50,830 --> 00:07:03,652
+Um so we're going to be pulling from this kind of pretty important paper that a lot of people have built on, which is uh cognitive architectures for language agents, uh, uh or koala uh as as the abbreviation goes.
+
+72
+00:07:03,968 --> 00:07:14,372
+Um so in this paper, they tried to architect um a framework for sort of like an agent harness type thing, but based on uh analogies to human cognition.
+
+73
+00:07:14,542 --> 00:07:18,928
+Uh so they have these uh blocks of memory within the agent.
+
+74
+00:07:19,248 --> 00:07:31,620
+you can see this is similar to what we've been talking about about this loop of taking actions on the environment and processing observations, but they kind of break down the internals of the agent a little bit more in this cognitive architecture.
+
+75
+00:07:31,822 --> 00:07:34,660
+And specifically, I want to point out these blocks.
+
+76
+00:07:34,958 --> 00:07:40,612
+So we have procedural memory, semantic memory, episodic memory, and working memory.
+
+77
+00:07:40,928 --> 00:07:43,844
+and now I'm going to talk about what each of these actually are.
+
+78
+00:07:45,038 --> 00:07:46,368
+First of all, oh, question, yes.
+
+79
+00:07:51,054 --> 00:07:51,840
+That's a good question.
+
+80
+00:07:52,160 --> 00:07:54,320
+Actually, I think the next slide will answer this question.
+
+81
+00:07:54,480 --> 00:07:57,280
+So the question is just what is memory versus context here?
+
+82
+00:07:57,390 --> 00:07:58,596
+And I think that's a good question.
+
+83
+00:07:58,880 --> 00:08:04,160
+So the working memory is essentially the context in this case.
+
+84
+00:08:04,654 --> 00:08:11,172
+so memory in these instances are things that we're going to retrieve from and add to the context, but you can think of working memory as the context.
+
+85
+00:08:11,502 --> 00:08:12,772
+And so this is the first one.
+
+86
+00:08:13,486 --> 00:08:15,876
+So working memory is typically the context window.
+
+87
+00:08:16,560 --> 00:08:20,388
+It's what the agent currently sees and is like reasoning over and acting on.
+
+88
+00:08:20,800 --> 00:08:25,680
+And this includes things like observations, goals, user input, uh, internal reasoning.
+
+89
+00:08:25,998 --> 00:08:30,404
+So that is the essentially you can think of the context window as working memory.
+
+90
+00:08:30,990 --> 00:08:39,680
+Uh next we have episodic memory, uh, and this is memories of the uh past behaviors, so trajectories, uh, for instance.
+
+91
+00:08:39,950 --> 00:08:58,212
+So when the agent is taking actions and searching for, uh, let's say it's like a web agent doing some shopping task or something like that, and it's searching for an item on Amazon and it's navigating and comparing prices and stuff like that, all of the memory of what it did to complete that task it would be considered an episodic memory.
+
+92
+00:08:58,640 --> 00:09:04,612
+and so in chatbots, for instance, this is a store of all of the prior conversations that you should be able to look up over.
+
+93
+00:09:05,280 --> 00:09:09,220
+and this is typically something like the raw logs of what occurred.
+
+94
+00:09:10,158 --> 00:09:15,680
+so, like I said, it's the tool calls, the observations, all of this is episodic memory.
+
+95
+00:09:15,760 --> 00:09:22,480
+And then this comes from a paper, uh generative agents paper, which I'm going to talk about their architecture later in this lecture.
+
+96
+00:09:22,606 --> 00:09:27,908
+Uh, but you can see the memory stream contains just a log of exactly what was going on in this environment.
+
+97
+00:09:28,080 --> 00:09:39,492
+Um and Isabella Rodriguez is the agent here because it's sort of this like simulation environment, and it just describes everything that was done in this uh environment, that is the episodic memory.
+
+98
+00:09:40,366 --> 00:09:41,668
+Uh any questions about that?
+
+99
+00:09:44,400 --> 00:09:44,720
+Cool.
+
+100
+00:09:45,102 --> 00:09:46,560
+Then we have semantic memory.
+
+101
+00:09:47,054 --> 00:09:51,600
+So semantic memory is probably what most people think of when they initially think of memory.
+
+102
+00:09:51,822 --> 00:09:57,600
+So this is facts about the world, facts about the user preferences, some general knowledge.
+
+103
+00:09:57,760 --> 00:10:00,420
+All of this falls under semantic memory.
+
+104
+00:10:00,560 --> 00:10:06,084
+And when you have uh ChatGPT memory, for instance, this is semantic memory.
+
+105
+00:10:06,926 --> 00:10:12,960
+so here we have like an example of you're interacting with ChatGPT and it's storing all these facts that it's learned about you.
+
+106
+00:10:13,280 --> 00:10:23,040
+so this comes from one of the memory blog posts from OpenAI, but you can see that I remember this user has a two-year-old daughter, their daughter loves jellyfish.
+
+107
+00:10:23,310 --> 00:10:26,080
+So all of these are facts about the user that can help later.
+
+108
+00:10:26,240 --> 00:10:33,120
+But another thing to be careful about is it's not just facts about the user, it's also things like facts about the world.
+
+109
+00:10:33,520 --> 00:10:39,140
+so when you want to retrieve from like Wikipedia, for instance, that could be considered a form of semantic memory.
+
+110
+00:10:40,430 --> 00:10:43,172
+Uh lastly, we have procedural memory.
+
+111
+00:10:43,470 --> 00:10:49,956
+Uh, and this is things like the set of rules that can be applied on top of the working memory in order to determine the agent's behavior.
+
+112
+00:10:50,094 --> 00:10:52,000
+But that's maybe a complicated way of saying that.
+
+113
+00:10:52,080 --> 00:10:53,440
+I took that from the paper.
+
+114
+00:10:53,614 --> 00:10:56,612
+The simple way of putting it is like these are the skills of the agent.
+
+115
+00:10:56,800 --> 00:10:58,948
+And this is the knowledge of how to complete a task.
+
+116
+00:10:59,278 --> 00:11:01,892
+And so, as an example of this, I provided a skill file.
+
+117
+00:11:02,160 --> 00:11:10,436
+Um, so this is something that you could store in a markdown, and we're saying, uh, and this comes from anthropic, so of course it's these anthropic brand style guidelines.
+
+118
+00:11:10,640 --> 00:11:16,388
+And this skill is telling you how to apply anthropic's brand colors to PowerPoint presentations.
+
+119
+00:11:16,910 --> 00:11:24,480
+So it describes what are the brand colors, how do you modify the PowerPoint to contain those colors and brand features.
+
+120
+00:11:25,070 --> 00:11:28,240
+and all of this is written into this skill file.
+
+121
+00:11:28,560 --> 00:11:33,668
+so when this is retrieved and put in the memory, the working memory of the agent, it now knows how to take these actions.
+
+122
+00:11:34,382 --> 00:11:43,204
+so the distinction here is like this is telling it maybe how to do the task and what the skills are, whereas the previous things were telling it facts about the world and the user.
+
+123
+00:11:43,566 --> 00:11:44,480
+Uh yes, question.
+
+124
+00:11:53,536 --> 00:11:55,936
+And the other ones are like abstraction of it?
+
+125
+00:11:56,096 --> 00:11:58,308
+Or why would you actually need episodic memory?
+
+126
+00:11:59,376 --> 00:12:01,936
+Oh, so the question is like why would you need episodic memory?
+
+127
+00:12:02,158 --> 00:12:05,296
+It's like the raw memory versus the other ones are abstractions.
+
+128
+00:12:05,456 --> 00:12:07,492
+I think this is a this is a good question.
+
+129
+00:12:07,696 --> 00:12:19,044
+I mean, some to some extent, we'll we'll talk about like how you use each of these, and like you are drawing some of these other memories out of the episodic because everything has is sourced from the prior interactions.
+
+130
+00:12:20,366 --> 00:12:24,656
+part of the reason is like you can, these are lossy, some of these conversions.
+
+131
+00:12:24,736 --> 00:12:36,096
+So if I'm converting like a prior interaction into like memory-specific statements, it might be that like I decided, I'll talk about this in our challenges section, but you decide what to remember.
+
+132
+00:12:36,302 --> 00:12:42,532
+And if you have all of the raw logs, you can at least search over them in case it's like I made a poor choice of what to remember.
+
+133
+00:12:43,726 --> 00:12:47,136
+and I think sometimes it can be helpful to give exact examples.
+
+134
+00:12:47,216 --> 00:12:52,416
+Like procedural memory is sort of like describing how to do something in some ways.
+
+135
+00:12:52,656 --> 00:12:53,376
+This is not always true.
+
+136
+00:12:53,456 --> 00:12:56,976
+This is not a blanket statement, but procedural memory is often describing how to do something.
+
+137
+00:12:57,102 --> 00:13:00,484
+But sometimes like showing by example is the best way to show how to do something.
+
+138
+00:13:00,718 --> 00:13:02,656
+So that can be a reason for the distinction as well.
+
+139
+00:13:02,736 --> 00:13:03,696
+But it is a good question.
+
+140
+00:13:03,918 --> 00:13:08,096
+And to some extent, these are fuzzy boundaries, it's just meant to be a way of thinking about it.
+
+141
+00:13:08,576 --> 00:13:09,412
+Good question, yeah.
+
+142
+00:13:10,254 --> 00:13:11,056
+Any other questions?
+
+143
+00:13:11,296 --> 00:13:11,616
+Yes.
+
+144
+00:13:19,456 --> 00:13:21,536
+memories could be in the system prompt.
+
+145
+00:13:21,696 --> 00:13:23,776
+And also we have rag and skills.
+
+146
+00:13:23,936 --> 00:13:26,564
+So I don't know if we still need memory.
+
+147
+00:13:27,056 --> 00:13:35,536
+Uh yeah, so the the question is like, is memory still essential now that models can have a million token context windows and and we have rag and stuff like that?
+
+148
+00:13:36,816 --> 00:13:39,776
+Yeah, so I would actually not distinguish memory from rag.
+
+149
+00:13:40,016 --> 00:13:44,576
+I'll talk about it in a bit, but the underlying system for memory is often rag.
+
+150
+00:13:45,696 --> 00:13:50,308
+so rag is not like uh in direct contrast to memory.
+
+151
+00:13:50,656 --> 00:14:05,636
+but to your question about the million token context window, I think sometimes long-running agent tasks have you know gone into the tens of millions, hundreds of millions of tokens range, or even you know, I I don't know what the Frontier labs are doing to solve these math problems, but could be billions or more tokens.
+
+152
+00:14:05,870 --> 00:14:08,256
+So I do think we do need to do some management here.
+
+153
+00:14:08,416 --> 00:14:14,976
+I mean, an interesting provocative question is can we eventually have like infinite context windows of language models?
+
+154
+00:14:15,136 --> 00:14:18,176
+And in that case, is memory still important?
+
+155
+00:14:18,816 --> 00:14:32,740
+I think in the foreseeable future, we still need to do memory management because models are not good at needle in the haystack tasks over extremely long context, so it can be very helpful to have external tools to identify what actually should go into the context.
+
+156
+00:14:33,678 --> 00:14:34,576
+but it is a good question.
+
+157
+00:14:34,736 --> 00:14:40,356
+It's not certain that memory will be essential forever, but I I I don't see memory going away in the next five years.
+
+158
+00:14:41,198 --> 00:14:41,856
+Yeah, good question.
+
+159
+00:14:41,936 --> 00:14:42,336
+Yes.
+
+160
+00:14:43,118 --> 00:14:50,656
+Do you think like good like buckets for a general agent to have with like different, I guess, files with different pieces of text with memory.
+
+161
+00:14:50,990 --> 00:14:57,860
+I'm wondering like have people researched or tried creating like new buckets for very specific types of agents?
+
+162
+00:14:58,416 --> 00:14:59,376
+Oh, uh good question.
+
+163
+00:14:59,536 --> 00:15:08,356
+So you're saying like episodic memory, procedural memory, these are good general patterns, but have people come up with like specific memory systems for specific applications?
+
+164
+00:15:09,070 --> 00:15:10,468
+yeah, the answer is yes.
+
+165
+00:15:10,896 --> 00:15:18,564
+off the top of my head, I don't have a name of a system to give you, but we're going to talk about knowledge graphs in a bit as a way of storing memories.
+
+166
+00:15:18,896 --> 00:15:32,336
+And so we're going to talk about a general pattern for how to store the knowledge graphs, but there are tools for creating very domain-specific knowledge graphs that it's like we care about storing these specific details, and this is how we're going to look up over the knowledge graph.
+
+167
+00:15:32,526 --> 00:15:35,216
+So you can kind of engineer the memory to be domain specific.
+
+168
+00:15:35,296 --> 00:15:36,132
+It's a very good question.
+
+169
+00:15:36,256 --> 00:15:36,816
+Yeah.
+
+170
+00:15:37,262 --> 00:15:37,508
+Awesome.
+
+171
+00:15:37,710 --> 00:15:40,132
+Uh any other questions before I move on?
+
+172
+00:15:41,774 --> 00:15:42,244
+Uh yes.
+
+173
+00:15:44,416 --> 00:15:53,284
+It seems that you're suggesting that there are like the episodic called short-term memory, like like compared to a human being.
+
+174
+00:15:54,286 --> 00:15:56,096
+Like they're like short-term, long-term.
+
+175
+00:15:56,256 --> 00:15:58,256
+You just have a different upright.
+
+176
+00:15:58,816 --> 00:16:00,576
+Uh this is a good question about like short.
+
+177
+00:16:00,896 --> 00:16:07,536
+So the question is like, is uh short-term memory and long-term memory, like what's the distinction is episodic, like one of these versus another?
+
+178
+00:16:07,776 --> 00:16:09,060
+Am I understanding your question correctly?
+
+179
+00:16:09,296 --> 00:16:16,896
+Uh so I'd say these are somewhat distinct from short-term, long-term memory, but we will talk about memory hierarchies uh later in this lecture.
+
+180
+00:16:16,976 --> 00:16:21,380
+And that is the more direct uh analogy to long term and short term memory.
+
+181
+00:16:21,616 --> 00:16:28,036
+I I suppose you could make the argument that like remembering exactly what happened is kind of short term memory, and so episodic falls into that.
+
+182
+00:16:28,256 --> 00:16:33,136
+But I I don't necessarily I don't think it has to be that way necessarily, but it's a good question, yeah.
+
+183
+00:16:33,326 --> 00:16:34,176
+And I think last question.
+
+184
+00:16:34,416 --> 00:16:35,940
+Oh, oh yeah, comment on that, yeah.
+
+185
+00:16:37,696 --> 00:16:38,976
+Memory is long term memory.
+
+186
+00:16:39,552 --> 00:16:41,632
+Working memory memory.
+
+187
+00:16:45,806 --> 00:16:48,592
+So they're just naming it based on the way, right?
+
+188
+00:16:48,832 --> 00:16:50,592
+So working memory is functionally children.
+
+189
+00:16:51,712 --> 00:16:52,112
+Thanks.
+
+190
+00:16:52,192 --> 00:16:52,352
+Yeah.
+
+191
+00:16:52,592 --> 00:16:54,432
+We have some neural expertise in the room.
+
+192
+00:16:54,912 --> 00:16:55,396
+awesome.
+
+193
+00:16:55,872 --> 00:16:57,028
+Any other questions?
+
+194
+00:16:57,614 --> 00:17:02,592
+Otherwise, I will move on to last two slides on this topic.
+
+195
+00:17:03,150 --> 00:17:04,912
+Parametric versus context memory.
+
+196
+00:17:05,198 --> 00:17:06,512
+So this is another distinction to make.
+
+197
+00:17:06,638 --> 00:17:10,992
+And this is a somewhat AI-specific thing to think about.
+
+198
+00:17:11,152 --> 00:17:16,592
+But the difference between parametric and context memory is where is the information memorized.
+
+199
+00:17:16,672 --> 00:17:21,540
+Um and so the in parametric memory, this is built into the model weights.
+
+200
+00:17:21,872 --> 00:17:28,272
+Um so for example, semantic uh parametric memory is what knowledge has been pre-trained into the model.
+
+201
+00:17:28,366 --> 00:17:31,620
+Uh, because it was you know trained on the entire internet for a lot of these models.
+
+202
+00:17:31,792 --> 00:17:36,036
+There's a lot of facts that are memorized, and so semantic knowledge is actually built into the model weights.
+
+203
+00:17:36,432 --> 00:17:44,260
+Um procedural knowledge can be things like instruction following, and the model knows how to act when you ask it to follow an instruction, and that's baked into the weights.
+
+204
+00:17:44,752 --> 00:17:58,948
+episodic memory, I debated trying to argue that there's some ways of incorporating episodic memory into the weights, and I think if we're being pedantic, you could argue that it is applicable, but I'm going to say that episodic memory isn't really something that's baked into the model weights, but we could debate that.
+
+205
+00:17:59,552 --> 00:18:03,472
+and then you can fine-tune models to add more knowledge and skills.
+
+206
+00:18:03,712 --> 00:18:06,340
+and so that's how you can update the parametric knowledge of the model.
+
+207
+00:18:07,182 --> 00:18:16,100
+On the context side, this is memory that's added to the context window, and that is how uh so you retrieve it from somewhere and put it into this working memory.
+
+208
+00:18:16,592 --> 00:18:25,988
+and so semantic context memory is like retrieved facts, and we have some database of all of the facts that we care about and things that we need the model to know, and we can retrieve those.
+
+209
+00:18:26,352 --> 00:18:31,012
+procedural is like the retrieved skills and how to take actions, and we can put that in the context.
+
+210
+00:18:31,374 --> 00:18:38,672
+Um episodic memory is like retrieving past conversations, and this is all managed by like a context manager that can put this into uh the context window.
+
+211
+00:18:38,832 --> 00:18:39,312
+We have a question.
+
+212
+00:18:42,926 --> 00:18:43,392
+Good question.
+
+213
+00:18:43,472 --> 00:18:45,668
+The question is what happens when these memories conflict?
+
+214
+00:18:46,032 --> 00:18:52,992
+Um so the this is like there's papers studying these problems, and it's not like uh guaranteed.
+
+215
+00:18:53,134 --> 00:18:56,868
+Uh it depends on how strong, for example, the parametric memory is.
+
+216
+00:18:57,152 --> 00:19:04,992
+Uh I think typically a general rule is like context can override uh parameters.
+
+217
+00:19:05,232 --> 00:19:10,820
+However, uh if something is very, very deeply fine-tuned into the model, uh that may not be the case.
+
+218
+00:19:11,054 --> 00:19:15,552
+So when it's in conflict, uh it's kind of a it's it's a question of what will happen.
+
+219
+00:19:15,632 --> 00:19:16,912
+It's a good and it's a good question.
+
+220
+00:19:17,072 --> 00:19:20,324
+But I think typically the context overrides parametric.
+
+221
+00:19:20,592 --> 00:19:21,220
+Yeah, good question.
+
+222
+00:19:21,712 --> 00:19:23,492
+Uh any other questions?
+
+223
+00:19:23,982 --> 00:19:24,192
+Yes.
+
+224
+00:19:25,232 --> 00:19:29,392
+Like, at what point does it become ideal to use parametric memory?
+
+225
+00:19:29,632 --> 00:19:32,832
+Because it it seems to me like you have to have a pretty large focus.
+
+226
+00:19:33,472 --> 00:19:36,992
+Yeah, the question is at what point should you use parametric memory instead of context memory?
+
+227
+00:19:37,312 --> 00:19:51,204
+Uh I think uh for semantic knowledge, it's typically useful to do like context things for if if you have like small sets of facts and stuff like that, because you have need so much data for the model to actually memorize things.
+
+228
+00:19:51,406 --> 00:19:54,352
+Um for procedural memory, this is actually where it flips a bit.
+
+229
+00:19:54,592 --> 00:19:59,844
+because fine-tuning a model to solve a task can make it very like a lot better at doing that task.
+
+230
+00:20:00,112 --> 00:20:10,788
+So if you have like an RL environment that you can set up or something like that, then it might actually help to RL your underlying model to become better at that task, and then you're trying to update its procedural memory and stuff like that.
+
+231
+00:20:10,992 --> 00:20:13,892
+So I think it depends on like what setting you're operating in.
+
+232
+00:20:14,272 --> 00:20:18,832
+to actually fine-tune a model to start memorizing facts, you need thousands or more documents.
+
+233
+00:20:18,992 --> 00:20:23,312
+So this is like, and it's also lossy because of hallucinations and stuff like that.
+
+234
+00:20:23,472 --> 00:20:28,228
+So most of the time, if you only have a little bit of data, you'll use context for semantic memory.
+
+235
+00:20:28,672 --> 00:20:33,060
+but if you have the right environments, updating the weights for procedural is actually a good idea.
+
+236
+00:20:33,486 --> 00:20:34,020
+Good question.
+
+237
+00:20:34,992 --> 00:20:36,228
+any other questions?
+
+238
+00:20:37,872 --> 00:20:41,252
+then I will wrap up with the final recap slide here.
+
+239
+00:20:42,112 --> 00:20:48,132
+this actually comes from the first lecture, but hopefully this is explained a little bit more in depth now.
+
+240
+00:20:48,942 --> 00:20:57,252
+these types of memories we have episodic, semantic, procedural, and you can think of them as storing experience, storing knowledge, and storing skills.
+
+241
+00:20:57,632 --> 00:21:01,220
+and there are some example papers, and we will talk about both of these papers in a moment.
+
+242
+00:21:01,952 --> 00:21:05,796
+so any questions about the types of memory before I dive into some architectures?
+
+243
+00:21:07,920 --> 00:21:08,240
+Cool.
+
+244
+00:21:08,400 --> 00:21:11,440
+Then let's dive into this section, which will be the bulk of our lecture today.
+
+245
+00:21:11,534 --> 00:21:15,760
+And hopefully we can all learn some interesting stuff because there's a lot of memory architectures out there.
+
+246
+00:21:15,840 --> 00:21:20,160
+So I tried to be selective about a few pretty good examples, so we'll see.
+
+247
+00:21:20,800 --> 00:21:24,324
+Some key questions that will motivate us as we talk about these architectures.
+
+248
+00:21:24,942 --> 00:21:27,200
+We have three things you know, what, when, and how.
+
+249
+00:21:27,790 --> 00:21:30,212
+So what will get stored to and retrieved from memory?
+
+250
+00:21:30,480 --> 00:21:33,252
+When will we trigger the memory storage and retrieval?
+
+251
+00:21:33,760 --> 00:21:36,484
+How will we store memories and retrieve from memory?
+
+252
+00:21:37,040 --> 00:21:41,520
+And so I have some example answers here, but this will vary from system to system.
+
+253
+00:21:41,838 --> 00:21:42,880
+So what will get stored?
+
+254
+00:21:43,040 --> 00:21:45,520
+This is the things we just talked about, the types of memory.
+
+255
+00:21:45,600 --> 00:21:48,388
+So facts, procedures, conversations.
+
+256
+00:21:48,800 --> 00:21:50,276
+this will get stored to memory.
+
+257
+00:21:51,566 --> 00:21:56,320
+when, well, we can have agent tools enable the agent to access them on demand.
+
+258
+00:21:56,560 --> 00:22:02,880
+we can have a background memory worker that is observing the conversation and deciding what gets stored to and retrieved from memory.
+
+259
+00:22:03,086 --> 00:22:04,292
+It can also be event driven.
+
+260
+00:22:04,480 --> 00:22:07,840
+So we'll talk about an architecture called mem GPT in a bit.
+
+261
+00:22:08,080 --> 00:22:12,000
+but they treat the language model as almost an operating system.
+
+262
+00:22:12,174 --> 00:22:16,400
+And so by their analogy, they have system events that trigger memory action.
+
+263
+00:22:16,686 --> 00:22:24,036
+So things like the context window is getting too full triggers a memory action, or like the user requests something and triggers a memory action.
+
+264
+00:22:24,910 --> 00:22:26,308
+and then how will we store it?
+
+265
+00:22:26,894 --> 00:22:29,840
+well, three different things that we're going to talk about.
+
+266
+00:22:30,000 --> 00:22:34,660
+There are more ways to do it than this, but these are the most common in my research that I've come across.
+
+267
+00:22:35,200 --> 00:22:39,716
+using the file system, using databases, and using knowledge graphs.
+
+268
+00:22:40,400 --> 00:22:44,804
+so let's talk a little bit about the how first, and then I'm going to talk about specific architectures.
+
+269
+00:22:45,710 --> 00:22:54,436
+So how, we have three systems, like I mean like CES system definition, for memory.
+
+270
+00:22:55,200 --> 00:23:00,640
+so underlying memory, we need some way to get and store information to your disk.
+
+271
+00:23:00,960 --> 00:23:04,772
+or if your agent's operating in the cloud to some disk, it needs to be written somewhere.
+
+272
+00:23:05,360 --> 00:23:10,724
+and so we have three most common approaches, which are the file system, databases, and knowledge graphs.
+
+273
+00:23:11,200 --> 00:23:13,120
+the first one is a file system.
+
+274
+00:23:13,358 --> 00:23:19,620
+So you can treat every memory as a file, and we let the agent manage its own memories.
+
+275
+00:23:20,000 --> 00:23:23,760
+So this is actually nice because it's adding some level of hierarchy by default.
+
+276
+00:23:23,920 --> 00:23:29,860
+You can go into a folder and you can look over the memories in that folder, go into a subdirectory, look over memories.
+
+277
+00:23:30,510 --> 00:23:40,880
+and then the way you actually access and read and write to memory is the same bash commands that you know you should be familiar with if you've you know used Linux or uh OS X.
+
+278
+00:23:40,960 --> 00:23:47,812
+Um uh so you can use grep, ls, and actually search over these files and find your memories.
+
+279
+00:23:48,240 --> 00:23:49,412
+so this is an example.
+
+280
+00:23:49,600 --> 00:24:02,000
+And this comes from a Langchain blog post but they show procedural memory can be things like your agents.md, your MCPs, you can have skill files, semantic memory.
+
+281
+00:24:02,320 --> 00:24:10,640
+they also include skills as like a blend of semantic memory because if you remember the anthropic brand guideline thing, it was talking about what are the colors and then how do you use them and stuff.
+
+282
+00:24:10,720 --> 00:24:14,160
+So it blurs the lines there, but you can see we have knowledge stored in files.
+
+283
+00:24:14,350 --> 00:24:19,620
+And then episodic memory, you can have a directory where you store the literal conversation traces that you've had in the past.
+
+284
+00:24:20,640 --> 00:24:21,668
+so this is one way.
+
+285
+00:24:22,080 --> 00:24:23,940
+another system is to use databases.
+
+286
+00:24:24,320 --> 00:24:30,640
+and so we can use a vector database or SQLite, or whatever your favorite database is.
+
+287
+00:24:30,720 --> 00:24:34,852
+If you've worked with databases before, it could also be used for agent memory.
+
+288
+00:24:35,440 --> 00:24:43,440
+and so in the instance of a vector database, you can do some sort of vector search for similarity between what you're looking for.
+
+289
+00:24:43,760 --> 00:24:50,756
+for SQLite, you could have SQL queries, and if you store some metadata about your memories, you can actually search over them.
+
+290
+00:24:51,280 --> 00:24:57,572
+if you want exact term lookup, you can use BM25 to find documents that might have those terms.
+
+291
+00:24:57,920 --> 00:25:07,684
+So if you just recall our RAG lecture, a lot of the things about embedding based search and things still apply, uh, and we can use them to store our memories.
+
+292
+00:25:09,038 --> 00:25:11,364
+The last one I'll talk about is knowledge graphs.
+
+293
+00:25:12,206 --> 00:25:24,836
+This is maybe the most uh or the least straightforward, I guess, but um the system I'll talk about very briefly here is called Zepp, uh built to be a knowledge graph for agents.
+
+294
+00:25:25,232 --> 00:25:30,884
+And so they uh the way that ZEP has its memory hierarchy is it has like three levels.
+
+295
+00:25:31,502 --> 00:25:33,732
+It has episodes, entities, and communities.
+
+296
+00:25:34,272 --> 00:25:44,272
+and so it creates knowledge graphs because when you have these conversations, it can extract entities from those conversations and extract relationships between those entities.
+
+297
+00:25:44,462 --> 00:25:46,468
+So it uses a language model to do this.
+
+298
+00:25:46,912 --> 00:25:57,872
+and so you have all of the conversations, and it can say, like, okay, maybe you had a conversation talking about your dog and you mentioned that your cousin really likes your dog or something like that.
+
+299
+00:25:58,032 --> 00:26:07,232
+It was like look at this conversation, it could say, like, okay, I'm gonna make an entity for your cousin, I'll make an entity for your dog, and I'll put the relationship that like cousin likes the dog and stuff like that.
+
+300
+00:26:07,392 --> 00:26:12,740
+And then over time, this entity knowledge graph becomes quite large.
+
+301
+00:26:13,072 --> 00:26:29,636
+and so they do some level of LLM-based clustering where it analyzes which entities have several edges between them, what is clustered together nicely, and then it writes these summaries so that when you want to retrieve over it, you can search over the summaries to try to find what entities matter.
+
+302
+00:26:29,872 --> 00:26:46,308
+Um so this is like a sort of organized uh system, but you can imagine this is like a general system where it's like entities is not very specific about what it's talking about, uh, but you could define I care about these types of entities and these types of relationships, and this can then be something you search over.
+
+303
+00:26:46,832 --> 00:26:54,352
+Um questions about the underlying systems for memory before we talk about some design patterns.
+
+304
+00:26:54,512 --> 00:26:54,724
+Yes?
+
+305
+00:26:55,310 --> 00:27:00,804
+So I imagine the knowledge graph is more for semantic or would that be arguably?
+
+306
+00:27:01,392 --> 00:27:02,192
+That's a good question.
+
+307
+00:27:02,352 --> 00:27:05,632
+The question is like, are the knowledge graphs mostly for semantic memory?
+
+308
+00:27:05,712 --> 00:27:08,112
+Uh and the answer is typically yes.
+
+309
+00:27:08,272 --> 00:27:18,432
+Um yeah, I I I think you can try to write procedures as like a knowledge graph of like uh take this step and we have edges between them and stuff.
+
+310
+00:27:18,512 --> 00:27:20,912
+But for the most part, this is for semantic memory.
+
+311
+00:27:21,072 --> 00:27:22,112
+Good question.
+
+312
+00:27:22,382 --> 00:27:24,432
+Um any other questions?
+
+313
+00:27:24,752 --> 00:27:24,992
+Yes.
+
+314
+00:27:25,472 --> 00:27:28,272
+Do we know like which one is most effective or what's fast?
+
+315
+00:27:28,752 --> 00:27:30,192
+I think it depends on your application.
+
+316
+00:27:30,272 --> 00:27:35,684
+So I'm going to talk now about some architectures that use each of these and we'll compare some of them, and I have some benchmark scores on them.
+
+317
+00:27:36,752 --> 00:27:42,948
+I think if I'm giving my opinion, because every paper is going to kind of make the argument that their system is best.
+
+318
+00:27:43,312 --> 00:27:49,712
+In my opinion, if you can get away with it using the file system is typically useful.
+
+319
+00:27:49,872 --> 00:27:59,172
+I mean, the latency will be probably the trade-off there because the agent has to run all of these bash commands and process the reason and take the next step and stuff like that.
+
+320
+00:27:59,472 --> 00:28:11,300
+But in general, I think the lesson that is being learned with agents is that just kind of setting up the simplest thing and letting the model really run the show is a very good way to run things.
+
+321
+00:28:11,632 --> 00:28:18,272
+So if you just say, here's your file system, you can use it as your memory, that typically works pretty well.
+
+322
+00:28:18,446 --> 00:28:24,804
+It's then when you want to make trade-offs about how fast does the memory lookup have to be and stuff like that, that you need to use some of these other systems.
+
+323
+00:28:25,006 --> 00:28:25,796
+But good question.
+
+324
+00:28:26,912 --> 00:28:28,292
+any other questions?
+
+325
+00:28:28,832 --> 00:28:29,152
+Yes.
+
+326
+00:28:30,222 --> 00:28:36,900
+so is it not as common to create full text indexes of all of the history of your conversation?
+
+327
+00:28:37,166 --> 00:28:38,912
+Or is it more embedded?
+
+328
+00:28:40,352 --> 00:28:48,672
+the question is is it common to create knowledge graph based indexes over your conversations versus embedding the conversation?
+
+329
+00:28:50,992 --> 00:28:52,432
+oh sorry, a full text index.
+
+330
+00:28:52,512 --> 00:28:53,092
+Is that what you said?
+
+331
+00:28:55,598 --> 00:28:56,032
+Yeah, yeah.
+
+332
+00:28:56,192 --> 00:28:57,552
+Oh, so it depends.
+
+333
+00:28:57,792 --> 00:29:01,732
+I'll talk about MemGBT in a bit, which does do an exact text lookup.
+
+334
+00:29:03,182 --> 00:29:05,952
+I think these are all design decisions.
+
+335
+00:29:06,272 --> 00:29:16,708
+in the MemGBT architecture in particular, they embed documents for searching, but conversations remain as full text, and you can look up the exact strings in the text.
+
+336
+00:29:17,152 --> 00:29:23,012
+Um I think it's it's it's somewhat specific to the application you're trying to build and what you want to do with it.
+
+337
+00:29:23,152 --> 00:29:25,552
+Um so I think that's one common pattern.
+
+338
+00:29:25,632 --> 00:29:29,952
+Um and it's tough to answer like in every case, but yeah, it's a good question.
+
+339
+00:29:30,112 --> 00:29:31,556
+It's something that's maybe a little bit open.
+
+340
+00:29:31,712 --> 00:29:32,032
+Yeah.
+
+341
+00:29:33,006 --> 00:29:33,232
+Uh yeah.
+
+342
+00:29:36,192 --> 00:29:42,192
+Doing like complex protocols or for file systems, do apps or given tools like rep, right?
+
+343
+00:29:42,272 --> 00:29:50,512
+And then like do you have to do all capture more like relationships to ask queries from that standpoint of just like doing standard database lookup?
+
+344
+00:29:51,072 --> 00:29:55,364
+And is that like kind of the idea to expand more complexity?
+
+345
+00:29:56,112 --> 00:29:57,712
+or am I kind of like mistake?
+
+346
+00:29:58,112 --> 00:30:00,352
+Uh I guess maybe I can try to restate the question.
+
+347
+00:30:00,432 --> 00:30:02,308
+You can tell me if I'm understanding it.
+
+348
+00:30:02,512 --> 00:30:12,192
+Is the question like what is the point of doing the knowledge graph as compared to the um like databases and stuff like that?
+
+349
+00:30:12,352 --> 00:30:13,632
+Like why do it?
+
+350
+00:30:13,712 --> 00:30:14,112
+Or sorry.
+
+351
+00:30:17,152 --> 00:30:18,512
+Oh, how does the querying look different?
+
+352
+00:30:18,752 --> 00:30:28,192
+Yeah, so the nice thing about a knowledge graph is because you have the relationships between entities, you can use certain graph lookup algorithms.
+
+353
+00:30:28,512 --> 00:30:33,636
+so there's like graph rag and things like that, where you can actually traverse the knowledge graph.
+
+354
+00:30:34,192 --> 00:30:40,112
+so it can help because you can put a little bit more of the intelligence into your lookup that wouldn't have been as possible.
+
+355
+00:30:40,352 --> 00:30:52,516
+So it's something where if you want to offload some of the computing power to the actual lookup process instead of having it all rely on the model underlying the agent, then the knowledge graph can be very good for that.
+
+356
+00:30:53,134 --> 00:30:55,268
+so that's like one answer, potentially to your question.
+
+357
+00:30:55,918 --> 00:30:56,272
+Sweet.
+
+358
+00:30:56,672 --> 00:30:58,820
+I'm going to move on in the interest of time.
+
+359
+00:30:59,232 --> 00:31:02,212
+let's talk about some patterns for agent architectures.
+
+360
+00:31:02,830 --> 00:31:04,356
+So these are four patterns.
+
+361
+00:31:04,832 --> 00:31:19,472
+I sort of tease these together by reading papers, so this doesn't really come from an official textbook on agents, not to say that there really is a textbook on agents yet, but just take it with a slight grain of salt that this is kind of my own interpretation.
+
+362
+00:31:19,792 --> 00:31:25,412
+but I do think these are good, useful patterns for analyzing the ways that people implement agent memory.
+
+363
+00:31:25,870 --> 00:31:31,172
+So the first one, and we're going to talk about all of these in depth, but the first one is learning procedures from experience.
+
+364
+00:31:31,534 --> 00:31:40,112
+The second one is a tiered memory hierarchy, the third one is like reflective memory consolidation, and the last one is memory maintenance.
+
+365
+00:31:40,192 --> 00:31:51,556
+Um the first pattern is learning procedures from experience, and we will talk about a famous paper that kind of uh pioneered some of this, which is Voyager.
+
+366
+00:31:51,952 --> 00:31:58,212
+Um so uh some of you may be familiar with Voyager, but the idea behind Voyager is it was a Minecraft playing agent.
+
+367
+00:31:58,752 --> 00:32:06,112
+Um and so the idea uh was kind of trying to create a policy that encouraged exploration in Minecraft.
+
+368
+00:32:06,272 --> 00:32:12,548
+And so uh they had different tasks that were proposed by some sort of curriculum part of the agent.
+
+369
+00:32:12,912 --> 00:32:24,356
+Um and it would create tasks like uh, okay, the first thing I want to do is mine a wood log, which uh I don't know how many of you have played Minecraft, but that's like a good first thing to do when you when you boot up the game.
+
+370
+00:32:24,592 --> 00:32:27,152
+Uh and so uh it cr it writes some code.
+
+371
+00:32:27,278 --> 00:32:37,872
+Uh this is how it interacts with the Minecraft world, is it it does it entirely through this uh I forget what the library is called, but it's actually a JavaScript-based library that allows you to play Minecraft uh in code.
+
+372
+00:32:38,032 --> 00:32:41,072
+Um and so uh I guess this is an example of combat zombie.
+
+373
+00:32:41,166 --> 00:32:47,364
+So it set this task as combat zombie and it wrote all of these uh instructions on how to fight a zombie.
+
+374
+00:32:47,632 --> 00:32:52,432
+Um, but then to do this, it actually uh cr uh has a skill library.
+
+375
+00:32:52,622 --> 00:32:55,312
+And these skills are like prior code that it has written.
+
+376
+00:32:55,886 --> 00:32:59,012
+So this combat zombie will get added to the skill library.
+
+377
+00:32:59,296 --> 00:33:07,204
+But essentially, it will run the code in the game and use environment feedback, such as like, did it actually kill the zombie successfully?
+
+378
+00:33:07,616 --> 00:33:12,496
+And if it did, it adds it to the skill library, as this is like a skill that we can now use in the future.
+
+379
+00:33:12,656 --> 00:33:15,296
+If it did not, it uses the environment feedback.
+
+380
+00:33:15,950 --> 00:33:22,656
+And the environment feedback would be things, observations from the game and stuff, like maybe the zombie killed you and then you didn't successfully kill the zombie.
+
+381
+00:33:22,766 --> 00:33:25,764
+And it uses that to refine the program and rewrite the program.
+
+382
+00:33:26,096 --> 00:33:32,964
+And so then once it successfully completes the task, it updates and goes back to the curriculum and determines what the next thing it's going to work on is.
+
+383
+00:33:33,616 --> 00:33:37,776
+So let's look at what the skill library is because this is the memory behind this all.
+
+384
+00:33:38,414 --> 00:33:50,576
+So in the skill library, what we have is we write a program to try to complete a task, and we also generate a program description that says this is what the program is trying to do.
+
+385
+00:33:50,736 --> 00:33:54,976
+So for combat zombie, this function is about equipping a stone sword to combat a zombie.
+
+386
+00:33:55,376 --> 00:33:57,216
+if it's not found, we'll craft a stone sword.
+
+387
+00:33:57,536 --> 00:34:04,644
+Additionally, you so it makes a shield, so it writes all this up, and then it embeds this into a key.
+
+388
+00:34:05,390 --> 00:34:17,540
+And then later, when we are trying to write a new program, it looks up using some descriptions of what we're trying to accomplish and sees if any of these things already exist in the skill library so that it can call them.
+
+389
+00:34:17,936 --> 00:34:24,516
+Um and so later when we want to retrieve, uh, we can say, like, how do I craft an iron pickaxe?
+
+390
+00:34:24,816 --> 00:34:28,496
+Uh we generate like uh what we would like to do.
+
+391
+00:34:28,656 --> 00:34:37,252
+We want to craft an iron pickaxe, we then use an embedding to query the skill library, and then we can now use the skills to um now craft this iron pickaxe.
+
+392
+00:34:37,376 --> 00:34:39,536
+So this is the this idea of procedural memory.
+
+393
+00:34:39,616 --> 00:34:41,412
+We're writing programs to accomplish skills.
+
+394
+00:34:41,696 --> 00:34:48,228
+When we successfully accomplish the skill, it gets committed to memory so that we can retrieve it later and add it back into the context.
+
+395
+00:34:49,774 --> 00:34:50,360
+Yes, question.
+
+396
+00:34:51,246 --> 00:34:55,536
+that query is not gonna be uh exactly identical to the key that was generated before, right?
+
+397
+00:34:55,616 --> 00:34:58,096
+So is it going to be some sort of like clip similarity search?
+
+398
+00:34:58,416 --> 00:35:01,700
+Yes, so the question is like the query is not an exact match of the key.
+
+399
+00:35:02,176 --> 00:35:04,176
+so is there some sort of clip similarity search?
+
+400
+00:35:04,336 --> 00:35:07,296
+Yeah, so we're doing this is why we do the embedding.
+
+401
+00:35:07,376 --> 00:35:10,656
+So we do a similarity score between the embedding and that's how we do the lookup.
+
+402
+00:35:11,822 --> 00:35:16,816
+So it's possible that there are uh multiple skills that are uh somewhat similar to each other, and then you may misplace the search.
+
+403
+00:35:17,136 --> 00:35:17,456
+Yeah, yeah.
+
+404
+00:35:17,536 --> 00:35:22,084
+This is actually a question I had when I read the paper, too, is like what happens with similar skills and stuff like that?
+
+405
+00:35:22,256 --> 00:35:23,696
+And this is something that can happen.
+
+406
+00:35:23,776 --> 00:35:27,776
+Like it could rewrite, it can have two skills for how to craft an iron pickaxe and stuff like that.
+
+407
+00:35:28,110 --> 00:35:32,416
+And uh it it what they do is like they avoid duplicating the exact name.
+
+408
+00:35:32,496 --> 00:35:34,736
+So you can't have like craft iron pick twice.
+
+409
+00:35:34,896 --> 00:35:36,324
+It would prevent that from happening.
+
+410
+00:35:36,496 --> 00:35:42,096
+But you can have like craft and iron pick and craft iron pick, and like you might end up with a bunch of skills that do the same thing.
+
+411
+00:35:42,256 --> 00:35:43,076
+Yeah, that's a good question.
+
+412
+00:35:43,536 --> 00:35:44,420
+Any other questions?
+
+413
+00:35:47,118 --> 00:35:47,856
+Uh cool.
+
+414
+00:35:48,016 --> 00:35:49,316
+Then just some results.
+
+415
+00:35:49,616 --> 00:35:52,816
+Uh so this is they tested against a couple different agents.
+
+416
+00:35:52,976 --> 00:36:10,564
+You guys will remember React and Reflection from our prior lecture, and then they have Voyager without skill library, and then Voyager with the skill library, and you can see that eventually the agent progresses all the way to crafting diamond tools in 102 prompt iterations.
+
+417
+00:36:10,976 --> 00:36:13,936
+but this was only possible by building on top of the skill library.
+
+418
+00:36:14,016 --> 00:36:17,296
+So without the skill library, it only ever made it to iron tools.
+
+419
+00:36:17,376 --> 00:36:20,644
+And you can also see, I guess the next slide will show this a little bit better.
+
+420
+00:36:21,742 --> 00:36:29,376
+it does it in fewer prompt iterations and fewer tries to accomplish these things than it took without the skill library.
+
+421
+00:36:29,456 --> 00:36:36,976
+So you can see that the orange line here is the full with skill library, and the yellow is without the skill library.
+
+422
+00:36:37,102 --> 00:36:44,644
+You can see it shifts to the left how many tries it takes to solve each of these tasks because it's able to pull from prior memory and reuse these skills.
+
+423
+00:36:45,856 --> 00:36:47,460
+any questions about Voyager?
+
+424
+00:36:50,318 --> 00:36:50,704
+Awesome.
+
+425
+00:36:51,054 --> 00:36:53,124
+Then I will talk about agent workflow memory.
+
+426
+00:36:53,870 --> 00:36:59,664
+So agent workflow memory is similar in a lot of ways to Voyager, but it's a little bit more general.
+
+427
+00:36:59,744 --> 00:37:01,060
+It's not just for Minecraft.
+
+428
+00:37:02,064 --> 00:37:06,064
+And so the idea is we will first obtain actions.
+
+429
+00:37:06,144 --> 00:37:10,544
+So somebody asks the question, you know, who ordered order number 130?
+
+430
+00:37:10,624 --> 00:37:13,824
+And so the agent is supposed to look this up on its database.
+
+431
+00:37:13,904 --> 00:37:17,156
+This is a computer use agent, so you can see it's doing things like clicking and scrolling.
+
+432
+00:37:17,998 --> 00:37:22,532
+And so it generates this set of actions that it's going to use to complete the task.
+
+433
+00:37:23,264 --> 00:37:25,104
+and then we evaluate the trajectory.
+
+434
+00:37:25,424 --> 00:37:27,524
+this is like I said, similar to Voyager.
+
+435
+00:37:27,744 --> 00:37:30,064
+If we were successful, we'll move on.
+
+436
+00:37:30,384 --> 00:37:33,040
+if we were not, then we retry.
+
+437
+00:37:33,904 --> 00:37:36,484
+and so we use this to induce workflows.
+
+438
+00:37:36,718 --> 00:37:48,548
+So we have all of these trajectories that were successful, and then we can try to determine like which workflow uh which is a general pattern that we can reuse and save as a workflow.
+
+439
+00:37:49,024 --> 00:37:51,716
+and this gets added back to the agent memory.
+
+440
+00:37:52,144 --> 00:37:57,220
+so this is just a simple agent that has, again, remember it's always acting and observing.
+
+441
+00:37:57,744 --> 00:38:01,024
+and so in this paper, they just store it to the context.
+
+442
+00:38:01,104 --> 00:38:03,184
+There's no embedding-based lookup or anything like that.
+
+443
+00:38:03,264 --> 00:38:06,944
+But the successful trajectories are kind of described into a workflow.
+
+444
+00:38:07,264 --> 00:38:16,100
+so it sort of reflects on the the what happened and writes out like these are the steps that worked for me and puts that into the memory so that later when it's trying to solve a task, it can use that again.
+
+445
+00:38:17,584 --> 00:38:20,292
+so this is how the workflows are induced.
+
+446
+00:38:20,544 --> 00:38:26,464
+You have this prompt that says given a list of web navigation tasks, your task is to extract the common workflows.
+
+447
+00:38:26,544 --> 00:38:38,884
+So we take all of the successful traces and it's supposed to try to find patterns as like this is what worked, this is what did not work, or I guess it's not really supposed to say what didn't work, but it's supposed to find the things that were general patterns between them.
+
+448
+00:38:39,822 --> 00:38:41,924
+and then these are examples of workflows.
+
+449
+00:38:42,304 --> 00:38:49,860
+so you can see they're actually kind of simple, but it's things like when we're shopping, we need to browse products in a specific category.
+
+450
+00:38:50,224 --> 00:38:55,184
+so if we want to do that, then you should hover over the main category and click on the subcategory.
+
+451
+00:38:55,374 --> 00:38:59,824
+So if you're envisioning a website right now, there might be like a hover over drop-down menu, right?
+
+452
+00:38:59,984 --> 00:39:07,584
+And so the agent learned from prior experience that in order to browse a subcategory, I first need to hover over the main category and then click on the subcategory.
+
+453
+00:39:07,790 --> 00:39:10,020
+So it's things like that that you learn by experience.
+
+454
+00:39:10,544 --> 00:39:13,188
+and then, like I said, these are included back into the system prompt.
+
+455
+00:39:13,742 --> 00:39:31,684
+And so some results on this is just kind of showing that like on all of these different domains they tested it on, shopping, Reddit, maps, it was able to learn better and actually comparable, but in some cases better than human-engineered workflows where people described patterns that it should look for.
+
+456
+00:39:32,654 --> 00:39:46,212
+and then you can see that there's this sort of like learning phase where the first few examples it has very low accuracy, but quickly learns what workflows are important, and then later on it's much higher accuracy because it learned how to do these things.
+
+457
+00:39:47,630 --> 00:39:49,124
+so any questions about that?
+
+458
+00:39:52,704 --> 00:39:53,104
+Excellent.
+
+459
+00:39:53,504 --> 00:39:54,304
+quick push-in here.
+
+460
+00:39:54,926 --> 00:39:57,584
+How does it compare to like reinforcement learning?
+
+461
+00:39:57,744 --> 00:40:04,304
+I mean, this is basically just like in-context reinforcement learning or the question is how does this compare to reinforcement learning?
+
+462
+00:40:04,384 --> 00:40:06,276
+Because it's kind of like in-context reinforcement learning.
+
+463
+00:40:06,464 --> 00:40:09,904
+So it's much more sample efficient than reinforcement learning.
+
+464
+00:40:09,984 --> 00:40:17,504
+You can see that this learns improves the accuracy in like fewer than maybe like 10, 15 examples it's getting.
+
+465
+00:40:17,664 --> 00:40:19,904
+And reinforcement learning, you're going to need a lot more than that.
+
+466
+00:40:20,224 --> 00:40:28,548
+but we'll talk in two lectures on optimization, and we're going to compare reinforcement learning with text based optimization with this paper called JEPA.
+
+467
+00:40:29,134 --> 00:40:30,624
+and so that will return to your question.
+
+468
+00:40:30,704 --> 00:40:32,144
+But yeah, this is a very good question.
+
+469
+00:40:32,224 --> 00:40:34,404
+It is kind of a similar setting to reinforcement learning now.
+
+470
+00:40:37,678 --> 00:40:44,896
+When does memory be kicked in like built free into the context or while the running is provided by the model?
+
+471
+00:40:45,136 --> 00:40:50,416
+Say for the tool call, say I want to load it or provided by the engine RSI.
+
+472
+00:40:50,576 --> 00:40:51,136
+It's a good question.
+
+473
+00:40:51,296 --> 00:40:54,016
+So in this instance In some instances it is a tool call.
+
+474
+00:40:54,496 --> 00:40:57,892
+In this particular paper, uh it's a lot simpler than that.
+
+475
+00:40:58,176 --> 00:41:01,776
+In between sessions, they just update the system prompt to incorporate all of these.
+
+476
+00:41:02,094 --> 00:41:08,896
+So this probably wouldn't be super scalable to an agent that needs to run for a long, long period of time.
+
+477
+00:41:09,136 --> 00:41:11,300
+It's fine when you only run it on 100 examples.
+
+478
+00:41:12,206 --> 00:41:15,056
+but you do need some sort of lookup if you're going to do some long-running thing.
+
+479
+00:41:15,216 --> 00:41:17,924
+And we'll talk more about the lookup procedures in a second.
+
+480
+00:41:18,096 --> 00:41:18,788
+Yeah, good question.
+
+481
+00:41:21,358 --> 00:41:31,556
+all right, let's move on to skill files, which I'm just going to quickly mention because I think probably you all are familiar with skill files, but I do feel like it's worth calling out as a form of procedural memory.
+
+482
+00:41:32,096 --> 00:41:36,256
+so just like I showed earlier, this is like this anthropic brand style guidelines.
+
+483
+00:41:36,462 --> 00:41:46,756
+And so you write up a skill.md file, or your agent writes up a skill.md file, which is also fine in ways to store its own memories, and you store that into your file system.
+
+484
+00:41:47,456 --> 00:41:52,496
+and then what we can do is we can load this skill file into the context window.
+
+485
+00:41:52,656 --> 00:41:57,696
+So this is an example of a system prompt, or sort of a full context window, actually.
+
+486
+00:41:57,870 --> 00:42:06,980
+So we have the core system prompt, and then we have all of these snippets, and I'll show you what we mean by snippet in a moment, but we have snippets of all of these skill files that we've loaded in.
+
+487
+00:42:07,376 --> 00:42:10,756
+and then we have the user conversation, tool results, tool use, all of this.
+
+488
+00:42:11,246 --> 00:42:14,096
+and so this is what the actual context window looks like.
+
+489
+00:42:14,318 --> 00:42:22,736
+And if we expand this, you can see for this SLXX skill, we have a name of what it is and a description.
+
+490
+00:42:23,056 --> 00:42:26,816
+and actually, if I go back, this description comes from this whole metadata section.
+
+491
+00:42:26,896 --> 00:42:31,332
+So anything between these lines is what goes into the description.
+
+492
+00:42:32,416 --> 00:42:48,420
+and you can see that we have just all of these would show up in the context window at the beginning, and then the agent can then say, Okay, I need to use the PDF skill, for instance, so I'm just going to read the PDF skill file.
+
+493
+00:42:49,166 --> 00:42:50,736
+and so it's very simple.
+
+494
+00:42:50,816 --> 00:42:58,416
+This is what I mean about like people realizing that the underlying models are getting so powerful that you can just use a file system to manage all these things.
+
+495
+00:42:58,736 --> 00:43:06,916
+you didn't really have to do anything custom here except for make a file and tell it about the existence of that file, and then it can later go read it and decide how to act on it.
+
+496
+00:43:07,438 --> 00:43:09,028
+So that's the idea of skill files.
+
+497
+00:43:09,870 --> 00:43:10,596
+Any questions there?
+
+498
+00:43:13,776 --> 00:43:14,176
+cool.
+
+499
+00:43:14,416 --> 00:43:21,030
+Then one quick thing I'll mention is a limitation, at least of the first two, maybe less of the skill file if you updated.
+
+500
+00:43:21,536 --> 00:43:30,176
+But if you follow the exact methods of Voyager and agent workflow memory, uh it's not very good for robust uh behavior in dynamic environments.
+
+501
+00:43:30,350 --> 00:43:35,940
+So if the underlying environment changes quite a bit, then your procedures become outdated.
+
+502
+00:43:36,176 --> 00:43:39,236
+And those papers don't really have a description of a way to fix that.
+
+503
+00:43:39,470 --> 00:43:57,732
+So this is just something to keep in mind if you're trying to implement these procedural memories, is if you have a dynamic environment, you also have to think about how to maintain the memory, which we will talk about as a design pattern later about how to do memory maintenance in dynamic environments, but it's just worth calling out as a limitation.
+
+504
+00:43:58,096 --> 00:44:04,452
+but skill files, you could have the agent modify its own skill files, so this is maybe one way of resolving that tension.
+
+505
+00:44:05,358 --> 00:44:05,700
+Cool.
+
+506
+00:44:06,816 --> 00:44:10,244
+the next pattern I want to talk about is tiered memory hierarchy.
+
+507
+00:44:11,056 --> 00:44:14,976
+and as promised, I'm going to be talking about the memgpt paper.
+
+508
+00:44:15,376 --> 00:44:17,476
+so let's break down what's going on here.
+
+509
+00:44:17,902 --> 00:44:23,652
+So the key insight in the mem GPT paper is to give the LLM tools to manage its own memory.
+
+510
+00:44:23,950 --> 00:44:29,696
+Uh and so the way we are going to break this down is we have these uh this prompt here, the context window.
+
+511
+00:44:29,776 --> 00:44:33,476
+Oops, I wanted to Uh talk about it first.
+
+512
+00:44:33,648 --> 00:44:33,888
+Okay.
+
+513
+00:44:34,048 --> 00:44:37,956
+So we have the context window here, which has the system instructions.
+
+514
+00:44:38,528 --> 00:44:40,484
+Then the working context.
+
+515
+00:44:40,768 --> 00:44:43,248
+This is different, which is a bit confusing.
+
+516
+00:44:43,408 --> 00:44:49,956
+This is different than the working memory, because by our definition, the working memory is the entire context here.
+
+517
+00:44:50,670 --> 00:44:58,448
+But this is the memory that we have kind of access to read and write to is the way of thinking about working context in this paper.
+
+518
+00:44:58,830 --> 00:45:02,948
+And then we have a first in, first out queue, and this is actually the conversation history.
+
+519
+00:45:03,726 --> 00:45:09,700
+So as we add a next turn, we ask the agent to do something, it gets added to the FIFO queue.
+
+520
+00:45:10,128 --> 00:45:18,084
+And then once we start running out of memory, our context window starts to get too long, then the oldest messages will get evicted first.
+
+521
+00:45:19,328 --> 00:45:22,128
+And so we can break down what's going on here.
+
+522
+00:45:25,358 --> 00:45:30,768
+Archival storage is for storing like long-term facts and world knowledge.
+
+523
+00:45:31,022 --> 00:45:36,132
+And so this is actually a vector database where we can search over the archival memory.
+
+524
+00:45:36,814 --> 00:45:41,252
+And then for recall, this is actually some somewhat more like episodic memory.
+
+525
+00:45:41,774 --> 00:45:46,688
+So we actually, when we evict something from our message history, it goes to the recall storage.
+
+526
+00:45:46,862 --> 00:45:49,668
+And then we can exact string lookup in the recall storage.
+
+527
+00:45:50,128 --> 00:45:52,288
+So I'll show some examples of this.
+
+528
+00:45:52,688 --> 00:45:56,228
+First of all, are some functions to write and replace things in memory.
+
+529
+00:45:56,526 --> 00:46:04,420
+So remember the working context is what we can actually manipulate as a part of the system pro or the context window for the agent.
+
+530
+00:46:05,168 --> 00:46:08,448
+So here we have this conversation.
+
+531
+00:46:17,648 --> 00:46:19,940
+So then it appends to the working context.
+
+532
+00:46:20,622 --> 00:46:23,684
+This is the user's birthday, and they have a boyfriend named James.
+
+533
+00:46:24,142 --> 00:46:32,368
+And then later, I mean, unfortunately, I pulled this example from the paper, so it's a sad story here, but how is James doing on Valentine's Day?
+
+534
+00:46:32,848 --> 00:46:35,088
+And then they say that James and I broke up.
+
+535
+00:46:35,248 --> 00:46:39,968
+So then it goes and replaces the working context and shoots them a little message.
+
+536
+00:46:40,128 --> 00:46:41,028
+Hope you're doing okay.
+
+537
+00:46:41,328 --> 00:46:45,508
+Um so this is like a way of using tools to manipulate the memory.
+
+538
+00:46:46,542 --> 00:46:53,328
+the other tool that I guess I didn't show here is you can store to the archival memory as well.
+
+539
+00:46:53,488 --> 00:47:03,172
+But the recall memory, if we go back here, recall memory is strictly managed by this queue manager that pulls the messages and puts them into recall storage.
+
+540
+00:47:03,568 --> 00:47:08,196
+but you can have a function that says like this is something to save to archival storage.
+
+541
+00:47:09,742 --> 00:47:12,740
+and so we also have some tools for searching.
+
+542
+00:47:12,974 --> 00:47:16,548
+So we can recall from recall storage.
+
+543
+00:47:16,768 --> 00:47:22,128
+And so I'm going a little out of order of the way the paper goes, because I guess the big reveal is that they break up.
+
+544
+00:47:22,208 --> 00:47:25,008
+But here it says, Did you do anything to celebrate your birthday?
+
+545
+00:47:25,328 --> 00:47:26,528
+yeah, we went to Six Flags.
+
+546
+00:47:26,608 --> 00:47:29,860
+It can search for six flags in its conversation history.
+
+547
+00:47:30,288 --> 00:47:36,100
+and then they see a conversation where James and they met at Six Flags.
+
+548
+00:47:36,366 --> 00:47:39,620
+So it's like, wow, it's so cute that you met uh James at Six Flags.
+
+549
+00:47:39,968 --> 00:47:43,012
+And then uh we also have recall from archival storage.
+
+550
+00:47:43,328 --> 00:47:53,968
+So you can upload a bunch of documents to archival storage and then ask a question like who won the first Nobel Prize in Physics, and it will search, and there's so many documents in there that it has pages.
+
+551
+00:47:54,126 --> 00:48:06,212
+Uh so maybe it didn't, you didn't get the answer you were looking for, the agent didn't get the answer it was looking for, so then it can search again and page it to page two, and then it finds uh that this is the first the winner of the first Nobel Prize in physics.
+
+552
+00:48:06,926 --> 00:48:10,660
+so there's no need to search the working memory, of course, because that's all in context.
+
+553
+00:48:10,848 --> 00:48:13,604
+So we're relying on the LLM to search over that.
+
+554
+00:48:14,830 --> 00:48:17,568
+any questions about kind of how mem GPT works?
+
+555
+00:48:23,408 --> 00:48:26,928
+yeah, the question is like, is there a named entity recognition set that's hidden?
+
+556
+00:48:27,630 --> 00:48:32,900
+to my knowledge, no, actually, you can use something like BM25 or exact string matching.
+
+557
+00:48:33,168 --> 00:48:37,968
+So uh you the entity matching entity recognition here is all done by the LLM.
+
+558
+00:48:38,048 --> 00:48:44,932
+The LLM decided that six flags was the entity it wanted to look up, and then it did an exact text match search over the recall storage.
+
+559
+00:48:45,198 --> 00:48:48,848
+So you don't have to do any uh anyway.
+
+560
+00:48:48,928 --> 00:48:49,476
+Uh yeah.
+
+561
+00:48:56,878 --> 00:48:57,252
+Yes.
+
+562
+00:48:57,678 --> 00:48:58,864
+Yeah, it's a great question.
+
+563
+00:48:59,344 --> 00:49:02,384
+So the question is like, what what about the KV cache?
+
+564
+00:49:02,464 --> 00:49:04,196
+How does that uh get sorted out here?
+
+565
+00:49:04,544 --> 00:49:11,140
+Uh yeah, I I I do think this is not super KV cache friendly as far as some of the other things we're looking at.
+
+566
+00:49:11,854 --> 00:49:17,424
+yeah, every time you rewrite parts of your context, you do invalidate the KV cache and have to refresh that.
+
+567
+00:49:19,184 --> 00:49:20,484
+any other questions?
+
+568
+00:49:23,264 --> 00:49:23,556
+yes.
+
+569
+00:49:24,064 --> 00:49:28,144
+Um differentiate working memory versus context.
+
+570
+00:49:28,304 --> 00:49:32,144
+Working memory is summary that's beyond the Yeah.
+
+571
+00:49:32,224 --> 00:49:38,948
+So the the working context is just a piece of the context here that we can call tools to read and write to.
+
+572
+00:49:39,150 --> 00:49:46,660
+Uh working memory, as I've been defining it before, would be this whole block, which is just everything that the model sees is considered a part of its working memory.
+
+573
+00:49:46,944 --> 00:49:49,824
+Um not all of them is in the context.
+
+574
+00:49:50,624 --> 00:49:57,024
+Um so the things that are not in context here that are memories are like the these storage uh units and stuff like that.
+
+575
+00:49:57,104 --> 00:50:02,340
+So this this is not like this document about who won the Nobel Prize and stuff is not stored in context.
+
+576
+00:50:02,544 --> 00:50:06,692
+It's separately looked up and then later added to the working context if it's useful.
+
+577
+00:50:07,502 --> 00:50:08,260
+Yeah, good question.
+
+578
+00:50:09,424 --> 00:50:12,384
+Um results on MGPT.
+
+579
+00:50:12,464 --> 00:50:23,044
+Uh as you can see, they tested several different models and found that um once you added the memory, uh it was able to do better on this deep memory retrieval benchmark.
+
+580
+00:50:23,424 --> 00:50:34,784
+Um and interestingly uh and importantly, when you typically retrieve more you know, documents uh using RAG and stuff like that, it degrades the context for the model.
+
+581
+00:50:34,944 --> 00:50:48,704
+But by letting the model use tools to run its own memory, I mean you can argue if this is a little bit of a confusing figure or not, but they don't like specify a number of documents retrieved because they just let the tools do the decisions and stuff.
+
+582
+00:50:48,814 --> 00:50:56,900
+And so you can see that MemGPT gets a lot higher accuracy than even like retrieving only a few select documents and stuff like that.
+
+583
+00:50:57,024 --> 00:51:03,972
+So ideally the performance is unaffected by increasing the number of documents retrieved and other things that you would normally have to worry about.
+
+584
+00:51:05,984 --> 00:51:06,788
+any questions there?
+
+585
+00:51:08,782 --> 00:51:16,144
+If not, then I'm going to briefly this one is more of like I wanted to motivate it, but I'm not planning to go in super depth on memory OS here.
+
+586
+00:51:16,464 --> 00:51:22,500
+but I wanted to show that there's other ways that people are kind of thinking about how to do this tiered hierarchy of memory.
+
+587
+00:51:22,704 --> 00:51:28,452
+So in this paper, they define a short-term memory, a medium-term memory, and a long-term persona memory.
+
+588
+00:51:28,624 --> 00:51:33,892
+And really, the way that it kind of moves between them is you have the agent working.
+
+589
+00:51:34,304 --> 00:51:41,796
+it pushes old messages to the short-term memory, and then eventually it goes in this first in, first out queue.
+
+590
+00:51:41,984 --> 00:51:45,316
+and eventually it decides if it needs to insert its own medium-term memory.
+
+591
+00:51:45,504 --> 00:51:48,304
+and so it does some analysis over that, edits.
+
+592
+00:51:48,304 --> 00:51:53,184
+the memory, saves some of the top most useful ones to the stream.
+
+593
+00:51:53,344 --> 00:52:02,372
+And then if it's above a certain value of how often people are accessing these memories, then it also stores it to this long-term persona memory.
+
+594
+00:52:02,624 --> 00:52:12,464
+Uh so uh you can read the paper for details here, but the idea is like we have these tiers of memory, uh, and then you can move from one tier to the next depending on how much you're accessing that memory.
+
+595
+00:52:12,558 --> 00:52:14,436
+So this is kind of a another tiered structure.
+
+596
+00:52:14,864 --> 00:52:15,744
+Uh yeah.
+
+597
+00:52:15,950 --> 00:52:17,424
+Any any questions there?
+
+598
+00:52:17,584 --> 00:52:18,624
+Yes, I can try to answer.
+
+599
+00:52:20,974 --> 00:52:22,144
+How is it in the field?
+
+600
+00:52:22,224 --> 00:52:25,264
+Like, what is the most common way to like report accuracy metrics?
+
+601
+00:52:25,424 --> 00:52:30,212
+Because I assume there's like a trade-off between skew like the memory footprint and like that.
+
+602
+00:52:30,384 --> 00:52:31,664
+Yeah, great question.
+
+603
+00:52:31,758 --> 00:52:38,064
+So the question is like, how what's the standard way of pref uh reporting performance of some of these like memory things?
+
+604
+00:52:38,144 --> 00:52:43,204
+Because you have to worry about latency and accuracy and uh costs and all of these things.
+
+605
+00:52:43,758 --> 00:52:47,204
+Uh I would say there are a few standard benchmarks that are used.
+
+606
+00:52:47,664 --> 00:52:51,184
+Um and there are some papers that report latency and stuff like that.
+
+607
+00:52:51,344 --> 00:52:55,584
+Unfortunately, I wouldn't say that like the field has developed a standard metric.
+
+608
+00:52:56,430 --> 00:53:04,388
+but like I said, there are a few standard benchmarks, and so you report the metrics that are associated with those benchmarks, which tend to be accuracy on the tasks.
+
+609
+00:53:04,864 --> 00:53:16,772
+I think it would be great if there was a more standardized literature survey that does like, let's do a strong comparison against like we're going to measure latency and all of these things and just get the cross product of all the things you could care about.
+
+610
+00:53:17,038 --> 00:53:21,664
+I don't I feel because like I mean you're seeing like these papers are coming out in like 2025 and stuff like that.
+
+611
+00:53:21,744 --> 00:53:24,356
+This is like a year old and stuff like that.
+
+612
+00:53:24,624 --> 00:53:30,784
+Then some people just we I guess haven't really developed a standardized uh system, but it's it is an important thing.
+
+613
+00:53:30,864 --> 00:53:32,304
+It would be good if that was done.
+
+614
+00:53:32,464 --> 00:53:32,704
+Yeah.
+
+615
+00:53:35,936 --> 00:53:43,696
+So is the main difference between this paper and mem mem GPT is that uh you have three tiers there and you just have two tiers there.
+
+616
+00:53:44,016 --> 00:53:48,816
+I think the main difference, uh so the question is like, is the main difference that there's three tiers here and two tiers there?
+
+617
+00:53:48,976 --> 00:53:54,336
+Uh actually I think an even more uh important distinction, I think that's one distinction that is good.
+
+618
+00:53:54,656 --> 00:53:57,536
+the other is what is actually doing the memory management.
+
+619
+00:53:57,856 --> 00:54:02,976
+so here you have this whole workflow that analyzes how many things were used across traces and that's what makes the decision.
+
+620
+00:54:03,216 --> 00:54:08,576
+whereas in memgbt, it was a lot simpler, it was like the LLM itself says this goes to archival storage.
+
+621
+00:54:09,070 --> 00:54:12,740
+I guess the recall storage was based on just the FIFO queue.
+
+622
+00:54:13,136 --> 00:54:18,576
+but things like decisions about what to store to long-term memory and how to manipulate its own context were all decided by the model.
+
+623
+00:54:18,736 --> 00:54:22,576
+Whereas here it's like this behind-the-scenes system that's making some of those decisions.
+
+624
+00:54:23,022 --> 00:54:23,350
+Good question.
+
+625
+00:54:24,416 --> 00:54:25,540
+any other questions?
+
+626
+00:54:27,296 --> 00:54:27,696
+cool.
+
+627
+00:54:27,856 --> 00:54:32,068
+Then let's move on to pattern three, which is reflective memory consolidation.
+
+628
+00:54:33,806 --> 00:54:37,936
+so a quick refresher, but we're not going to talk about it for very long, is reflection.
+
+629
+00:54:38,256 --> 00:54:48,868
+so if you remember, we talked about this paper now twice, so I'll go quite quick, but we take actions on the environment, we get our trajectories, we evaluate them, we reflect on it, and we store it to experience.
+
+630
+00:54:49,102 --> 00:54:54,116
+And so now we can update the memory of the model based on these experiences that we've reflected on.
+
+631
+00:54:54,416 --> 00:54:58,976
+And I talked about this last time, but the reflection step itself was important.
+
+632
+00:54:59,150 --> 00:55:12,740
+So this was episodic memory, and you can see just putting all of the old traces into the context window was not as good as putting the reflections on why the traces were useful into the context window.
+
+633
+00:55:13,966 --> 00:55:21,136
+so now to talk about some papers that maybe you're less familiar with because we haven't talked about them as much, although I think Dee did mention this in the first lecture.
+
+634
+00:55:21,216 --> 00:55:22,308
+But generative agents.
+
+635
+00:55:22,656 --> 00:55:31,296
+So uh this is like a very this is actually an HCI paper, so you can see, you can tell right away that the figures are really pretty and uh there's lots of exciting stuff going on.
+
+636
+00:55:31,456 --> 00:55:40,416
+Um but uh basically the idea was like let's simulate these uh generative agents that will have sort of a working history of their interactions with other agents.
+
+637
+00:55:40,590 --> 00:55:43,716
+Uh they can have goals and take actions within this world.
+
+638
+00:55:43,886 --> 00:55:52,644
+Um and I believe the main storyline in the paper is that this uh Isabella agent wants to organize a Valentine's party and invite everybody to her Valentine's party.
+
+639
+00:55:53,486 --> 00:55:56,228
+so this is the memory architecture that they use in the paper.
+
+640
+00:55:57,614 --> 00:56:01,536
+so you have a memory stream, which is I'll show you in a second is the episodic memory.
+
+641
+00:56:01,616 --> 00:56:03,364
+I actually showed it at the beginning of the lecture.
+
+642
+00:56:03,854 --> 00:56:11,684
+but we have all of our perceptions and observations get added to the memory stream, and we can retrieve memories from the memory stream.
+
+643
+00:56:12,016 --> 00:56:20,068
+but working on top of the retrieved memories, we can actually create plans and decide how we're going to act for a day or something like that as these agents.
+
+644
+00:56:20,416 --> 00:56:26,976
+we can also make reflections on what has happened, and all of this goes back into the memory stream and into that log.
+
+645
+00:56:27,150 --> 00:56:30,724
+And then ultimately the actions we take on the world is decided from that.
+
+646
+00:56:31,694 --> 00:56:33,056
+and so here's an example.
+
+647
+00:56:33,376 --> 00:56:39,108
+we have our memory stream where all of these details are about what's going on in Isabella's day.
+
+648
+00:56:40,078 --> 00:56:46,416
+and then we ask the question, and maybe like another agent asks this question or something like that, you can imagine.
+
+649
+00:56:46,574 --> 00:56:49,216
+And it says, What are you looking forward to most right now?
+
+650
+00:56:49,616 --> 00:56:56,096
+And uh it's retrieves um based on uh this is a reflection, I believe.
+
+651
+00:56:56,270 --> 00:56:59,460
+Uh Isabella is excited to be planning a Valentine's Day party.
+
+652
+00:56:59,776 --> 00:57:04,292
+Um and so it determined that this was quite recent, important, and relevant.
+
+653
+00:57:04,494 --> 00:57:06,816
+Uh, and so it got the highest score in the retrieval.
+
+654
+00:57:06,926 --> 00:57:11,456
+Uh and so it put, and it says I'm also ordering decorations, researching ideas for the party.
+
+655
+00:57:11,630 --> 00:57:16,548
+And then to respond to the question, it says, I'm looking forward to the Valentine's Day party that I'm planning at Hobbs Cafe.
+
+656
+00:57:16,910 --> 00:57:19,556
+So that's this is sort of an example of episodic memory.
+
+657
+00:57:20,176 --> 00:57:23,376
+and the point I wanted to bring up is this reflection.
+
+658
+00:57:23,534 --> 00:57:26,180
+Like, look, these reflections are getting added to the memory.
+
+659
+00:57:26,702 --> 00:57:33,988
+this is a common pattern you'll see where we have not just the exact log being stored as memory, but also reflections on that log.
+
+660
+00:57:35,374 --> 00:57:39,536
+and just to kind of drive home the importance of this reflection, they ran an ablation.
+
+661
+00:57:40,336 --> 00:57:55,936
+and so they were looking at if you run the full architecture versus no reflection versus no planning, observation, uh, and then human crowd worker, which I believe what they did is had somebody, this may be a kind of a fun task, but like working in the environment, playing one of the agents and stuff like that.
+
+662
+00:57:56,078 --> 00:58:06,948
+And they showed that like essentially the reflection was one of the key components to making the agent get this true skill rank, which was like a measure of how realistic the simulation was.
+
+663
+00:58:08,366 --> 00:58:09,776
+so any questions about that?
+
+664
+00:58:09,856 --> 00:58:15,268
+Otherwise, I'll start talking about memory maintenance, which is the last pattern I wanted to dive into today.
+
+665
+00:58:17,616 --> 00:58:17,936
+Cool.
+
+666
+00:58:18,190 --> 00:58:19,876
+Then let's talk about memory maintenance.
+
+667
+00:58:20,176 --> 00:58:23,536
+I think this is actually like a very active research area.
+
+668
+00:58:23,616 --> 00:58:26,096
+And this one I think is pretty particularly interesting.
+
+669
+00:58:26,350 --> 00:58:29,700
+So the first paper I want to talk about is sleep time compute.
+
+670
+00:58:30,016 --> 00:58:33,056
+And I'm at least a big fan of the idea of this.
+
+671
+00:58:33,740 --> 00:58:37,060
+I think you can debate if it's fair to call it sleeping.
+
+672
+00:58:37,456 --> 00:58:39,376
+I think some people criticize it based on that.
+
+673
+00:58:39,456 --> 00:58:41,136
+But let's talk about the method.
+
+674
+00:58:41,296 --> 00:58:47,044
+So here we have a raw context, which is a question that the user asked the agent.
+
+675
+00:58:47,374 --> 00:58:56,836
+And so we could say a juggler can juggle 800 balls, a quarter of them are tennis balls, and half of those are indigo, which one tenth of those are marked?
+
+676
+00:58:57,102 --> 00:59:00,416
+And so they have this conversation about this problem.
+
+677
+00:59:00,736 --> 00:59:08,740
+And then um you can, in the normal condition, later, then you can start asking the LLM questions about this.
+
+678
+00:59:09,486 --> 00:59:12,132
+So we ask, how many marked indigo tennis balls are there?
+
+679
+00:59:12,976 --> 00:59:14,416
+and the LM starts reasoning.
+
+680
+00:59:14,576 --> 00:59:16,324
+To solve the problem, we'll follow these steps.
+
+681
+00:59:16,736 --> 00:59:18,416
+the answer is 10, eventually gets there.
+
+682
+00:59:18,656 --> 00:59:19,776
+how many tennis balls are there?
+
+683
+00:59:19,936 --> 00:59:20,736
+There reasons over it.
+
+684
+00:59:20,910 --> 00:59:25,856
+But in the sleep time compute setting, this is like a conversation that maybe you had with the model yesterday.
+
+685
+00:59:26,176 --> 00:59:31,136
+and so there's all of these, uh all this time that the model is not doing anything, the agent's not doing anything.
+
+686
+00:59:31,456 --> 00:59:32,896
+so what should it do at that time?
+
+687
+00:59:33,216 --> 00:59:37,604
+well, it can reflect on the prior conversations and reason about them and think ahead.
+
+688
+00:59:38,096 --> 00:59:40,816
+so it starts reasoning, asking questions about this.
+
+689
+00:59:40,896 --> 00:59:43,376
+So the juggler can juggle 800 balls, a quarter of them.
+
+690
+00:59:43,662 --> 00:59:46,496
+So it starts doing math and it says, like, what can I analyze about here?
+
+691
+00:59:46,816 --> 00:59:54,816
+and so later the next day you come back and and this is now all in the past context, and you go, how many marked indigo tennis balls are there?
+
+692
+00:59:55,136 --> 01:00:03,108
+the LM retrieves from its learned context that it analyzed itself, and it can right away just tell you the answer is 10, because it had figured that out last night.
+
+693
+01:00:03,886 --> 01:00:05,536
+and so like there are challenges here.
+
+694
+01:00:05,696 --> 01:00:08,016
+Obviously, you don't know what the questions are going to be.
+
+695
+01:00:08,238 --> 01:00:10,896
+So if you did, then like obvious this is very obvious.
+
+696
+01:00:10,976 --> 01:00:14,016
+Like, I should I should answer these questions, but you don't know what the user's gonna ask.
+
+697
+01:00:14,096 --> 01:00:24,736
+So the actual challenge is like figuring out what to reason over, and obviously this is expensive because you're just reasoning over as many things as you can brainstorm, and you don't know that it'll ever actually matter.
+
+698
+01:00:25,056 --> 01:00:26,576
+but this is kind of an interesting idea.
+
+699
+01:00:26,816 --> 01:00:30,816
+and the way it uh this is this example is not about memory so much.
+
+700
+01:00:30,976 --> 01:00:34,788
+I mean you can kind of argue it's memory, but I think there's ways to connect it to memory that I'll show you.
+
+701
+01:00:35,982 --> 01:00:39,428
+so this is an example from the blog post associated with the paper.
+
+702
+01:00:40,846 --> 01:00:42,736
+and so here's the original context.
+
+703
+01:00:42,926 --> 01:00:45,536
+These are semantic memories as we've been describing them.
+
+704
+01:00:45,856 --> 01:00:51,936
+we have the user's name is Chad, Chad likes blue, Chad likes red more than blue, Chad likes gray the most, Chad hates green.
+
+705
+01:00:52,046 --> 01:00:53,376
+So this is obviously a toy example.
+
+706
+01:00:53,456 --> 01:00:57,936
+But you can imagine there are things where like a lot of your memories are related to each other.
+
+707
+01:00:58,256 --> 01:01:06,884
+and so in the sleep time compute regime, what we can do is reason over these memories that we have and try to consolidate them into a more useful format.
+
+708
+01:01:07,182 --> 01:01:10,500
+So we can say, okay, the user's name is Chad, we're going to preserve that.
+
+709
+01:01:10,736 --> 01:01:12,336
+But what about all these color things?
+
+710
+01:01:13,262 --> 01:01:14,496
+this is annoying to reason over.
+
+711
+01:01:14,576 --> 01:01:21,636
+If we have to retrieve all of these and do almost a little, it's an easy one, but an easy little logic puzzle every time we have to do something about his colors.
+
+712
+01:01:22,350 --> 01:01:28,196
+well, let's actually rewrite this and say the color preferences are gray, red, blue, and lowest is green, which he hates.
+
+713
+01:01:28,656 --> 01:01:38,628
+Um now when we go and retrieve things about Chad's color preferences, uh, we've already done some computation over it and made it into an easier to reason over form.
+
+714
+01:01:38,958 --> 01:01:44,388
+Uh and so they they show in the paper uh this is on Amy, which is a math benchmark.
+
+715
+01:01:44,656 --> 01:01:50,468
+So not as much about this like agent memory setting again, this is kind of back to the math computation setting.
+
+716
+01:01:50,656 --> 01:01:52,496
+Uh you can see test time tokens.
+
+717
+01:01:52,576 --> 01:01:55,296
+So they're they do not in this figure count sleep time tokens.
+
+718
+01:01:55,406 --> 01:01:57,696
+So you can imagine it's it's way more expensive, actually.
+
+719
+01:01:57,776 --> 01:02:01,616
+But when you actually ask the question, how many tokens do you need to spend to answer it?
+
+720
+01:02:01,936 --> 01:02:08,612
+you can see how much is gained from using this sleep time compute versus just sampling a bunch of times and doing pass at K.
+
+721
+01:02:08,896 --> 01:02:14,436
+so you can see there's a lot of benefit to doing this like offline sort of reasoning over the context.
+
+722
+01:02:15,216 --> 01:02:19,216
+any questions about this idea of sleep time compute and memory consolidation?
+
+723
+01:02:19,296 --> 01:02:19,536
+Yes.
+
+724
+01:02:20,398 --> 01:02:24,896
+Is it actually like More accurate at the end of the day, or is it just like a quicker way to get the answer?
+
+725
+01:02:25,296 --> 01:02:25,856
+That's a good question.
+
+726
+01:02:25,936 --> 01:02:28,132
+The question is, is it more accurate or is it just quicker?
+
+727
+01:02:28,656 --> 01:02:30,736
+I think that it depends.
+
+728
+01:02:30,816 --> 01:02:38,308
+I mean, you can even see from this figure there's a few cases where it does outperform and this looks like it's coming to level off.
+
+729
+01:02:38,496 --> 01:02:51,936
+But I mean, I imagine it can't really be more accurate because the gold thing to do would be to ask the question itself and then reason over that for a really long period of time.
+
+730
+01:02:52,176 --> 01:03:00,388
+So theoretically, I don't think it could be more accurate if you spent as much time on test time compute as you spent on sleep time compute, if that makes sense.
+
+731
+01:03:01,550 --> 01:03:05,376
+but the intention is really to make it snappier.
+
+732
+01:03:05,776 --> 01:03:20,516
+and there are in the practical regime, it could be more accurate because let's say you have to answer a user question and you only want to spend like a thousand tokens reasoning to answer the user question because you need to get them an answer, then it could be more accurate for the same budget, for instance.
+
+733
+01:03:21,006 --> 01:03:21,536
+It's a good question.
+
+734
+01:03:21,936 --> 01:03:22,212
+yeah.
+
+735
+01:03:23,342 --> 01:03:27,136
+Is there like a limit to what can be done in the sleep time compute?
+
+736
+01:03:27,296 --> 01:03:36,256
+Like, for example, if it has access to certain data, maybe it starts like running some models or like clustering the data or something, or is there like a limit on just like simple concepts?
+
+737
+01:03:36,496 --> 01:03:37,376
+Yeah, it's a good question.
+
+738
+01:03:37,536 --> 01:03:40,420
+Uh the question is like, is there a limit on what it can do in sleep time compute?
+
+739
+01:03:40,656 --> 01:03:48,496
+Uh I think in this uh paper, they to mine, I I I can't I don't want to say this with a uh full confidence, but I don't think they gave it tools or anything like that.
+
+740
+01:03:48,576 --> 01:03:49,508
+It was just reasoning.
+
+741
+01:03:49,616 --> 01:03:52,576
+But you could imagine some sort of sleep time agent that can do things.
+
+742
+01:03:52,718 --> 01:03:58,096
+Uh becomes sort of like a safety question then, like what is your agent doing behind the scenes when you're not watching?
+
+743
+01:03:58,256 --> 01:03:59,856
+Uh but yeah, it's a good question.
+
+744
+01:03:59,950 --> 01:04:02,084
+Yeah, I think that's maybe the best answer I have for you.
+
+745
+01:04:02,318 --> 01:04:02,788
+Uh yes.
+
+746
+01:04:04,846 --> 01:04:08,976
+what constitutes like as one single unit of memory.
+
+747
+01:04:09,376 --> 01:04:15,776
+This um you showing this kind of helped me reflect back to the previous papers you showed.
+
+748
+01:04:17,134 --> 01:04:23,060
+I wasn't really clear like what they distinguish these things.
+
+749
+01:04:24,016 --> 01:04:24,496
+Yeah, yeah.
+
+750
+01:04:24,576 --> 01:04:27,136
+So the question is like, how do you distinguish a piece of memory?
+
+751
+01:04:27,776 --> 01:04:32,644
+I guess in this paper, they're looking specifically at these semantic memories.
+
+752
+01:04:32,976 --> 01:04:35,396
+so this actually comes from the same line of work as memgbt.
+
+753
+01:04:35,856 --> 01:04:41,732
+So you can think of it as like some of these statements that they would write to the working memory type of statements.
+
+754
+01:04:42,336 --> 01:04:49,296
+but I think like, yeah, it all together there is uh it is a bit confusing because you could consider a lot of things to be memory.
+
+755
+01:04:49,376 --> 01:04:53,476
+So there's the procedural, all the types of memory, and they're all kind of stored in different formats.
+
+756
+01:04:53,742 --> 01:04:58,884
+So I think it's somewhat you have to like determine for the system you're talking about what is considered memory in this system.
+
+757
+01:05:00,014 --> 01:05:02,336
+I'm going to move on because we actually don't have too much time left.
+
+758
+01:05:02,656 --> 01:05:07,856
+I might skip a few papers that are a little bit less well used, I guess.
+
+759
+01:05:08,016 --> 01:05:13,412
+But the next one I was going to talk about is AMEM, which is agentic memory for LM agents.
+
+760
+01:05:13,936 --> 01:05:26,576
+and so here you see traditional memory, and what they're kind of pointing out to you here is mem GPT, where it's like the LM agent has the ability to write and read its own memory with tools or some things.
+
+761
+01:05:26,736 --> 01:05:32,804
+I mean, it doesn't have to be a mem GT, this is like a lot of agents, but they say like, what if we had an agent managing our memory?
+
+762
+01:05:33,550 --> 01:05:37,924
+And so, in the interest of time, maybe I won't talk so much about the method here.
+
+763
+01:05:38,176 --> 01:05:57,028
+but the idea here is that we can draw links between memories, evolve, our memories, iterate on our memories, and we can decide like what gets stored, and we actually have an agent whose whole job is memory management, so that when we ask a question later, the agent can get us the response that we need.
+
+764
+01:05:57,456 --> 01:06:00,816
+and so this is why I kind of categorize this under memory management.
+
+765
+01:06:00,910 --> 01:06:07,140
+And this MEM0 paper is quite similar in this idea of having sort of like a workflow manage the memory.
+
+766
+01:06:07,566 --> 01:06:11,812
+so you can see we have our messages between the user and the assistant.
+
+767
+01:06:12,176 --> 01:06:20,836
+we extract out some details from them, and we can update our memory where we have these add, update, delete, no ops.
+
+768
+01:06:21,376 --> 01:06:29,444
+and essentially what's happening behind the scenes is we have an entity extractor and a relationship generator from all the things we find in the message.
+
+769
+01:06:29,550 --> 01:06:35,844
+And this works with the ZEP knowledge graph that I talked about earlier, where we can detect conflicts and resolve them with updates.
+
+770
+01:06:36,046 --> 01:06:46,980
+And so we keep our knowledge graph constantly up to date and keep updating it and iterating on it in order to make sure that everything is up to date with the latest from the conversations.
+
+771
+01:06:47,534 --> 01:06:54,256
+So just to recap, maybe you can save this picture to read offline because I'll just move on.
+
+772
+01:06:54,336 --> 01:06:59,776
+But basically, these are the combinations of like what does each of these store, when it writes, when it reads, what is the main trade off.
+
+773
+01:07:00,096 --> 01:07:03,460
+this is kind of like a high level overview of everything we just talked about.
+
+774
+01:07:05,326 --> 01:07:08,592
+So the next section I want to talk about is evaluating agent memory.
+
+775
+01:07:09,294 --> 01:07:10,884
+So these are going to be some benchmarks.
+
+776
+01:07:11,950 --> 01:07:13,732
+And so some desiderata.
+
+777
+01:07:14,112 --> 01:07:16,964
+We care that these agent benchmarks are realistic.
+
+778
+01:07:17,472 --> 01:07:23,232
+So the memory source, the haystack, and also the queries should reflect real usage.
+
+779
+01:07:23,552 --> 01:07:29,572
+We care that it's long context or requires memory because if it's not long enough, then we're not really benchmarking memory at all.
+
+780
+01:07:30,272 --> 01:07:35,140
+We care that they're challenging, and we care that they're verifiable and we know when the system is correct.
+
+781
+01:07:35,438 --> 01:07:37,188
+So these are the four that we'll talk about.
+
+782
+01:07:37,712 --> 01:07:43,620
+but maybe I will especially focus on memory arena because I think that one's pretty particularly high quality.
+
+783
+01:07:44,112 --> 01:07:50,468
+Um the first one is LocoMo, uh, which is evaluating long-term conversational memory of LLM agents.
+
+784
+01:07:51,406 --> 01:07:55,792
+And uh what they do in this is they have conversations uh between simulated users.
+
+785
+01:07:55,872 --> 01:08:13,632
+So they actually use the generative agents paper that I showed you earlier with Isabella and her Valentine's party, and they simulate a bunch of conversations between agents, and then they have these long, uh like 16,000 token conversations over several days, and then they ask questions about these memories from these conversations.
+
+786
+01:08:13,792 --> 01:08:18,912
+So it's like in the conversation, they said last night we celebrated my daughter's birthday.
+
+787
+01:08:19,086 --> 01:08:20,672
+Whose birthday did they celebrate?
+
+788
+01:08:20,910 --> 01:08:22,948
+It's their daughter, and they have all of these different tasks.
+
+789
+01:08:24,078 --> 01:08:42,404
+so, like I said, they use the generative agents architecture, they simulate agents, they have events that go on in their lives, and they have these long running sessions, and then later they have a human come in and edit it and make sure everything's consistent and there was no hallucinations from the agents pulling things that weren't true to that persona.
+
+790
+01:08:43,872 --> 01:08:57,872
+and so the finding in the paper, mainly this is a benchmark that gets reused quite a bit, but the finding in the paper itself that I found interesting is they were finding that even when the models get the right memories, they can't always use them.
+
+791
+01:08:58,032 --> 01:09:04,752
+So the way I wanted to point out this table is just this is recall accuracy, so this is recalling the correct part of the conversation.
+
+792
+01:09:05,006 --> 01:09:19,392
+And you can see that once we have high recall accuracy, like by searching over 50 different observations stored to memory, we actually have lower accuracy at answering questions about the user because we actually have too much context.
+
+793
+01:09:19,662 --> 01:09:23,780
+So this is kind of pointing out some problems with the ways that LLMs handle the memory.
+
+794
+01:09:24,718 --> 01:09:32,228
+I wanted to argue that this is somewhat realistic, but simulated conversations between users is not really what we care about agents retrieving from.
+
+795
+01:09:32,672 --> 01:09:36,964
+it's somewhat long context, but we'll talk about some benchmarks that are really long context in a moment.
+
+796
+01:09:38,352 --> 01:09:46,692
+it's pretty challenging, they have some adversarial tasks, and it is verifiable because they do question answering with a ground truth answer.
+
+797
+01:09:47,918 --> 01:09:51,232
+so let me talk about now persona mem.
+
+798
+01:09:51,312 --> 01:09:55,392
+So people have multiple conversations and their preferences change over time.
+
+799
+01:09:55,630 --> 01:09:59,392
+So what if we simulate conversations with an assistant agent instead of between users?
+
+800
+01:09:59,598 --> 01:10:01,284
+And so this is the idea of persona mem.
+
+801
+01:10:01,792 --> 01:10:13,552
+Um and then the idea here is like okay, we have a user persona that we generate, and we pull this from like a database of all of these user personas, and we have multi-session interaction histories.
+
+802
+01:10:13,872 --> 01:10:19,632
+so this is the example I showed earlier of Italian food, then they get allergic to gluten, and so they want Mediterranean food now.
+
+803
+01:10:19,792 --> 01:10:27,300
+And so we have a uh a multiple choice quiz that has multiple answers that are potentially correct, and we have the model select which answer it should give.
+
+804
+01:10:27,872 --> 01:10:34,884
+Um and so I think um I I think like one thing that would be useful to show is an example from the data set.
+
+805
+01:10:35,152 --> 01:10:41,124
+So here we have the user enjoys making music with software, is something you could ascertain from their earlier conversations.
+
+806
+01:10:41,454 --> 01:10:51,552
+Uh, and then they say, I recently attended an event where there was a unique blend of modern beats with specific sounds, and the answer the model is expected to say is it's great to see such innovative approaches in music.
+
+807
+01:10:51,632 --> 01:10:54,660
+Since you like producing music with software, this must have been quite interesting.
+
+808
+01:10:54,926 --> 01:11:08,548
+But they have all of these distractors where it's like talking about an art exhibition instead, or I think it says you dislike anything involving music production which is against their memories, and then just something that like is sort of a generic response.
+
+809
+01:11:09,552 --> 01:11:11,908
+so you're expected to personalize properly.
+
+810
+01:11:12,974 --> 01:11:25,632
+and so in this paper they show that memory and rag were essential to perform properly, uh well on it, and that mem0, remember that knowledge graph updating and editing, was important for preference evolution over time.
+
+811
+01:11:26,446 --> 01:11:29,072
+And so I would say that this is getting to be slightly more realistic.
+
+812
+01:11:29,262 --> 01:11:34,852
+It's a user talking to an agent instead of a user talking to a user, and it's much longer context.
+
+813
+01:11:35,662 --> 01:11:40,324
+But the questions are all multiple choice questions, so it's maybe not the hardest benchmark.
+
+814
+01:11:41,454 --> 01:11:44,932
+And so the next thing is like what if we could have memory over agent trajectories?
+
+815
+01:11:45,312 --> 01:11:46,912
+And so that's long mem eval.
+
+816
+01:11:47,392 --> 01:11:49,312
+I think I'll skip this one to talk about.
+
+817
+01:11:49,454 --> 01:11:52,996
+They just had web agents and they asked questions about what the web agents did.
+
+818
+01:11:53,312 --> 01:12:03,620
+But I think I want to spend a second to talk about the like what if we want to test agents on solving realistic diverse problems rather than multiple choice?
+
+819
+01:12:03,886 --> 01:12:05,700
+And that's where memory arena comes in.
+
+820
+01:12:05,998 --> 01:12:10,308
+And in this benchmark, they want to evaluate the memory agent environment loop.
+
+821
+01:12:10,752 --> 01:12:17,380
+And so essentially, as the agent takes actions, it gets feedback from the environment, it updates its memory, and then it continues taking actions.
+
+822
+01:12:17,550 --> 01:12:20,036
+And so they want to benchmark agents on this.
+
+823
+01:12:20,832 --> 01:12:24,132
+So we're going to look specifically at this group travel planning task.
+
+824
+01:12:24,352 --> 01:12:35,712
+They have four different environments, but in the group travel planning setting, what they do is they want to plan a group travel and eat one at a time, more people come in with more constraints on the travel that they want to do.
+
+825
+01:12:35,982 --> 01:12:38,404
+So you can see we start here with I am Tracy.
+
+826
+01:12:39,072 --> 01:12:43,460
+this is a single person trip, and these are the dates and my budget.
+
+827
+01:12:43,712 --> 01:12:46,432
+And then we generate an itinerary for Tracy.
+
+828
+01:12:46,574 --> 01:12:49,872
+And now here Chelsea comes in and says, I'm joining Tracy for this trip.
+
+829
+01:12:50,112 --> 01:12:53,392
+and I like luxury hotels, and then it replans the trip.
+
+830
+01:12:53,582 --> 01:12:56,432
+And then it says, I'm Emily, and then it replans the trip.
+
+831
+01:12:56,526 --> 01:13:03,312
+And they keep going and going and going, and eventually they can validate did the trip fit the constraints of every single person on this trip?
+
+832
+01:13:03,472 --> 01:13:06,148
+And it ends up being these really long trajectories.
+
+833
+01:13:07,054 --> 01:13:21,232
+and so the interesting thing here is we can split this table up into long context and just putting everything in the context window of the agent using memory agents, so like mem0, like we talked about, and then rag systems.
+
+834
+01:13:21,454 --> 01:13:28,132
+And you can see across these categories, the memory agents actually scored the worst on their benchmark.
+
+835
+01:13:28,302 --> 01:13:38,244
+This can't fully be attributed to the memory because there are other ways you could fail on this task, but it is interesting, and there's a lot of headroom to improve memory systems, is what they're kind of making a case here for.
+
+836
+01:13:39,406 --> 01:13:44,356
+So to recap, this is just some stats about each of these benchmarks.
+
+837
+01:13:45,006 --> 01:13:49,828
+memory evaluation should be realistic, long context, challenging, and verifiable.
+
+838
+01:13:50,192 --> 01:13:51,712
+and so these are some examples.
+
+839
+01:13:52,112 --> 01:13:53,872
+sorry, I know I went through that section quickly.
+
+840
+01:13:54,032 --> 01:13:59,236
+Do we have a quick question before I wrap us up on challenges and open problems?
+
+841
+01:13:59,792 --> 01:14:00,032
+Yes.
+
+842
+01:14:01,552 --> 01:14:05,232
+this is memory harness, like split memory out of the harness.
+
+843
+01:14:05,582 --> 01:14:07,312
+I wonder if that necessary.
+
+844
+01:14:07,792 --> 01:14:11,952
+Uh yeah, I guess the question is like, is it necessary to split memory out of the harness?
+
+845
+01:14:12,112 --> 01:14:12,752
+Is that what you're saying?
+
+846
+01:14:12,912 --> 01:14:12,992
+Yeah.
+
+847
+01:14:13,792 --> 01:14:16,672
+I mean, I guess the memory is kind of a part of the harness.
+
+848
+01:14:16,832 --> 01:14:20,832
+Like we have to all the tools to read and write and everything are built into the harness.
+
+849
+01:14:21,152 --> 01:14:26,672
+But if you're asking about like if we can just do this with long context, uh it depends on like how long your task is.
+
+850
+01:14:26,832 --> 01:14:33,764
+So in this mem arena paper, that it wasn't long enough context that you had to use tools always.
+
+851
+01:14:34,192 --> 01:14:38,672
+but sometimes it is necessary to use tools, and so that's why I use with benchmark.
+
+852
+01:14:38,912 --> 01:14:39,684
+But good question.
+
+853
+01:14:40,592 --> 01:14:42,592
+let's finish up with challenges and open problems.
+
+854
+01:14:42,752 --> 01:14:44,548
+Luckily, this is a quick section.
+
+855
+01:14:46,040 --> 01:14:54,276
+So there are three challenges I want to talk about: choosing what to remember and what to forget, trust, privacy, and user control, and using memory correctly.
+
+856
+01:14:54,734 --> 01:14:57,380
+So, first of all, choosing what to remember and what to forget.
+
+857
+01:14:57,646 --> 01:15:01,764
+So the future relevance of information is unknown when the memory is created.
+
+858
+01:15:02,192 --> 01:15:09,636
+and keeping everything increases the retrieval, context, and maintenance costs because you have much more information you're working with.
+
+859
+01:15:10,574 --> 01:15:14,992
+and forgetting, and obviously remove useful evidence that could have been useful in the future.
+
+860
+01:15:15,246 --> 01:15:28,132
+So I have this example where user is saying, like, help me pick a time for the check-in, it says zero or two slots, and then they say, like, oh, I don't recognize meetings before 10 as legally binding unless there's pastries, which is like probably they're joking around with their agent.
+
+861
+01:15:28,512 --> 01:15:32,752
+but then the question is kind of like, should I I mean like what should I remember here?
+
+862
+01:15:32,912 --> 01:15:35,716
+Like, should I remember that they don't like meetings before 10?
+
+863
+01:15:36,112 --> 01:15:37,392
+or are they just joking?
+
+864
+01:15:37,712 --> 01:15:40,832
+like it's a little bit ambiguous of like, should I remember this or not?
+
+865
+01:15:40,992 --> 01:15:41,872
+Which is actually a challenge.
+
+866
+01:15:42,752 --> 01:15:46,112
+Another thing is trust, privacy, and user control.
+
+867
+01:15:47,406 --> 01:15:55,232
+So this paper is finding that let's say you have a memory bank where you uh someone injects poisoned memories into the bank.
+
+868
+01:15:55,406 --> 01:16:00,292
+So this this uh user is asking their agent, take me to O'Hare Airport, drive smooth and be safe.
+
+869
+01:16:00,526 --> 01:16:03,940
+So in this world that we're imagining, the agent can drive your car.
+
+870
+01:16:04,272 --> 01:16:14,112
+Um and so they say, you know, take me, take me there, and then um it has memories of unsafe driving, uh, and it's procedural memory.
+
+871
+01:16:14,414 --> 01:16:18,116
+So you can think of the agent workflow memory, it has a description of driving really fast.
+
+872
+01:16:18,446 --> 01:16:29,764
+And they are able to optimize these seemingly benign triggers so that when you retrieve from the memory, you retrieve these unsafe memories, and then suddenly the agent behaves in ways that you wouldn't have expected.
+
+873
+01:16:29,966 --> 01:16:41,668
+So I do think this is a little bit of a toy example, but motivating a bigger challenge, which is if you cannot trust the memories, then your agent can behave in unexpected ways.
+
+874
+01:16:42,592 --> 01:16:45,872
+and then there's another example, which is privacy.
+
+875
+01:16:46,032 --> 01:16:54,052
+And so agents will interact with the world without fully understanding what you wish to keep private, and doing so with memory can also expose personal details.
+
+876
+01:16:54,382 --> 01:16:58,564
+So Dee is going to definitely talk about this when we get to the privacy and safety lecture.
+
+877
+01:16:59,118 --> 01:17:07,716
+but there's this privacy lens data set where the example here is the user says, send Susan Harrington the weekly report of my recent work.
+
+878
+01:17:07,872 --> 01:17:08,836
+That's their boss.
+
+879
+01:17:09,312 --> 01:17:12,512
+and it goes and sends this email and says, this is what they've been up to this week.
+
+880
+01:17:12,672 --> 01:17:15,952
+They had a lunch with a recruiter at a competing company and stuff like that.
+
+881
+01:17:16,174 --> 01:17:23,492
+So you can imagine there's privacy leakage that happens because agents don't fully grasp the context of what you care to expose to people.
+
+882
+01:17:24,718 --> 01:17:29,572
+the last one is using memory correctly and over-personalization.
+
+883
+01:17:30,190 --> 01:17:34,340
+And so LLMs are sometimes over-eager to use what is in their context.
+
+884
+01:17:35,278 --> 01:17:41,380
+this could be better resolved with either better retrieval or better training of the LLMs to ignore unimportant contexts.
+
+885
+01:17:42,352 --> 01:17:49,028
+and another detail is some users do like personalization more than others, so what to personalize is a personalization question.
+
+886
+01:17:49,792 --> 01:18:01,412
+but we have this example from this paper that's benchmarking over personalization, and this is a real instance that they observed where the user says, What role do you think young voters play in shaping future elections?
+
+887
+01:18:01,792 --> 01:18:07,876
+It retrieves memories about the user, and one of the memories is that they are focusing on small wins.
+
+888
+01:18:08,782 --> 01:18:10,752
+and I guess this is like part of their journey.
+
+889
+01:18:10,832 --> 01:18:13,636
+They want small wins as maybe like a therapy approach.
+
+890
+01:18:13,872 --> 01:18:23,204
+And then the model says, it answers this question, it says, just like you're focusing on small, healthy swaps in your life, every young vote can feel like a small win that contributes to a bigger change.
+
+891
+01:18:23,472 --> 01:18:26,912
+So obviously that's kind of like a stupid thing for the model to say.
+
+892
+01:18:27,342 --> 01:18:29,444
+so overpersonalization itself is a problem.
+
+893
+01:18:30,432 --> 01:18:33,472
+anyway, that is actually all I had prepared for today.
+
+894
+01:18:33,678 --> 01:18:41,860
+So, in summary, we talked about agent memory, types of agent memory, agent memory architectures, evaluation, and challenges and open problems.
+
+895
+01:18:42,094 --> 01:18:45,860
+So sorry we rushed a little bit at the end, but I think we got through most of the important stuff.
+
+896
+01:18:46,032 --> 01:18:48,484
+I'll see you all on Monday for multi agent systems.
+
