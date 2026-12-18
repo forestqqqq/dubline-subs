@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [I Read All 4,030 Lines of the MS-DOS Kernel. Here's How It Works](medias/ZTC7M/) | CompuStory | 2026-12-17 |
 | [Build Your First AI Agent in 20 Minutes (No Coding)](medias/ZJ1ET/) | Metics Media | 2026-12-17 |
 | [How to Build a GPT from Scratch](medias/ZBQR2/) | Green Code Codes | 2026-12-17 |
 | [USENIX Security '26 - Love, Lies, and Language Models: Investigating AI's Role in Romance-Baiting S…](medias/XTJ0B/) | USENIX | 2026-12-17 |
