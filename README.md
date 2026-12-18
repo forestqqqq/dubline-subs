@@ -13,6 +13,7 @@
 | [Make cool things with AI that people buy (Gemini 4 Argon)](medias/W2A3R/) | Greg Isenberg | 2026-12-17 |
 | [What Is Jev? The AI Model That Doesn't Generate Text](medias/VA0KY/) | IBM Technology | 2026-12-17 |
 | [7 Serial Communication Technologies Explained \| UART, I²C, SPI, CAN, RS-485, Modbus & I²S](medias/T6VHM/) | Technifyi | 2026-12-17 |
+| [All AI Concepts in One Video (Animated) \| Zero to Transformers & LLMs](medias/T60W3/) | CodeWithHarry | 2026-12-17 |
 | [Meta Muse Will Create 1,000 Millionaires](medias/SXZKW/) | Greg Isenberg | 2026-12-17 |
 | [Who Guards the Guard? When Cloudflare's Shield Took Down Millions of Sites](medias/SMJRX/) | Nino Labs | 2026-12-17 |
 | [Attention Is All You Need: AI Struggled for 60 Years. Then Came One Paper!](medias/REHGP/) | EarlyMan Clips | 2026-12-17 |
