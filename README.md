@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [OpenAI insider: An AI accident is the most likely way people will die](medias/R3CMQ/) | CNN | 2026-12-19 |
 | [Building an interpretability research lab designing advanced AI systems with Goodfire I Enginears](medias/P7TVE/) | Enginears | 2026-12-18 |
 | [Claude Code: Build Your First AI Agent in 20 Minutes (100% No Coding)](medias/94474/) | Grace Leung | 2026-12-18 |
 | [I Read All 4,030 Lines of the MS-DOS Kernel. Here's How It Works](medias/ZTC7M/) | CompuStory | 2026-12-17 |
