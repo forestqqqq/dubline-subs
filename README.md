@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Building an interpretability research lab designing advanced AI systems with Goodfire I Enginears](medias/P7TVE/) | Enginears | 2026-12-18 |
 | [I Read All 4,030 Lines of the MS-DOS Kernel. Here's How It Works](medias/ZTC7M/) | CompuStory | 2026-12-17 |
 | [Build Your First AI Agent in 20 Minutes (No Coding)](medias/ZJ1ET/) | Metics Media | 2026-12-17 |
 | [How to Build a GPT from Scratch](medias/ZBQR2/) | Green Code Codes | 2026-12-17 |
