@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [OpenAI insider: An AI accident is the most likely way people will die](medias/R3CMQ/) | CNN | 2026-12-19 |
+| [AWS re:Invent 2026 - CEO Keynote with Matt Garman](medias/80PVY/) | Amazon Web Services | 2026-12-19 |
 | [Emerging Frontiers in Robotics: My highlights from ICRA 2026](medias/7CSPS/) | Ramy Rashad | 2026-12-19 |
 | [Using AI in Research \| Stanford CS193T Guest Panel with Mark Algee-Hewitt, Megan Ma & Markus Covert](medias/15PDG/) | Stanford Online | 2026-12-19 |
 | [Building an interpretability research lab designing advanced AI systems with Goodfire I Enginears](medias/P7TVE/) | Enginears | 2026-12-18 |
