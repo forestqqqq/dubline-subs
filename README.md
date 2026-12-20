@@ -6,6 +6,7 @@
 |---|---|---|
 | [OpenAI insider: An AI accident is the most likely way people will die](medias/R3CMQ/) | CNN | 2026-12-19 |
 | [Designing Analog Chips with AI Agents: Harald Pretl & Carsten Wulff](medias/959ZF/) | Zero To ASIC Course | 2026-12-19 |
+| [RF Transceiver Circuits Fundamentals - Chris Rudell \| Circuit Insights - ESSERC 2026 (5)](medias/90BXB/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-19 |
 | [AWS re:Invent 2026 - CEO Keynote with Matt Garman](medias/80PVY/) | Amazon Web Services | 2026-12-19 |
 | [Emerging Frontiers in Robotics: My highlights from ICRA 2026](medias/7CSPS/) | Ramy Rashad | 2026-12-19 |
 | [Using AI in Research \| Stanford CS193T Guest Panel with Mark Algee-Hewitt, Megan Ma & Markus Covert](medias/15PDG/) | Stanford Online | 2026-12-19 |
