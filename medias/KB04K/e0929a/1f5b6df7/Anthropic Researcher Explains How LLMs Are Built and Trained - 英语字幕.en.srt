@@ -1,0 +1,2604 @@
+1
+00:00:00,160 --> 00:00:02,800
+This is Jeremy Berman from Anthropic.
+
+2
+00:00:02,880 --> 00:00:05,600
+He's a researcher there, and no, we are not related.
+
+3
+00:00:05,774 --> 00:00:11,120
+And we sat down and he explained exactly how large language models get built.
+
+4
+00:00:11,280 --> 00:00:16,079
+Everything from pre-training to post-training, reinforcement learning.
+
+5
+00:00:16,334 --> 00:00:20,240
+And so if you ever wanted to learn about this stuff, here's the right video for you.
+
+6
+00:00:20,400 --> 00:00:21,680
+I hope you enjoy this video.
+
+7
+00:00:21,840 --> 00:00:22,880
+I hope you learn a lot.
+
+8
+00:00:22,960 --> 00:00:28,000
+And of course, if you want to see other videos like this, let me know down in the comments if you have any questions.
+
+9
+00:00:28,160 --> 00:00:29,600
+Also, just drop a comment.
+
+10
+00:00:29,680 --> 00:00:30,720
+I'll try to answer them.
+
+11
+00:00:30,960 --> 00:00:45,440
+My goal is really to give an intuitive, high-level overview on how we're able to build intelligence and intelligent systems really from just a file with numbers and a relatively small Python program.
+
+12
+00:00:45,680 --> 00:00:49,988
+So I'm going to break this up into seven, what I hope to be intuitive parts.
+
+13
+00:00:50,480 --> 00:00:51,600
+What are neural networks?
+
+14
+00:00:51,790 --> 00:00:54,400
+How they're trained, what are large language models?
+
+15
+00:00:54,894 --> 00:00:55,876
+What is pre-training?
+
+16
+00:00:56,174 --> 00:00:57,124
+What is post-training?
+
+17
+00:00:57,486 --> 00:00:58,596
+How did we get them to think?
+
+18
+00:00:58,958 --> 00:01:00,292
+And can they discover new things?
+
+19
+00:01:01,134 --> 00:01:08,640
+And this is all the same techniques or basic versions of what the modern large language model landscape looks like.
+
+20
+00:01:08,720 --> 00:01:14,080
+So ChatGPT, Claude, this is all kind of what they're doing to make these incredible models.
+
+21
+00:01:14,320 --> 00:01:15,520
+Yes, yes, exactly.
+
+22
+00:01:15,758 --> 00:01:22,240
+Um I think you know there are a lot of um each in each one of these sections, you could do a whole deep dive for hours.
+
+23
+00:01:22,560 --> 00:01:31,040
+I'm going to try and stay high-level and intuitive, but of course, you know, ask any questions and maybe we could do a follow-up video for the ones that are most interesting.
+
+24
+00:01:31,600 --> 00:01:36,644
+and I just want to give you your props for a second because you are self-taught.
+
+25
+00:01:37,742 --> 00:01:40,720
+You are a self-taught AI researcher.
+
+26
+00:01:40,880 --> 00:01:47,040
+And so, this is the starting point for anybody who wants to follow that same journey.
+
+27
+00:01:47,360 --> 00:01:50,800
+Yes, I would say really just follow your intuitions.
+
+28
+00:01:50,960 --> 00:02:01,796
+Like, you know, uh, there are a few parts to training these things, and you can go as deep as you need to in each one, you know, kind of find what you get obsessed about, and then just follow that into rabbit hole.
+
+29
+00:02:02,080 --> 00:02:06,596
+Um, and you know, I think this is like very, very self-teachable even today.
+
+30
+00:02:07,120 --> 00:02:07,440
+Cool.
+
+31
+00:02:07,726 --> 00:02:08,479
+All right, let's do it.
+
+32
+00:02:08,720 --> 00:02:13,920
+To start off with what are neural networks, I want to start by giving a real world example.
+
+33
+00:02:14,080 --> 00:02:17,540
+So let's say we have a sheet of apartments in New York.
+
+34
+00:02:18,318 --> 00:02:21,440
+they have inputs and then they have the price.
+
+35
+00:02:21,614 --> 00:02:26,160
+So an input would be the location, so SOHO, the square footage, and the number of baths.
+
+36
+00:02:26,320 --> 00:02:28,080
+Very simple example, toy example.
+
+37
+00:02:28,240 --> 00:02:37,764
+And so the idea is we need to find the pattern, the function, that maps these inputs, location, square foot, and and number of baths, to the price in New York.
+
+38
+00:02:38,222 --> 00:02:43,280
+And so as you can see, we have a set of inputs, and then we have the actual price to the right.
+
+39
+00:02:43,566 --> 00:02:49,440
+And so a classic neural network is really like a way to build a function.
+
+40
+00:02:49,678 --> 00:02:51,920
+So you can imagine you could build a function to do this, right?
+
+41
+00:02:52,000 --> 00:03:00,400
+Like you could have a function that takes in the square footage, the bath, you could code it up, and then you could get pretty close to the right answer for the price.
+
+42
+00:03:00,640 --> 00:03:06,340
+But is there a way that we could teach the computer to build this function for us?
+
+43
+00:03:06,720 --> 00:03:10,800
+And for a toy example, this you know seems okay, whatever, who cares?
+
+44
+00:03:10,880 --> 00:03:12,080
+We can code up our own example.
+
+45
+00:03:12,240 --> 00:03:17,120
+But you'll see as we start to model really, really complicated things, it's very useful.
+
+46
+00:03:17,200 --> 00:03:23,492
+And in fact, you know, we couldn't do it otherwise to actually have uh the model build the function for us.
+
+47
+00:03:24,014 --> 00:03:39,696
+And Jeremy, when you say function, you literally mean kind of the old technique might be okay, if square footage is between a thousand and two thousand, and you know, if The baths is between one and two, price it around here.
+
+48
+00:03:40,206 --> 00:03:49,284
+And so you you basically have to hard code all of this logic yourself, which you know, if we have seven examples as shown here, maybe it's not so bad.
+
+49
+00:03:49,776 --> 00:03:53,924
+But what if we have thousands, tens of thousands, or millions?
+
+50
+00:03:54,350 --> 00:03:54,896
+Exactly.
+
+51
+00:03:55,182 --> 00:03:55,696
+Millions.
+
+52
+00:03:55,950 --> 00:03:59,536
+And then what if instead of three inputs, we have a thousand inputs, right?
+
+53
+00:03:59,776 --> 00:04:02,896
+a real estate broker has, you know, hundreds of inputs in their head, right?
+
+54
+00:04:02,976 --> 00:04:04,896
+The finishings when it was built.
+
+55
+00:04:05,216 --> 00:04:07,856
+and what the real estate broker is doing is that they're pattern matching, right?
+
+56
+00:04:07,936 --> 00:04:13,856
+They're saying, okay, I have a pattern match, I have a general idea of what each of these mean.
+
+57
+00:04:13,936 --> 00:04:16,579
+And so I can now map this property to how much it should cost.
+
+58
+00:04:17,293 --> 00:04:25,776
+but what we're trying to do is do this, have the computer build this function for us automatically in kind of a black box.
+
+59
+00:04:25,936 --> 00:04:27,428
+So what does this really mean?
+
+60
+00:04:27,696 --> 00:04:30,788
+Well, here you can see this is a very basic formula.
+
+61
+00:04:31,296 --> 00:04:38,576
+And let's just say we have inputs, you know, of the location, the size, the baths, the location, and we have our answer.
+
+62
+00:04:38,736 --> 00:04:41,540
+So what we can do is we can have these knobs.
+
+63
+00:04:41,902 --> 00:04:46,340
+And the way the knobs work is you multiply the size by a certain parameter, by a certain value.
+
+64
+00:04:46,702 --> 00:04:48,496
+Uh let's it let's randomize it at first.
+
+65
+00:04:48,576 --> 00:04:50,496
+It's randomized to 0.25, right?
+
+66
+00:04:50,656 --> 00:04:54,816
+We multiply the bathrooms by 0.05, we multiply the location by 0.15.
+
+67
+00:04:55,216 --> 00:04:58,692
+We do all of this, we add it up together, and we should have an output.
+
+68
+00:04:59,054 --> 00:05:00,964
+And this output gives us a price.
+
+69
+00:05:01,326 --> 00:05:06,016
+Now, we just randomly initialized these uh these variables here, right?
+
+70
+00:05:06,176 --> 00:05:14,736
+So what we get out, and you can see in these examples for SOHO, it predicts 942K, uh 742, 860.
+
+71
+00:05:14,896 --> 00:05:18,096
+These are all wrong because really what we're after is the green.
+
+72
+00:05:18,416 --> 00:05:21,764
+But we could actually adjust these dials, right?
+
+73
+00:05:22,766 --> 00:05:24,964
+And eventually we can actually get pretty close.
+
+74
+00:05:26,606 --> 00:05:34,496
+Uh and can you can you explain in basic terms what the actual kind of what you're multiplying by the knob?
+
+75
+00:05:34,576 --> 00:05:35,940
+What does that represent?
+
+76
+00:05:36,558 --> 00:05:36,896
+Yeah.
+
+77
+00:05:37,216 --> 00:05:40,576
+So the knob is actually really just a random number.
+
+78
+00:05:40,976 --> 00:05:43,696
+in this case, uh, from zero to one.
+
+79
+00:05:44,256 --> 00:05:46,816
+And uh it's like a black box.
+
+80
+00:05:46,976 --> 00:05:53,284
+You are you know taking your inputs, which are you're turning your inputs into numbers, and then you're multiplying it by these random numbers or knobs.
+
+81
+00:05:53,456 --> 00:05:58,052
+And there is some combination of knobs that will get you really close to always getting the right answer.
+
+82
+00:05:58,256 --> 00:06:01,056
+Now, let's say we can't possibly do it with three knobs, right?
+
+83
+00:06:01,136 --> 00:06:02,176
+With three numbers.
+
+84
+00:06:02,336 --> 00:06:05,456
+So when I'm turning this knob, the number is moving, right?
+
+85
+00:06:05,646 --> 00:06:07,844
+As you can see here, and it's adjusting the output.
+
+86
+00:06:08,110 --> 00:06:10,756
+Let's say we can't get perfect with these three knobs.
+
+87
+00:06:11,086 --> 00:06:19,876
+Well, you can actually just add more knobs or more layers or more parameters to build an even more complex function until eventually you reach the green.
+
+88
+00:06:20,736 --> 00:06:30,256
+and tell me if this is a right way to describe what these knobs are doing, but it's it's kind of assigning almost an importance value to each of those inputs.
+
+89
+00:06:30,496 --> 00:06:44,656
+So maybe the size of your apartment is super important to the price output, or maybe actually how many baths you have is really, really important.
+
+90
+00:06:44,896 --> 00:06:46,816
+Maybe the location is less important.
+
+91
+00:06:47,536 --> 00:06:58,176
+is that a good way to describe it where each of these different knobs is kind of adjusting how important our little formula, our little algorithm is taking into account each of these factors?
+
+92
+00:06:58,606 --> 00:07:00,016
+Yeah, that's a great way to put it.
+
+93
+00:07:00,096 --> 00:07:06,576
+Now, this is an extremely simple example where the number of bathrooms isn't in some way intertwined with the location.
+
+94
+00:07:06,656 --> 00:07:10,660
+And so let's say Soho, it might be not desirable to have a large place.
+
+95
+00:07:11,216 --> 00:07:15,056
+this is a very simple example, just for demonstration purposes, but you're exactly right.
+
+96
+00:07:15,136 --> 00:07:19,776
+In this simple example, it's basically saying how much do we weight each one, how much do we multiply each one.
+
+97
+00:07:19,856 --> 00:07:30,736
+But you can imagine we can generate, we can add more terms such that you also divide by the size in a new knob, assuming the location is a certain thing.
+
+98
+00:07:30,896 --> 00:07:39,332
+So we can build arbitrarily large complex functions just by adding more knobs and changing the ordering of the knobs.
+
+99
+00:07:39,616 --> 00:07:49,136
+And this would be an example of basically just one layer of a network, because we just have this simple function.
+
+100
+00:07:49,422 --> 00:07:58,436
+But you can imagine that this output, all of these knobs produce one number, and that number gets fed into a whole new set of knobs and a whole new set of knobs.
+
+101
+00:07:58,702 --> 00:08:04,260
+And so you have this function inside of a function inside of a function, which is ultimately what neural networks are.
+
+102
+00:08:04,656 --> 00:08:10,564
+And again, at each layer, you have a whole new set of knobs that you can twist and turn.
+
+103
+00:08:10,926 --> 00:08:14,176
+And the point is really to minimize this number right here.
+
+104
+00:08:14,336 --> 00:08:18,212
+So this is the average, on average, each prediction is off by.
+
+105
+00:08:18,478 --> 00:08:21,092
+And so what we're trying to do is minimize this number.
+
+106
+00:08:21,646 --> 00:08:26,724
+So you can see that if we're just doing this by hand, you know, in this simple example, we can get relatively close.
+
+107
+00:08:28,528 --> 00:08:33,488
+And um and so this is really the intuition, yeah, behind neural networks.
+
+108
+00:08:33,568 --> 00:08:50,048
+It's really just turning knobs that create arbitrary functions that get you closer and closer to minimizing what we call loss, which is the difference between what the output is and or what your model predicted and what actually exists in the world.
+
+109
+00:08:50,368 --> 00:08:50,528
+Right.
+
+110
+00:08:50,688 --> 00:09:01,488
+So if the actual sales price of that apartment in Soho is $2 million and we predict, or the model predicts, it's $1 million, that's way off.
+
+111
+00:09:01,646 --> 00:09:05,988
+And we want to continue to adjust those knobs until we get closer.
+
+112
+00:09:06,448 --> 00:09:06,928
+Exactly.
+
+113
+00:09:07,088 --> 00:09:07,648
+Yes.
+
+114
+00:09:07,888 --> 00:09:10,368
+Um, and you just want to keep adjusting.
+
+115
+00:09:10,608 --> 00:09:13,488
+So um we will come back to this example actually.
+
+116
+00:09:13,648 --> 00:09:15,888
+Let me now go back to the slides.
+
+117
+00:09:16,110 --> 00:09:22,404
+This is just a general quick level into intuition behind what what exactly are knobs and and what are they doing?
+
+118
+00:09:23,054 --> 00:09:25,968
+Uh now here's uh the actual example.
+
+119
+00:09:26,128 --> 00:09:29,968
+If this were a neural network, we don't really need to focus into what all these numbers are.
+
+120
+00:09:30,048 --> 00:09:34,756
+But if you wanted to actually see, we would turn the location into numbers as an input layer.
+
+121
+00:09:34,958 --> 00:09:38,404
+We would turn the size into a number, we would turn the bathrooms into a number.
+
+122
+00:09:38,958 --> 00:09:44,196
+And then each of these connections is the actual knob, it's the number, it's the weight.
+
+123
+00:09:44,608 --> 00:09:54,116
+And so uh latitude has a weight that goes into and in this case, there are three intermediate layers.
+
+124
+00:09:54,446 --> 00:09:55,972
+So we can construct a function.
+
+125
+00:09:57,488 --> 00:10:11,648
+and what you're doing is you're basically you're filling in this is a number, this is a number, this is a number, this is a number, you're multiplying this number by this number, plus this number by this number, plus this number by this number.
+
+126
+00:10:11,728 --> 00:10:14,768
+And I know it gets very complicated, which is why this is really um, yeah.
+
+127
+00:10:15,328 --> 00:10:27,140
+This this looks intimidating, but I think the way to think about it is what we did on that previous slide with the knobs, it's just a much more sophisticated version of that.
+
+128
+00:10:27,728 --> 00:10:28,100
+Yes.
+
+129
+00:10:28,622 --> 00:10:29,408
+Yes, exactly.
+
+130
+00:10:29,568 --> 00:10:34,276
+At the end of the day, we are just turning knobs and we are building these functions.
+
+131
+00:10:34,702 --> 00:10:39,844
+And as you can see, these are functions that are now relatively complicated, even though we're just turning knobs.
+
+132
+00:10:41,168 --> 00:10:50,276
+now, as you can see, it would get very um time consuming to have to go in and individually tune each knob.
+
+133
+00:10:50,638 --> 00:10:55,328
+You know, okay, we tune these knobs, and then we run these examples, and then we see that we're off by this amount.
+
+134
+00:10:55,408 --> 00:10:57,412
+Okay, well, let's adjust this knob, let's adjust this knob.
+
+135
+00:10:57,648 --> 00:10:59,568
+You know, there's there you can do it by hand.
+
+136
+00:10:59,808 --> 00:11:06,288
+But um the great the great invention really of neural networks is we can actually do this.
+
+137
+00:11:06,542 --> 00:11:11,716
+We can have the computer calculate a lot of how we should tune these knobs automatically.
+
+138
+00:11:12,048 --> 00:11:13,860
+And I will now get to that.
+
+139
+00:11:14,158 --> 00:11:18,448
+But just before, I know this seems relatively simple, right?
+
+140
+00:11:18,608 --> 00:11:30,368
+Our neural network is really just they're just numbers, and then it's a Python script generally that really just describes how these numbers are ordered and wired.
+
+141
+00:11:30,830 --> 00:11:31,888
+And that is really it.
+
+142
+00:11:32,048 --> 00:11:33,968
+So you know, what is a language model?
+
+143
+00:11:34,222 --> 00:11:42,208
+A language model is really just a download from Hugging Face, which has the numbers, and the numbers are the brain, it's actually the parameters.
+
+144
+00:11:42,288 --> 00:11:45,988
+So when we say, you know, there's a two trillion parameter model.
+
+145
+00:11:46,318 --> 00:11:49,604
+that means they're they're basically two trillion numbers.
+
+146
+00:11:49,998 --> 00:12:02,308
+and then we have a Python function that describes the wiring of all of these numbers, which will ultimately build the compute graph, which we will then run the inputs through, and then we will get our output.
+
+147
+00:12:02,798 --> 00:12:06,528
+But it is really as simple as just tuning knobs.
+
+148
+00:12:07,008 --> 00:12:10,788
+I said before that there's a better way than just hand tuning these, right?
+
+149
+00:12:11,168 --> 00:12:17,408
+So if you've heard of PyTorch or Jax or TensorFlow, these are called autograd engines.
+
+150
+00:12:17,488 --> 00:12:30,212
+And at the end of the day, really what they're doing is they are keeping track of all of the parameters, all of the numbers, and all of the computations that those numbers are involved in.
+
+151
+00:12:31,502 --> 00:12:37,440
+And then they are keeping track, and then at the end, you get your value, which is how much you are off by.
+
+152
+00:12:37,614 --> 00:12:40,800
+So in this case, we were off by around 0.2 million.
+
+153
+00:12:41,614 --> 00:12:47,332
+And then what the AutoGrad engine, what PyTorch is doing, it's keeping track of all of the calculations.
+
+154
+00:12:47,598 --> 00:13:01,636
+and it knows what each parameter, it actually knows how much each parameter, if you were to wiggle it, if you were to update it by 0 one or by zero, uh, how much it would affect the ultimate loss.
+
+155
+00:13:02,960 --> 00:13:08,996
+So, how much if we wiggle this size, how much should it ultimately affect this position?
+
+156
+00:13:09,582 --> 00:13:13,840
+So the way it does this is that ultimately we are just creating you know a function.
+
+157
+00:13:13,998 --> 00:13:17,732
+We are creating a very complicated function that ends up outputting the loss, but it's a function.
+
+158
+00:13:18,400 --> 00:13:23,524
+And um, what we can do is we can take the derivative of each parameter.
+
+159
+00:13:23,950 --> 00:13:33,412
+Uh so uh with respect, so we can take the derivative of this ultimate loss, how much we are off by with respect to each single parameter.
+
+160
+00:13:33,742 --> 00:13:37,200
+And so you can imagine we have this size weight, which is multiplying.
+
+161
+00:13:37,520 --> 00:13:39,120
+Jeremy, sorry, let me interrupt for a sec.
+
+162
+00:13:39,360 --> 00:13:41,440
+There was a lot of terms thrown out.
+
+163
+00:13:42,062 --> 00:13:45,636
+maybe you can just use the most basic terms and then go deeper.
+
+164
+00:13:46,000 --> 00:13:47,108
+Yes, yes.
+
+165
+00:13:47,534 --> 00:14:00,560
+Taking a step back, we are ultimately just building a function that takes in the inputs, it multiplies these inputs by a variety of numbers, which are the knobs, and then we get an output.
+
+166
+00:14:00,782 --> 00:14:03,684
+And we can tell how different that output is from what we expected.
+
+167
+00:14:04,046 --> 00:14:18,080
+With just this information, we can then determine how much basically if we what the effect of changing one of these knobs is on the final loss.
+
+168
+00:14:18,254 --> 00:14:28,772
+In other words, if we were to shift this this parameter, this this knob, how much, what is the effect on the final loss?
+
+169
+00:14:29,486 --> 00:14:31,012
+And we can do this per parameter.
+
+170
+00:14:32,206 --> 00:14:39,684
+And so let's say we shift this, and the effect actually on the loss is something like um three.
+
+171
+00:14:40,046 --> 00:14:47,524
+So for every one change we make in the size, the loss is uh, let's say, increased by three.
+
+172
+00:14:48,302 --> 00:14:53,220
+So now we actually know well, if we want to minimize the loss, right?
+
+173
+00:14:53,582 --> 00:14:56,452
+Well, we can just make this number a bit smaller.
+
+174
+00:14:57,198 --> 00:15:01,508
+And if we make this number a bit smaller, we are going to decrease the amount we're off by.
+
+175
+00:15:02,094 --> 00:15:03,840
+And we can do this per parameter.
+
+176
+00:15:04,000 --> 00:15:23,200
+And so what PyTorch is really doing is it's saying for each of these knobs, what is the effect of each of these knobs on the final result, such that we can now know how to slightly adjust each knob to get closer to the actual number that we're trying to get to.
+
+177
+00:15:23,520 --> 00:15:26,880
+And PyTorch is traditional software.
+
+178
+00:15:26,960 --> 00:15:33,200
+It is a piece of software that kind of manages this entire pipeline for us.
+
+179
+00:15:33,520 --> 00:15:34,080
+Exactly.
+
+180
+00:15:34,240 --> 00:15:34,560
+Right.
+
+181
+00:15:35,022 --> 00:15:44,324
+PyTorch is tracking the effect of this knob on ultimately on the outcome of the prediction.
+
+182
+00:15:44,590 --> 00:15:52,868
+And so at the end of the day, it will tell us how much a change in this knob will affect the loss.
+
+183
+00:15:53,166 --> 00:16:03,280
+And once we know how much, what what is the effect of this parameter on the final loss, we can then inch it either in a positive direction or a negative direction, right?
+
+184
+00:16:03,360 --> 00:16:05,604
+We can add 0.1 or subtract 0.1.
+
+185
+00:16:06,446 --> 00:16:09,316
+and that will get us closer to the actual prediction.
+
+186
+00:16:09,680 --> 00:16:12,640
+And so this is, and we do that for every single parameter.
+
+187
+00:16:12,720 --> 00:16:22,308
+So every parameter, every knob is moved slightly such that if you were to run the inputs again, you would get closer to the right answer the next time.
+
+188
+00:16:23,310 --> 00:16:26,944
+And it's it's not guessing at this stuff.
+
+189
+00:16:27,104 --> 00:16:36,624
+It is it actually has to run the calculation and figure out what how how the different knob turns will affect the final output.
+
+190
+00:16:36,704 --> 00:16:39,876
+How will how will it uh it will affect the loss?
+
+191
+00:16:40,494 --> 00:16:41,024
+Right.
+
+192
+00:16:41,344 --> 00:16:47,104
+And uh the way it does this is is ultimately uses the chain rule from calculus.
+
+193
+00:16:47,264 --> 00:16:50,864
+I think it's probably we shouldn't get into this in their videos that can describe this.
+
+194
+00:16:51,054 --> 00:16:51,264
+Um
+
+195
+00:16:51,264 --> 00:16:52,676
+yeah, a little too deep.
+
+196
+00:16:53,134 --> 00:16:59,236
+I think it's good to just take for granted, take for granted that PyTorch will basically give you this information.
+
+197
+00:16:59,566 --> 00:17:00,864
+Uh so you yeah.
+
+198
+00:17:01,326 --> 00:17:02,544
+No, I'm sorry, I cut you off.
+
+199
+00:17:02,624 --> 00:17:03,424
+Please finish that.
+
+200
+00:17:03,584 --> 00:17:10,660
+No, so if we take for granted that PyTorch will give us this information, what we have, we have the amount we were off by given our current knobs.
+
+201
+00:17:10,990 --> 00:17:19,344
+And then we know that if we just adjust the knobs according to how much PyTorch says they will affect the loss, so in the right direction.
+
+202
+00:17:19,503 --> 00:17:24,867
+So if if this knob, if we increase this knob, the loss will go down, we should increase it.
+
+203
+00:17:25,230 --> 00:17:27,263
+And if we decrease, uh and vice versa, right?
+
+204
+00:17:27,344 --> 00:17:36,260
+If if if the loss, if PyTorch tells us, oh, actually, uh when this when this gets larger, the loss grows, as in our inaccuracy grows.
+
+205
+00:17:36,526 --> 00:17:38,404
+Oh, well, let's make it a bit smaller.
+
+206
+00:17:38,830 --> 00:17:42,784
+And the amount that we inch up or down by is determined by the learning rate.
+
+207
+00:17:43,054 --> 00:17:49,104
+And somebody who's just learning this for the first time doesn't necessarily need to know what's happening under the hood of PyTorch.
+
+208
+00:17:49,424 --> 00:17:49,860
+Totally.
+
+209
+00:17:50,254 --> 00:17:51,904
+Uh, it does it automatically.
+
+210
+00:17:51,984 --> 00:17:59,344
+And I'll actually, I I have some code, very simple code, that will show you the few lines, the only lines where where this is all done automatically for you.
+
+211
+00:17:59,584 --> 00:18:05,508
+And uh what this looks like in practice, I just have a quick, so I'm going to hit auto train here.
+
+212
+00:18:06,990 --> 00:18:10,596
+And as you can see, it's uh automatically updating.
+
+213
+00:18:11,470 --> 00:18:13,092
+Let's reset auto train.
+
+214
+00:18:13,646 --> 00:18:16,304
+So it's automatically adjusting those knobs, right?
+
+215
+00:18:17,070 --> 00:18:19,744
+So that we are minimizing the amount that we are off by.
+
+216
+00:18:19,982 --> 00:18:27,744
+And so it looks like possibly the best we're going to get is around being off by, you know, $0.07 million dollars.
+
+217
+00:18:27,950 --> 00:18:35,184
+Um and that's that's actually because we only have a simple linear really uh uh function here, right?
+
+218
+00:18:35,264 --> 00:18:36,544
+This is a very simple function.
+
+219
+00:18:36,784 --> 00:18:51,748
+But if you add more layers to your neural network, as in you have functions inside functions, inside functions, inside functions, each with their own knobs, and we have activation functions which change it so that you can represent more complicated relationships, we won't, which we won't get into.
+
+220
+00:18:52,144 --> 00:19:00,224
+You can actually um you can represent any function with a neural network, which is a really cool property.
+
+221
+00:19:00,304 --> 00:19:06,544
+It's called a universal function approximator because you just add more layers, you add more knobs, and you can get to any function.
+
+222
+00:19:06,704 --> 00:19:13,348
+So in theory, we can actually get this loss to zero if we added a ton of knobs and a ton of layers.
+
+223
+00:19:13,902 --> 00:19:14,384
+Awesome.
+
+224
+00:19:14,624 --> 00:19:21,904
+And and and you're like what you have just described is the basic unit of all AI today.
+
+225
+00:19:22,304 --> 00:19:23,264
+Yes, exactly.
+
+226
+00:19:23,424 --> 00:19:25,024
+This is called backpropagation.
+
+227
+00:19:25,104 --> 00:19:25,344
+Yes.
+
+228
+00:19:25,424 --> 00:19:37,572
+This is how we are able to update our knobs in a directed fashion to minimize the difference between what is actually in the world that we want to model and what our model gives us.
+
+229
+00:19:37,838 --> 00:19:43,184
+Now, the important ingredients going into this is you need the inputs.
+
+230
+00:19:43,438 --> 00:19:46,784
+You actually need to know, okay, where's the home located?
+
+231
+00:19:46,944 --> 00:19:47,984
+What's the size?
+
+232
+00:19:48,398 --> 00:19:49,444
+How many baths?
+
+233
+00:19:49,934 --> 00:19:53,252
+And then you also need to know the real world answer.
+
+234
+00:19:53,518 --> 00:19:56,544
+What did that apartment actually sell for?
+
+235
+00:19:56,864 --> 00:19:57,956
+Yes, exactly.
+
+236
+00:19:58,446 --> 00:19:58,944
+Right.
+
+237
+00:19:59,278 --> 00:20:04,704
+And um, you know, there are various uh there's a lot to cover in this, I think, for now.
+
+238
+00:20:04,864 --> 00:20:07,620
+Um, yeah, this is this is the intuition behind it.
+
+239
+00:20:08,686 --> 00:20:09,904
+and we could of course go deeper.
+
+240
+00:20:10,064 --> 00:20:17,508
+And as a final point to this, I'm going to show some code very simply that actually does this in PyTorch.
+
+241
+00:20:18,144 --> 00:20:23,984
+So you don't need to know, I I don't want people, you know, no one should be scared off by this code.
+
+242
+00:20:24,174 --> 00:20:27,172
+This is just turning these inputs into numbers.
+
+243
+00:20:27,744 --> 00:20:30,436
+these are the labels, so this is the home prices.
+
+244
+00:20:31,278 --> 00:20:33,184
+And then this is the training.
+
+245
+00:20:33,344 --> 00:20:34,624
+This is it, this is the training.
+
+246
+00:20:34,798 --> 00:20:36,864
+And so here's our prediction.
+
+247
+00:20:36,944 --> 00:20:44,004
+So we run the model, we run the function, we calculate what the predictions are.
+
+248
+00:20:44,558 --> 00:20:46,224
+This is our loss that we were just describing.
+
+249
+00:20:46,304 --> 00:20:47,236
+This is how off we were.
+
+250
+00:20:47,662 --> 00:20:52,624
+And now all we need, this means that we're just uh zero out, uh we're starting a new step.
+
+251
+00:20:52,704 --> 00:20:56,228
+So forget everything that we've done before.
+
+252
+00:20:56,974 --> 00:21:04,132
+We're going to loss backwards, which means we're going to calculate for each of the parameters what is their effect on the loss.
+
+253
+00:21:04,430 --> 00:21:15,300
+And then we are going to take a step according to our learning rate, which says given that now we know the directions that we should be making parameters larger or smaller, and the amount, let's do that.
+
+254
+00:21:16,238 --> 00:21:17,424
+And now we can test.
+
+255
+00:21:17,518 --> 00:21:18,944
+And so I'll just run this quickly.
+
+256
+00:21:19,264 --> 00:21:23,184
+Again, you really don't need to know what's happening, but this is just an example of literally it's this much.
+
+257
+00:21:23,424 --> 00:21:24,580
+This is what PyTorch gives us.
+
+258
+00:21:24,864 --> 00:21:25,892
+this would be a lot of code.
+
+259
+00:21:26,784 --> 00:21:38,464
+and if this seems a little bit complicated, what's really nice is Claude and Chat GPT, these systems are extremely good at writing and explaining code.
+
+260
+00:21:38,544 --> 00:21:44,944
+So you can literally have it write this code for you, adjust it for you, explain each line in detail.
+
+261
+00:21:45,198 --> 00:21:47,556
+So if you want to go a little bit deeper, that's a great way.
+
+262
+00:21:47,984 --> 00:21:48,996
+Yes, definitely.
+
+263
+00:21:49,358 --> 00:21:49,664
+Yes.
+
+264
+00:21:49,966 --> 00:21:53,024
+So this ran, and here is what we are seeing.
+
+265
+00:21:53,184 --> 00:21:55,344
+Again, this is not how you would want to train this in production.
+
+266
+00:21:55,424 --> 00:21:56,784
+This is just a toy example.
+
+267
+00:21:56,944 --> 00:22:01,104
+And so for each of our optimization steps, right, each tuning of the knob.
+
+268
+00:22:01,184 --> 00:22:05,956
+And actually, in this case, we are taking training set, so a thousand steps, a thousand tunings.
+
+269
+00:22:06,704 --> 00:22:10,820
+and we are getting results for every 100, just so that we don't have a thousand outputs.
+
+270
+00:22:11,118 --> 00:22:16,004
+So at step zero, right, randomly initialized knobs, our losses is eight.
+
+271
+00:22:17,294 --> 00:22:22,224
+and our prediction for an upper west side, and this loss is using a mean squared error.
+
+272
+00:22:22,624 --> 00:22:24,676
+the larger the loss, the worse it is.
+
+273
+00:22:25,390 --> 00:22:35,268
+it is basically taking the literal difference in prices and turning it into a loss, which we won't get into here, but the larger it is, the worse the prediction was.
+
+274
+00:22:36,174 --> 00:22:40,144
+And so how does it know to head in the right direction?
+
+275
+00:22:40,384 --> 00:22:51,264
+So like it could just test a bunch of those in uh a bunch of the knobs randomly, but it seems like it's kind of you know heading towards the correct answer.
+
+276
+00:22:51,424 --> 00:22:53,824
+How does it know to continue towards that correct answer?
+
+277
+00:22:54,144 --> 00:22:54,624
+Yeah.
+
+278
+00:22:54,944 --> 00:23:11,744
+So um when we do loss dot backwards, what PyTorch is doing is it's saying for each parameter, I know where it was involved in calculating the final result, and I know how off the final result was from uh what I wanted to get, right?
+
+279
+00:23:11,824 --> 00:23:12,864
+Which is actually calculated here.
+
+280
+00:23:12,944 --> 00:23:16,996
+So here's the predictions, what we actually said, here is minus the actual labels.
+
+281
+00:23:17,664 --> 00:23:29,476
+we're going to square it, take the mean, which is generally I won't get into this, but this is a way of turning those into numbers that are useful for PyTorch.
+
+282
+00:23:30,144 --> 00:23:41,584
+And so what this loss.baggridge is saying is for each of these parameters, what effect, if I were to make them larger, if I were to increase the knob, what effect would they have on the loss?
+
+283
+00:23:41,744 --> 00:23:44,260
+Would it make the loss larger or would it make the loss smaller?
+
+284
+00:23:44,864 --> 00:23:56,036
+And now that we've calculated this, so what actually happens in each of these parameters, which is a compute graph, we have a dot grad, which tells it the effect of that parameter moving up on the loss.
+
+285
+00:23:56,654 --> 00:24:06,464
+And we do this step, which then nudges that parameter, either makes it larger or smaller, according to the direction of what is called the gradient.
+
+286
+00:24:06,624 --> 00:24:14,340
+But really, in terms we are making it smaller or larger to decrease the loss if we were to run this again.
+
+287
+00:24:15,104 --> 00:24:18,852
+So we are nudging it in the direction that will minimize the loss.
+
+288
+00:24:19,054 --> 00:24:24,944
+And again, it knows that because it knows how each parameter, how each knob is related to the final loss.
+
+289
+00:24:25,070 --> 00:24:26,532
+It's kept track of this the whole time.
+
+290
+00:24:27,054 --> 00:24:31,396
+And so it can tell, yeah, if we make it larger, what is the effect on the loss?
+
+291
+00:24:31,584 --> 00:24:43,904
+We've now kind of have an overview of how a general non-language model neural network works, which is you have specific inputs, they are of specific numbers, and then they output a specific number.
+
+292
+00:24:44,174 --> 00:24:48,388
+And we can basically calculate given this output, how close are we to the expected output?
+
+293
+00:24:48,846 --> 00:24:51,424
+Language models are totally different beasts.
+
+294
+00:24:51,504 --> 00:24:52,544
+They are much more general.
+
+295
+00:24:52,750 --> 00:25:00,384
+But what's interesting is we can take the same document, the same data, and we can build a language model that will also predict the price.
+
+296
+00:25:00,718 --> 00:25:01,984
+But we do it with language.
+
+297
+00:25:02,222 --> 00:25:08,512
+And so the inputs, Are now the actual words on this document.
+
+298
+00:25:09,422 --> 00:25:14,272
+Really, in reality, they're tokens, which are fractions of words or multiple words put together.
+
+299
+00:25:14,352 --> 00:25:16,592
+But for now, simplify, let's just say they are words.
+
+300
+00:25:16,752 --> 00:25:22,912
+And so the model, the training data as input will be words as a sequence.
+
+301
+00:25:23,072 --> 00:25:26,272
+So at first, it will just use SOHO, it'll predict this comma.
+
+302
+00:25:26,542 --> 00:25:28,512
+Soho, comma, it should predict 1200.
+
+303
+00:25:28,846 --> 00:25:29,552
+Soho, comma 12.
+
+304
+00:25:29,872 --> 00:25:31,472
+And so sorry, real quick.
+
+305
+00:25:31,632 --> 00:25:33,956
+So we're looking at the same data, right?
+
+306
+00:25:34,512 --> 00:25:47,780
+Soho, 1200, two bath, which before were individual inputs, but now we're looking at it as just like pure text, which it's just like here's a string of text.
+
+307
+00:25:48,366 --> 00:25:52,432
+Let's continue and look what the next potential token or word is.
+
+308
+00:25:52,752 --> 00:25:53,124
+Yes.
+
+309
+00:25:53,312 --> 00:25:53,632
+Yeah.
+
+310
+00:25:53,792 --> 00:26:01,232
+And fundamentally, at a high level, neural networks are finding patterns in your data, and they are really becoming your data.
+
+311
+00:26:01,422 --> 00:26:15,312
+So the idea is they are learning to output, given the data that it's already seen and the patterns it has ingested, what is the most likely next word such that I am being faithful to the data that you presented me with?
+
+312
+00:26:15,472 --> 00:26:19,712
+So in essence, neural networks really are just the data that you are putting into it, right?
+
+313
+00:26:19,792 --> 00:26:25,220
+So if we only feed it this type of document, and let's say this document is a million lines, right?
+
+314
+00:26:25,742 --> 00:26:29,924
+Um, it's all it knows how to only make sense of these types of words.
+
+315
+00:26:30,222 --> 00:26:44,580
+But it should, at the end of the day, actually understand the patterns in the data such that it can also output a next word, which in this case will be the prediction for the uh price of the of the unit.
+
+316
+00:26:45,038 --> 00:26:54,192
+And and Jeremy, when we're so the previous model we're running is very different from what a large language model is.
+
+317
+00:26:54,512 --> 00:26:59,312
+Uh first, can you remind me what the previous model is called?
+
+318
+00:26:59,632 --> 00:27:03,712
+The previous model uh was just a uh neural network.
+
+319
+00:27:04,032 --> 00:27:04,272
+Okay.
+
+320
+00:27:04,512 --> 00:27:12,612
+Can neural networks or are neural networks more accurate when you're looking for a very specific answer versus uh like a text-based answer?
+
+321
+00:27:13,358 --> 00:27:13,792
+Right.
+
+322
+00:27:14,032 --> 00:27:26,752
+So the real answer is with enough data and compute, they should converge to the same thing, which is finding the correct function for to map your data and finding the patterns.
+
+323
+00:27:26,912 --> 00:27:30,512
+So um in the limit, these should converge.
+
+324
+00:27:30,672 --> 00:27:40,752
+However, with finite resources, if there's a problem where you're just wanting to output the price of something, you would uh certainly prefer to just have a normal uh neural network.
+
+325
+00:27:40,912 --> 00:27:47,012
+A language model is a is uh you know in the subgroup of neural networks, like uh, you know, a language model is a deep neural network.
+
+326
+00:27:47,472 --> 00:27:53,152
+But the point is, you know, neural networks will get the gist of the thing.
+
+327
+00:27:53,312 --> 00:28:00,804
+These are two flavors of neural networks, but fundamentally what is happening under the hood is knobs are adjusting to map inputs to outputs.
+
+328
+00:28:01,552 --> 00:28:07,652
+And if you do it for a long enough time with you know the same data, they should converge to the same answer.
+
+329
+00:28:08,112 --> 00:28:12,112
+Now, as you can tell, language is a whole new beast, right?
+
+330
+00:28:12,192 --> 00:28:19,712
+Because there are so many more degrees of freedom with language than there are with numbers or with specific numbers that mean a certain thing.
+
+331
+00:28:19,872 --> 00:28:23,632
+So compute for compute, you will always prefer to do just a normal neural network.
+
+332
+00:28:24,432 --> 00:28:35,524
+but the the underlying, you know, the the truth is they will both converge to the correct answer, which is to find the function, the correct function, the correct pattern from input to output.
+
+333
+00:28:36,078 --> 00:28:53,060
+And because there's so much more flexibility with a language model, that makes it take much more data, much more input data to converge to the same level of accuracy as kind of the previous neural network we were just looking at would be, right?
+
+334
+00:28:53,646 --> 00:28:54,672
+That's generally correct.
+
+335
+00:28:54,752 --> 00:28:54,992
+Yes.
+
+336
+00:28:55,232 --> 00:28:55,472
+Okay.
+
+337
+00:28:55,662 --> 00:28:59,312
+Um yeah, there's a lot of nuance with what you said, but absolutely, right?
+
+338
+00:28:59,392 --> 00:29:00,992
+There are so many degrees of freedom.
+
+339
+00:29:01,134 --> 00:29:11,812
+There are so many complicated relationships now that we're in language space that yeah, you're going to need a lot more parameters and a lot more compute to make sure that it really grasps the pattern.
+
+340
+00:29:12,398 --> 00:29:12,772
+Cool.
+
+341
+00:29:13,712 --> 00:29:20,352
+So yeah, but ultimately, you know, language models are just a new flavor of neural networks, but much more general.
+
+342
+00:29:20,526 --> 00:29:25,828
+And so what's really cool is okay, we care about predicting the next price, sure, we can use the language model for it.
+
+343
+00:29:26,192 --> 00:29:33,312
+But the beauty is we can dub any text, train any language model on any amount of text, like the entire internet.
+
+344
+00:29:33,632 --> 00:29:37,712
+And now it'll soak up the patterns of the internet.
+
+345
+00:29:38,286 --> 00:29:40,752
+And ultimately, if you train it well.
+
+346
+00:29:41,646 --> 00:29:50,020
+It will be able to predict the next word as an autocomplete of a given text, and it will reflect the data that you gave it.
+
+347
+00:29:50,512 --> 00:30:01,712
+So if you train it on the entire internet and then you ask it to just start generating next words, it will generate the most likely words given the input, which is the internet.
+
+348
+00:30:02,126 --> 00:30:07,876
+And so it is finding all of these patterns, and it is really what its data is ultimately.
+
+349
+00:30:08,672 --> 00:30:17,700
+And I think one obvious question is well, it was easy to calculate the loss, how off we were when we were just outputting numbers at the end.
+
+350
+00:30:17,872 --> 00:30:20,512
+But with language, you're outputting a word at the end.
+
+351
+00:30:20,718 --> 00:30:24,032
+How are we supposed to compare 1.2 million to 1.5 million?
+
+352
+00:30:24,112 --> 00:30:24,868
+These are two words.
+
+353
+00:30:25,552 --> 00:30:35,072
+Well, the trick is language models don't output the final layer of a neural network when we're predicting just the price, is just one.
+
+354
+00:30:35,152 --> 00:30:36,420
+It's just the price, it's the number.
+
+355
+00:30:36,782 --> 00:30:44,100
+With language models, you actually um the final layer are the number of words that you could possibly predict next.
+
+356
+00:30:44,622 --> 00:30:50,468
+And each of them is assigned a probability of how likely the model thinks that token, that next word should be.
+
+357
+00:30:51,118 --> 00:30:53,072
+And now you can compare the probabilities.
+
+358
+00:30:53,312 --> 00:30:55,872
+So let's say the right answer is 1.2 million.
+
+359
+00:30:56,112 --> 00:30:59,940
+And as we're training, the language model thinks this is only 10% likely.
+
+360
+00:31:00,334 --> 00:31:03,632
+But the real answer is it's 100% likely because it actually happened.
+
+361
+00:31:03,712 --> 00:31:06,980
+For the the real world says one 1.2 million is the right answer.
+
+362
+00:31:07,472 --> 00:31:12,420
+So now we tune our knobs to turn what was 10% likely.
+
+363
+00:31:12,782 --> 00:31:14,112
+We want to inch it towards 100%.
+
+364
+00:31:14,352 --> 00:31:19,392
+So we want to make this more likely, one point one point two million more likely slightly.
+
+365
+00:31:19,662 --> 00:31:27,940
+We're going to nudge all of the input knobs to make 1.2 just a bit more likely, which by definition makes everything else a bit less likely.
+
+366
+00:31:28,366 --> 00:31:30,912
+And this is how we're training these neural networks.
+
+367
+00:31:31,120 --> 00:31:40,100
+Here's a real example of using Quen to 0.5b, which is 500 million knobs, numbers.
+
+368
+00:31:41,294 --> 00:31:42,672
+And we have two models here.
+
+369
+00:31:42,862 --> 00:31:48,592
+We're going to take a base model, which is a pre-trained model from Quen, and we're gonna start with this.
+
+370
+00:31:48,814 --> 00:31:58,912
+And so what the base model says is again, we've taken all of the internet, and we now have this model, and we can now generate completions from it.
+
+371
+00:31:58,992 --> 00:32:02,912
+We have now created an autocomplete from the internet.
+
+372
+00:32:03,278 --> 00:32:09,220
+So all it knows to do is complete texts that are similar to those that it is seen in training.
+
+373
+00:32:09,712 --> 00:32:12,836
+So we can actually just take it for a spin here.
+
+374
+00:32:13,326 --> 00:32:14,912
+This should already be loaded.
+
+375
+00:32:14,992 --> 00:32:15,232
+Cool.
+
+376
+00:32:15,392 --> 00:32:15,712
+Okay.
+
+377
+00:32:15,872 --> 00:32:18,112
+So what I'm doing here is just two examples.
+
+378
+00:32:18,350 --> 00:32:19,792
+I'm giving it an input of zero.
+
+379
+00:32:19,950 --> 00:32:25,060
+So it's basically saying I'm asking it, and then I'm asking it to generate 100 new words.
+
+380
+00:32:25,870 --> 00:32:32,032
+And so what we would expect is it's going to generate words that it's uh that are in what it's been trained on.
+
+381
+00:32:32,112 --> 00:32:34,116
+It thinks it's most likely randomly.
+
+382
+00:32:34,382 --> 00:32:40,192
+So we can tell that this model, Quen, has been trained on a lot of code because the first thing it outputs are code, right?
+
+383
+00:32:40,272 --> 00:32:41,632
+Just autocompleting from the internet.
+
+384
+00:32:42,094 --> 00:32:45,232
+And then the second thing is this weird Chinese thing.
+
+385
+00:32:45,392 --> 00:32:47,940
+So it's obviously also been trained on text that looks like this.
+
+386
+00:32:48,270 --> 00:32:56,580
+So we can, it's safe to assume that a lot of the training data in the Quen model that it's been trained on, this base model, looks like this.
+
+387
+00:32:57,614 --> 00:32:58,980
+Now it's autocomplete.
+
+388
+00:32:59,232 --> 00:33:08,900
+So I can actually say Matthew Berman said, and now uh it's going to generate a hundred tokens that follow set.
+
+389
+00:33:09,072 --> 00:33:15,232
+And we get to just see what's in this weird mind of this model that has seen basically all of the internet.
+
+390
+00:33:15,632 --> 00:33:20,272
+Matthew Berman said in his interview that a good book should be a good story with main character.
+
+391
+00:33:20,352 --> 00:33:21,552
+I don't think you said this.
+
+392
+00:33:22,432 --> 00:33:23,792
+I don't remember saying that.
+
+393
+00:33:24,032 --> 00:33:25,072
+I don't think you said anything.
+
+394
+00:33:25,152 --> 00:33:26,992
+But the point is, this is an autocomplete.
+
+395
+00:33:27,072 --> 00:33:29,060
+It's it's it's repeating what it thinks.
+
+396
+00:33:29,312 --> 00:33:35,748
+Well, given all of the inputs that it's been trained on, what are likely things that should follow?
+
+397
+00:33:36,046 --> 00:33:37,712
+And that is really all that this is doing.
+
+398
+00:33:37,966 --> 00:33:39,072
+But it's fun to play around with.
+
+399
+00:33:39,152 --> 00:33:40,352
+So again, it's autocomplete.
+
+400
+00:33:40,432 --> 00:33:43,472
+You can put anything you want in here, and then it will output something interesting.
+
+401
+00:33:43,632 --> 00:33:44,912
+And if you remember, yeah.
+
+402
+00:33:45,312 --> 00:33:46,192
+Real quick, Jeremy.
+
+403
+00:33:46,272 --> 00:33:54,244
+So I think one interesting thing to point out is that this Quen model was trained probably a while ago.
+
+404
+00:33:54,830 --> 00:34:03,268
+And maybe or the reason why it's making something up about what I said is because it has no information about it.
+
+405
+00:34:03,552 --> 00:34:06,432
+Nothing in the training data told it what I have said.
+
+406
+00:34:06,592 --> 00:34:15,940
+Now, if as part of the training data it took some of my YouTube videos, transcribed them, and put them in the training data, it would know what I said.
+
+407
+00:34:17,038 --> 00:34:18,208
+That is true.
+
+408
+00:34:18,510 --> 00:34:29,603
+However, I'll note that a pre-trained model might not have been trained to output necessarily things that are coherent or correct or not hallucinated.
+
+409
+00:34:29,967 --> 00:34:35,328
+But it will definitely sound more like you if it has been trained on data that you've actually said.
+
+410
+00:34:35,565 --> 00:34:37,728
+It might not give verbatim things that you've said.
+
+411
+00:34:38,047 --> 00:34:39,908
+So it's definitely been trained on Einstein, right?
+
+412
+00:34:40,206 --> 00:34:43,088
+And these might be correct quotes.
+
+413
+00:34:43,310 --> 00:34:46,688
+But also what you'll see is this is a bit incoherent, right?
+
+414
+00:34:46,768 --> 00:34:50,527
+The answer to this question is in the text, my understanding is this is like incoherent, right?
+
+415
+00:34:50,608 --> 00:34:52,128
+This is this is autocomplete.
+
+416
+00:34:53,293 --> 00:34:57,328
+It's just producing what it thinks is most likely, but this is actually not very useful.
+
+417
+00:34:57,488 --> 00:34:59,408
+It might be useful for this amount.
+
+418
+00:34:59,568 --> 00:35:04,740
+Maybe if you want to write an email, it's seen a lot of emails, they can give you the gist of what a good email might be.
+
+419
+00:35:06,528 --> 00:35:08,928
+But this is also not very useful.
+
+420
+00:35:09,008 --> 00:35:14,288
+So if you remember, the pre-Chat GPT days, generally these were base models.
+
+421
+00:35:14,478 --> 00:35:16,768
+And the base models aren't trained to be helpful.
+
+422
+00:35:16,848 --> 00:35:18,608
+They aren't trained to necessarily tell the truth.
+
+423
+00:35:18,688 --> 00:35:21,860
+They are just trained to autocomplete whatever is given to them.
+
+424
+00:35:22,542 --> 00:35:24,128
+And so this is pre-training.
+
+425
+00:35:24,302 --> 00:35:39,408
+Pre-training is okay, we have this incredible neural network where we can um we can train it on anything we want, any text we want, and it will have the gist, the patterns of this text, and it will predict things that it thinks are likely given the text that it's been trained on.
+
+426
+00:35:40,014 --> 00:35:41,888
+with no guarantee that it's correct.
+
+427
+00:35:42,288 --> 00:35:44,048
+it's just what's what's more likely?
+
+428
+00:35:44,128 --> 00:35:44,520
+What's now?
+
+429
+00:35:44,608 --> 00:35:48,004
+What's likely, what's likely, what's likely, given the text that it's been trained on.
+
+430
+00:35:49,008 --> 00:35:54,724
+So the question is, how do you turn this into a chat bot or something useful?
+
+431
+00:35:55,886 --> 00:36:07,716
+So one idea could be well, what if we actually actually if I say like user, what is one plus one assistant.
+
+432
+00:36:08,206 --> 00:36:20,608
+So people figured out that because it's just autocomplete, what we can do is we can actually like figure out interesting things to pre-fill it with, such that then it starts out outputting, completing more of what we want it to.
+
+433
+00:36:20,768 --> 00:36:22,308
+So what I just did is I kind of tricked it.
+
+434
+00:36:22,528 --> 00:36:25,924
+I said, okay, there's a this is a text we want you to complete.
+
+435
+00:36:26,222 --> 00:36:29,572
+A user says what is one plus one, then the assistant, colon.
+
+436
+00:36:29,998 --> 00:36:32,368
+And we're kind of tricking it into becoming an assistant, right?
+
+437
+00:36:32,448 --> 00:36:36,164
+It's taking all of what it knows about assistance online, and then it's gonna auto-complete it.
+
+438
+00:36:36,558 --> 00:36:37,728
+And so, user, what is one plus one?
+
+439
+00:36:37,888 --> 00:36:39,396
+Assistant, one plus one equals two.
+
+440
+00:36:40,206 --> 00:36:45,088
+Okay, so now you know it goes on to something incoherent, but okay, we actually have an answer, and this is really cool.
+
+441
+00:36:45,168 --> 00:36:50,688
+We've just turned this um, you know, this auto-complete engine into something that could possibly be useful.
+
+442
+00:36:50,848 --> 00:36:52,768
+And this is something that researchers found.
+
+443
+00:36:53,038 --> 00:37:06,948
+And so they're thinking, wait, okay, so if we come up with some sort of format, we can trick the model into being an assistant by basically like having complete, and if it were to complete the document, it would do what we want.
+
+444
+00:37:07,758 --> 00:37:13,316
+And so here, this is the actual Quen2 formatting.
+
+445
+00:37:13,742 --> 00:37:18,048
+So they came up with something called M start, imend, and start.
+
+446
+00:37:18,958 --> 00:37:26,768
+And we can actually just run this and it will auto-complete as an assistant, but it hasn't been trained to know when to stop.
+
+447
+00:37:26,848 --> 00:37:29,156
+So it's just gonna continue and continue.
+
+448
+00:37:29,648 --> 00:37:35,168
+it's not necessarily a helpful assistant, but it is now assuming the role at least right here of the assistant.
+
+449
+00:37:35,248 --> 00:37:36,484
+Like this is a correct answer.
+
+450
+00:37:36,910 --> 00:37:45,252
+And when you say continue and continue, it's literally just indefinitely predicting whatever the next token is, whatever the next word is.
+
+451
+00:37:45,648 --> 00:37:46,084
+Right.
+
+452
+00:37:46,574 --> 00:37:49,088
+And this is I I gave it 200 tokens.
+
+453
+00:37:49,168 --> 00:37:52,448
+So for the next 200 tokens, predict what you think is the right thing to do.
+
+454
+00:37:52,528 --> 00:37:52,688
+Right.
+
+455
+00:37:52,848 --> 00:37:53,568
+And it doesn't notice.
+
+456
+00:37:54,048 --> 00:37:56,928
+If you said 10,000, it would continue till that number as well.
+
+457
+00:37:57,088 --> 00:37:57,728
+Okay, got it.
+
+458
+00:37:57,888 --> 00:37:58,608
+Yes, yes.
+
+459
+00:37:58,768 --> 00:38:04,900
+And as with language models, uh, remember it's predicting uh it's predicting a sequence.
+
+460
+00:38:05,168 --> 00:38:14,564
+So for each new word, it it um adds that word to the sequence and then predicts the next one, adds that next word to the sequence and then predicts the next one.
+
+461
+00:38:16,718 --> 00:38:22,928
+So we've noticed this, researchers notice this, and they're like, okay, so we can now trick it into thinking it's an assistant.
+
+462
+00:38:23,168 --> 00:38:30,852
+So what if we just create a bunch of data for how we want the assistant to behave with our formatting?
+
+463
+00:38:31,246 --> 00:38:37,476
+And then the model, again, which will learn the formatting that we're telling it to learn, and it will become an assistant.
+
+464
+00:38:38,286 --> 00:38:45,408
+And so this is what we do, and this is the start of post-training, which is we're taking this base model, which is kind of a model of the world.
+
+465
+00:38:45,488 --> 00:38:47,728
+It can assume all of these various personas.
+
+466
+00:38:47,968 --> 00:38:50,372
+It doesn't know it's an assistant, it has been trained to be an assistant.
+
+467
+00:38:50,702 --> 00:38:52,996
+And we're filling it with a bunch of data.
+
+468
+00:38:53,390 --> 00:39:00,100
+Maybe we start by having humans literally like write user queries and then write assistant queries, and then we're training on it.
+
+469
+00:39:00,848 --> 00:39:07,568
+And then we're going to say we generate um a hundred thousand examples of an assistant autocompleting.
+
+470
+00:39:07,648 --> 00:39:13,668
+And we're also going to include in these examples a stop token, which means this is when the assistant stops.
+
+471
+00:39:14,048 --> 00:39:19,488
+And now the assistant learns okay, my role, it's starting to gain an ego here.
+
+472
+00:39:19,648 --> 00:39:27,204
+My role is an assistant, and when I'm done responding to the user in a good way, as seen in the data, I should emit a stop token.
+
+473
+00:39:27,502 --> 00:39:31,076
+And when the program sees the stop token, it stops generating.
+
+474
+00:39:32,014 --> 00:39:38,688
+And so now I'm going to use the instruction model, which has been trained with this data to know that it's an assistant.
+
+475
+00:39:38,768 --> 00:39:41,284
+It now has an ego and it should know how to stop.
+
+476
+00:39:41,774 --> 00:39:45,008
+And as you can see here, uh, why is the sky blue?
+
+477
+00:39:45,168 --> 00:39:52,048
+The sky appears to be blue when sunlight, however, when light so when we look up at the sky, the clouds, different colors, and refracted options in the air.
+
+478
+00:39:52,208 --> 00:39:52,448
+Great.
+
+479
+00:39:52,528 --> 00:39:54,596
+So this is a pretty, pretty good response.
+
+480
+00:39:54,894 --> 00:40:01,828
+And so comparing this response to this response is really the difference between an instruct model and a pre-trained or base model.
+
+481
+00:40:02,448 --> 00:40:18,340
+And this, probably in the Quen 2 series, was mostly really done with uh generating a bunch of data of good assistant messages with this formatting, and the model learns to uh learns the patterns and learns to be an assistant.
+
+482
+00:40:18,688 --> 00:40:21,408
+And what is key here is every message.
+
+483
+00:40:21,614 --> 00:40:26,128
+So this is what you might be familiar with when you actually write to a language model, right?
+
+484
+00:40:26,208 --> 00:40:28,388
+You have a role user content-wise sky blue.
+
+485
+00:40:28,768 --> 00:40:32,848
+Under the hood, the model is actually just generating this format and giving it to the model.
+
+486
+00:40:33,008 --> 00:40:34,368
+So it's trickery, right?
+
+487
+00:40:34,528 --> 00:40:41,924
+Like uh you are just pre-filling the model with things that it's been trained on, and then it can respond in a similar way.
+
+488
+00:40:42,128 --> 00:40:44,848
+So these are this and this are equivalent.
+
+489
+00:40:44,942 --> 00:40:45,860
+These are the exact same.
+
+490
+00:40:47,728 --> 00:40:59,172
+so we've turned this auto-completion engine into an autocompletion engine that now understands, has been trained to see a lot of assistant messages and knows now what good assistants sound like and can do it.
+
+491
+00:41:00,494 --> 00:41:14,288
+and if you ever want to see what is actually being sent to the model, the actual tokens that the model is taking as input, you can just you can use the tokenizer, you can input the messages, and it will give you literally what the what the model sees.
+
+492
+00:41:14,542 --> 00:41:26,884
+So what the when you write why is the sky blue, what's what the model's really saying is a system by default message, and then it is why is the sky blue, and it starts the assistant, so it knows to complete after assistant.
+
+493
+00:41:28,718 --> 00:41:35,968
+And I I just want to interject if people want to try this, it is effectively free to do what you're doing.
+
+494
+00:41:36,128 --> 00:41:38,448
+You can use Google Colab for free.
+
+495
+00:41:38,766 --> 00:41:42,756
+Quen is an open weights model you can download for free.
+
+496
+00:41:43,328 --> 00:41:48,356
+Um, so and we'll drop all the links to all this stuff down below.
+
+497
+00:41:49,678 --> 00:41:50,928
+Yep, this is all free.
+
+498
+00:41:51,008 --> 00:41:52,048
+I don't have a special plan.
+
+499
+00:41:52,128 --> 00:41:55,236
+I'm using a T4 for free on Google Colab.
+
+500
+00:41:55,822 --> 00:41:56,164
+Cool.
+
+501
+00:41:56,782 --> 00:41:57,328
+Yep.
+
+502
+00:41:57,742 --> 00:42:01,796
+Uh okay, so this is the start of post-training, which is really exciting.
+
+503
+00:42:02,190 --> 00:42:05,648
+Uh we have an assistant model, and this is you know, GPT3.
+
+504
+00:42:05,998 --> 00:42:20,128
+There are a lot of things I'm glossing over, but this is the general gist is we've turned an auto-inclete engine and we've tricked it with more data into thinking that it's an assistant, and it's now developed this assistant persona, and this is really cool and interesting.
+
+505
+00:42:20,448 --> 00:42:31,108
+But now there's kind of a separate problem, which is the models are uh you know, can produce interesting things, but they are making obvious errors, right?
+
+506
+00:42:31,488 --> 00:42:34,368
+If you asked it, I don't know if you remember, asking it math, right?
+
+507
+00:42:34,574 --> 00:42:39,328
+It will seem very confident, it will return to you the answer without thinking, right?
+
+508
+00:42:39,566 --> 00:42:40,836
+So here's an example.
+
+509
+00:42:41,328 --> 00:42:45,092
+what is 398 times 923 plus 2901, right?
+
+510
+00:42:47,118 --> 00:42:51,760
+And the result of multiplication of this is 37,000, which is wrong.
+
+511
+00:42:51,920 --> 00:42:53,476
+The right answer is 370,000.
+
+512
+00:42:53,760 --> 00:42:57,040
+So this model totally got it wrong, right?
+
+513
+00:42:57,440 --> 00:43:01,280
+And the um, but it wasn't a system, right?
+
+514
+00:43:01,360 --> 00:43:02,240
+It generated it correctly.
+
+515
+00:43:02,320 --> 00:43:03,396
+It knew to stop.
+
+516
+00:43:03,920 --> 00:43:11,600
+Um, so now there's this new issue, which is the models are just blurting out whatever they they think, right?
+
+517
+00:43:11,680 --> 00:43:12,720
+Uh they're not actually thinking.
+
+518
+00:43:12,800 --> 00:43:18,720
+And when if I were to ask you this, you would you know think about it, think step by step, actually solve it, um, you know, thinking.
+
+519
+00:43:18,960 --> 00:43:31,652
+And so um one thing that researchers discovered is maybe all you need to do is first pre-fill the assistant with let's think step by step and then ask it again.
+
+520
+00:43:32,526 --> 00:43:39,108
+And then all of a sudden, you actually don't necessarily always get the right answer, but it is now actually thinking step by step and it's getting closer.
+
+521
+00:43:39,502 --> 00:43:40,228
+So now, yeah.
+
+522
+00:43:40,720 --> 00:43:51,280
+By the way, the discovery of let's think step by step seems like very obvious, but it was kind of a recent discovery.
+
+523
+00:43:51,440 --> 00:44:01,440
+It was, wasn't it post-Chat GPT becoming really publicly available, publicly known, that people figured out, oh, literally just ask it to think step by step and you get better answers.
+
+524
+00:44:01,600 --> 00:44:11,844
+Because I remember I when I was making videos, in the early days of model reviews, I would manually type think step by step to get better answers from the models.
+
+525
+00:44:12,480 --> 00:44:13,040
+Yeah.
+
+526
+00:44:13,360 --> 00:44:19,280
+This um I it's unclear what was happening at the labs at this time, but in public, this is definitely true.
+
+527
+00:44:19,502 --> 00:44:20,880
+And there are multiple ways to do it.
+
+528
+00:44:20,960 --> 00:44:25,280
+There's one to like first force the assistant to start with this text, which is what we're doing here.
+
+529
+00:44:25,440 --> 00:44:29,540
+There's also one where you prompt it to think step by step, which also yields better results.
+
+530
+00:44:30,000 --> 00:44:32,560
+And yes, this is relatively recent.
+
+531
+00:44:32,814 --> 00:44:39,440
+Um, again, I think probably the labs had figured out pretty quickly, but I I agree publicly this was this was relatively new.
+
+532
+00:44:39,520 --> 00:44:41,220
+And now all of a sudden we're getting quite close.
+
+533
+00:44:41,680 --> 00:44:44,080
+Um okay, now I'm going to transition.
+
+534
+00:44:44,480 --> 00:44:51,140
+And and the first public, publicly available model to use this new thinking was 01.
+
+535
+00:44:52,174 --> 00:44:52,836
+Is that right?
+
+536
+00:44:53,902 --> 00:44:54,240
+Right.
+
+537
+00:44:54,638 --> 00:44:56,240
+Uh it was 01, yes.
+
+538
+00:44:56,480 --> 00:44:57,400
+Um
+
+539
+00:44:57,400 --> 00:44:59,012
+by open AI.
+
+540
+00:44:59,280 --> 00:44:59,600
+Yes.
+
+541
+00:44:59,840 --> 00:45:04,160
+So uh, you know, we were living in this non-thinking paradigm.
+
+542
+00:45:04,240 --> 00:45:09,760
+And part of why the non-thinking was the case is because on the internet, you get a lot of the outcomes of thinking, right?
+
+543
+00:45:09,840 --> 00:45:16,880
+You see blog posts which had a lot of thinking, but uh, you know, by humans to build the blog post, but you don't see the thinking with code, right?
+
+544
+00:45:16,960 --> 00:45:22,180
+You see the final finished code, but you don't see the thinking, all the thinking that came into writing these pieces of code.
+
+545
+00:45:22,400 --> 00:45:25,060
+And so the internet generally lacks thinking data.
+
+546
+00:45:25,870 --> 00:45:35,332
+and not only that, even if it had thinking data, this is the model learning to think, but not for itself, kind of imitating what it thinks thinking should be.
+
+547
+00:45:35,600 --> 00:45:45,156
+Now, in the limit, if you had enough of this data and a large enough model, it's very possible it would grasp fundamentally the patterns of thinking, and you could tell it to think like Einstein and it would think for itself.
+
+548
+00:45:45,920 --> 00:45:58,628
+But practically what we found is that we can actually train the model to think for itself, to actually try out problems and learn from trial and error, which is called reinforcement learning.
+
+549
+00:45:58,926 --> 00:46:00,720
+And this is what led to 01.
+
+550
+00:46:00,800 --> 00:46:00,960
+Yeah.
+
+551
+00:46:01,040 --> 00:46:03,920
+So 01 was the first public model that had thinking.
+
+552
+00:46:04,080 --> 00:46:06,880
+And it was this, I remember when it came out, it was just incredible.
+
+553
+00:46:07,040 --> 00:46:08,800
+It was doing really well on things like ARC.
+
+554
+00:46:09,040 --> 00:46:12,000
+It could code much better.
+
+555
+00:46:12,302 --> 00:46:15,760
+It was just a whole new way of being able to use these language models.
+
+556
+00:46:15,840 --> 00:46:16,900
+It was hallucinating less.
+
+557
+00:46:18,286 --> 00:46:28,480
+and we didn't really know how it worked publicly until DeepSeq came out with R1, the famous DeepSeq uh R1 paper, which showed how you can do this with reinforcement learning.
+
+558
+00:46:28,622 --> 00:46:39,332
+So I'm going to gloss over quickly around the next stage, which is using reinforcement learning to train the model to think for itself and to through trial and error update itself.
+
+559
+00:46:39,760 --> 00:46:51,360
+So how DeepSeq was able to train this model to think for itself is called GRPO, is the method they use group, group relative policy optimization.
+
+560
+00:46:51,440 --> 00:46:54,756
+But what this really means is okay, so we have this math problem, right?
+
+561
+00:46:56,302 --> 00:46:59,876
+let's have the model try to answer this math problem a hundred times.
+
+562
+00:47:00,640 --> 00:47:01,840
+actually, let me take a step back.
+
+563
+00:47:02,080 --> 00:47:07,428
+Maybe the naive approach is let's have the model try and answer a problem a hundred times and let's tell it to think step by step.
+
+564
+00:47:08,080 --> 00:47:12,800
+And every time it gets it right, let's add this to the training data and train on this.
+
+565
+00:47:12,880 --> 00:47:17,156
+So reinforce the times when it thought well, and we'll just throw out the bad examples.
+
+566
+00:47:17,680 --> 00:47:19,840
+So this is a naive approach, which actually does work.
+
+567
+00:47:19,920 --> 00:47:21,188
+It's called rejection sampling.
+
+568
+00:47:21,838 --> 00:47:23,140
+There are a few problems with this.
+
+569
+00:47:23,360 --> 00:47:30,800
+One is that you don't learn from negative examples, and then two, there's a lot of noise in every rollout, in every response, right?
+
+570
+00:47:30,880 --> 00:47:34,400
+There's ofs, thes, random tokens that don't actually matter.
+
+571
+00:47:34,480 --> 00:47:37,188
+They're kind of noisy, but you're also upvoting them.
+
+572
+00:47:37,518 --> 00:47:38,532
+Again, you're training on them.
+
+573
+00:47:39,120 --> 00:47:45,700
+And GRPO is a way of learning from negative examples as well.
+
+574
+00:47:45,966 --> 00:47:53,792
+And also with scale canceling out a lot of the noise, that you have this stable training of the model trying out problems for itself and learning.
+
+575
+00:47:53,872 --> 00:48:02,192
+So the way it works, the model answers a problem a hundred times, and then you score each problem based on how well it did.
+
+576
+00:48:02,272 --> 00:48:07,556
+One, how well it followed, your desired formatting for thinking, and then two, whether it got to the right answer.
+
+577
+00:48:08,110 --> 00:48:17,472
+And then you take the average score of all of these groups, and then you subtract its score from the average, and this is called the advantage.
+
+578
+00:48:17,632 --> 00:48:23,712
+This is basically how much this solution was better than the average solution the model is producing.
+
+579
+00:48:24,174 --> 00:48:24,472
+And then,
+
+580
+00:48:24,472 --> 00:48:29,792
+Jeremy, just to clarify this is all within the category of post-training.
+
+581
+00:48:29,872 --> 00:48:35,712
+This is not happening within kind of what people think of chain of thought or kind of the thinking aspect of the model.
+
+582
+00:48:35,792 --> 00:48:36,580
+This is separate.
+
+583
+00:48:37,550 --> 00:48:45,072
+Yeah, this is this is training the model to learn to think on its own from its own synthetic data.
+
+584
+00:48:45,232 --> 00:48:45,392
+Yeah.
+
+585
+00:48:45,632 --> 00:48:45,988
+Got it.
+
+586
+00:48:46,542 --> 00:48:53,072
+And so um with this now, each each time you answer a problem, you know its relative score.
+
+587
+00:48:53,312 --> 00:48:56,592
+How well was it relative to if it you know answered 100 times?
+
+588
+00:48:56,718 --> 00:49:04,388
+And then you use this number to update the model to be more or less like that response over time.
+
+589
+00:49:04,672 --> 00:49:10,112
+So for every token in a tr in a role in an answer that was really good, so we have a really good answer, right?
+
+590
+00:49:10,192 --> 00:49:12,004
+It was like a one of one.
+
+591
+00:49:12,192 --> 00:49:13,252
+It was a great answer.
+
+592
+00:49:14,352 --> 00:49:19,396
+we make every token in that response more likely based on how good it was relative.
+
+593
+00:49:19,822 --> 00:49:21,284
+And same thing if it's a bad example.
+
+594
+00:49:21,712 --> 00:49:26,112
+We make every token in that rollout in that in that answer a bit less likely.
+
+595
+00:49:26,350 --> 00:49:34,948
+And so we are just tuning the dials to shift the model to make it more likely to answer correctly and less likely to answer incorrectly.
+
+596
+00:49:35,534 --> 00:49:44,612
+But if you think about this on a high level, ultimately, right, this is just changing the data that we are using to train these models to be more correct.
+
+597
+00:49:45,312 --> 00:49:47,632
+And this actually has an added benefit.
+
+598
+00:49:47,792 --> 00:49:49,552
+So this is called on policy training.
+
+599
+00:49:49,712 --> 00:49:59,620
+Policy is the model, and this is the model generating its own training data on policy and reinforcing.
+
+600
+00:49:59,712 --> 00:50:11,072
+And this is in many ways, better than taking someone else's thinking and updating on someone else's thinking, because the model generated this answer itself with its own circuits.
+
+601
+00:50:11,310 --> 00:50:17,232
+And so if you want to make this answer more likely, well, you know the model's already capable of answering like this.
+
+602
+00:50:17,312 --> 00:50:35,492
+So you can just twist the knobs just a little bit to make it just a little bit more likely to output this token next word, versus if it's someone else's thinking, you are making all of that other person's thinking more likely, but you don't know what words you're making less likely by doing this.
+
+603
+00:50:36,032 --> 00:50:53,392
+you might start to forget or or degrade in other capabilities in a way that with reinforcement learning you don't as much because the updates are generally nicer when you are there, you are being less destructive to the knobs when it is your own thinking because you generated it.
+
+604
+00:50:53,472 --> 00:50:54,724
+You just need to tweak it slightly.
+
+605
+00:50:55,312 --> 00:51:05,632
+Um so this is uh this was a uh you know breakthrough, um, and it allowed the models fundamentally to learn from trial and error and to teach itself new things.
+
+606
+00:51:05,838 --> 00:51:20,032
+And now we're in this regime where if you can build an environment such that you can have the model um answer many times and you can verify whether the answers are correct, then you can build this regime and the model will start to hill climb.
+
+607
+00:51:20,112 --> 00:51:28,032
+It will start to improve on this task with limited degradation or degradation to the other things that the model knows.
+
+608
+00:51:28,192 --> 00:51:29,472
+Of course, there's still degradation.
+
+609
+00:51:29,552 --> 00:51:29,764
+Yeah.
+
+610
+00:51:30,352 --> 00:51:37,124
+Well, Jeremy, I wanted to ask you, why are these pre-training and post-training phases separate?
+
+611
+00:51:37,472 --> 00:51:41,092
+Because it sounds like reinforcement learning is so powerful.
+
+612
+00:51:41,646 --> 00:51:44,452
+Why can't that just be done from the beginning?
+
+613
+00:51:45,486 --> 00:51:51,492
+And and like maybe you can just kind of from a very high level explain why there needs to be two phases.
+
+614
+00:51:52,270 --> 00:51:52,672
+Right.
+
+615
+00:51:52,992 --> 00:52:01,872
+So there are papers that try and merge the two, and I think it is totally possible that they they will be merged, and I'm sure many people are working on this.
+
+616
+00:52:01,952 --> 00:52:10,352
+But I think maybe just on a high level fundamentally, when you're pre training, you're taking off policy traces, as in you are taking the world's data, right?
+
+617
+00:52:10,432 --> 00:52:14,788
+And you are building a next token, a next word predictor from the world's data.
+
+618
+00:52:15,246 --> 00:52:25,252
+Once you give the model an ego, a personality, now If you give it data, it will start to imitate and become that thing.
+
+619
+00:52:25,776 --> 00:52:38,244
+And so you can't, if you were to then go back to pre-training data, let's say, oh, I have this really great code corpus set of code, and I want to train the model after it's already been uh assistant uh post-trained.
+
+620
+00:52:38,830 --> 00:52:44,736
+What will happen is the model will start to adopt the style of the data that it's training on.
+
+621
+00:52:44,846 --> 00:52:47,616
+And so it will start to lose the ability to be an assistant.
+
+622
+00:52:47,696 --> 00:52:52,356
+It will start to respond in code, maybe, and then it will also take it for granted.
+
+623
+00:52:53,296 --> 00:53:05,284
+so once you have to be very careful that you are making sure that once you give it an ego, you give it the assistant model, you really can't, at least uh, you know, publicly.
+
+624
+00:53:05,456 --> 00:53:11,332
+You there's no um, it is difficult to then train it on data that it did not produce.
+
+625
+00:53:11,776 --> 00:53:17,456
+Um so yeah, if you were to train it on a code corpus, it would start to then talk like code.
+
+626
+00:53:17,536 --> 00:53:19,216
+It would start to take that code for granted.
+
+627
+00:53:19,376 --> 00:53:29,028
+Um, but there are a lot of interesting um, there are a lot of interesting experiments going on to, yeah, to uh build and reinforcement learning to all parts of the stack.
+
+628
+00:53:30,030 --> 00:53:30,336
+Very cool.
+
+629
+00:53:30,702 --> 00:53:32,416
+Finally, I'll just end with um.
+
+630
+00:53:32,814 --> 00:53:38,724
+you know, I think for for a long time, first of all, we're in a very interesting moment, which is language models.
+
+631
+00:53:38,896 --> 00:53:41,572
+you know, to my knowledge, haven't come up with.
+
+632
+00:53:41,710 --> 00:53:50,852
+you know, super important novel discoveries that have been world-changing at this moment, but they are now starting to crack unsolved human math problems, for example.
+
+633
+00:53:51,216 --> 00:53:58,724
+And one of the main criticisms of language models is, well, if they're just next word predictions and they've been trained on a distribution.
+
+634
+00:53:58,990 --> 00:54:16,068
+and by definition, there's nothing new in this distribution because we've taken some things that we've, you know, already know, right, uh, to train these models, you know, are they really going to be fundamentally capable of escaping the model that they've been trained on and developing new knowledge?
+
+635
+00:54:16,816 --> 00:54:30,532
+I think you know the answer to this is yes, because ultimately reasoning is the process of making these unlikely, true, and interesting things more likely.
+
+636
+00:54:30,766 --> 00:54:49,700
+And so if you think, you know, Einstein when he's coming up with general relativity, at first the idea of general relativity wasn't a likely thing for him to just come up with because he hadn't thought through and built up, built all of the assumptions into abstractions to be able to deduce general relativity.
+
+637
+00:54:50,414 --> 00:55:00,452
+But it was over time through reasoning that he was able to mold the, you know, his thinking and ultimately the data itself that he's been trained on, such that he was able to get there.
+
+638
+00:55:01,056 --> 00:55:03,776
+And models, I think, are the same way, right?
+
+639
+00:55:03,856 --> 00:55:15,296
+Uh as long as we continue to train them to reason really well over long horizons, I don't think there's a reason why they shouldn't be able to develop new knowledge and escape the distribution.
+
+640
+00:55:15,456 --> 00:55:26,628
+Because fundamentally, when they are reasoning for themselves and we are now teaching them to reason for themselves, what this means is they are slowly building new abstractions on the fly until they're able to deduce new things.
+
+641
+00:55:26,896 --> 00:55:36,356
+So um, you know, time will tell, but my money is on the fact that that models will continue to get much better and they will end up um discovering new things.
+
+642
+00:55:37,390 --> 00:55:40,976
+Well, Jeremy, I want to just say thank you so much for sharing all this.
+
+643
+00:55:41,216 --> 00:55:43,216
+Um I I learned a lot.
+
+644
+00:55:43,616 --> 00:55:54,084
+it really shows that it, you know, it seems a little bit intimidating, but if you start from the fundamentals and you build off of that, you can really learn it.
+
+645
+00:55:54,414 --> 00:55:57,732
+You can apply it, you can experiment with this stuff yourself.
+
+646
+00:55:58,496 --> 00:56:02,576
+And if you want to make this into a career, you can absolutely do that.
+
+647
+00:56:02,736 --> 00:56:04,644
+It does not require a PhD.
+
+648
+00:56:05,454 --> 00:56:10,576
+Certainly a lot of work, a lot of hard work, putting your head down, learning it, but it is very, very possible.
+
+649
+00:56:10,736 --> 00:56:12,868
+So I just want to say thank you again.
+
+650
+00:56:13,582 --> 00:56:14,336
+No, thank you.
+
+651
+00:56:14,510 --> 00:56:14,896
+Thank you.
+
