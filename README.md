@@ -5,6 +5,7 @@
 | 视频 | 原作者 | 更新 |
 |---|---|---|
 | [Anthropic Researcher Explains How LLMs Are Built and Trained](medias/KB04K/) | Matthew Berman | 2026-12-20 |
+| [4 FREE Open Source AI Tools That Replace Your Paid AI Stack (No Coding)](medias/3YEGH/) | Outskill | 2026-12-20 |
 | [OpenAI insider: An AI accident is the most likely way people will die](medias/R3CMQ/) | CNN | 2026-12-19 |
 | [Designing Analog Chips with AI Agents: Harald Pretl & Carsten Wulff](medias/959ZF/) | Zero To ASIC Course | 2026-12-19 |
 | [RF Transceiver Circuits Fundamentals - Chris Rudell \| Circuit Insights - ESSERC 2026 (5)](medias/90BXB/) | IEEE Solid-State Circuits Society (SSCS) | 2026-12-19 |
