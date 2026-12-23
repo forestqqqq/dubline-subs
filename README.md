@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How to Build a 1-Person Business with AI Agents](medias/68VB1/) | Dan Martell | 2026-12-23 |
 | [Anthropic Researcher Explains How LLMs Are Built and Trained](medias/KB04K/) | Matthew Berman | 2026-12-20 |
 | [4 FREE Open Source AI Tools That Replace Your Paid AI Stack (No Coding)](medias/3YEGH/) | Outskill | 2026-12-20 |
 | [OpenAI insider: An AI accident is the most likely way people will die](medias/R3CMQ/) | CNN | 2026-12-19 |
