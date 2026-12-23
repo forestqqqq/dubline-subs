@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [What Does "Breaking Encryption" Actually Mean?](medias/69Y61/) | Syntax | 2026-12-23 |
 | [How to Build a 1-Person Business with AI Agents](medias/68VB1/) | Dan Martell | 2026-12-23 |
 | [Anthropic Researcher Explains How LLMs Are Built and Trained](medias/KB04K/) | Matthew Berman | 2026-12-20 |
 | [4 FREE Open Source AI Tools That Replace Your Paid AI Stack (No Coding)](medias/3YEGH/) | Outskill | 2026-12-20 |

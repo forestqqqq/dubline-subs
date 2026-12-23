@@ -1,0 +1,2128 @@
+1
+00:00:00,238 --> 00:00:13,220
+On December 2nd, 2026, the NSA put out a press release that says this Frontier SI companies have engaged with the US government to responsibly disclose recent discoveries that impact the security of some cryptographic systems currently in use.
+
+2
+00:00:13,678 --> 00:00:16,484
+pretty quickly after that, there were a ton of rumors flying around.
+
+3
+00:00:16,782 --> 00:00:24,196
+People were claiming that AI had cracked RSA, and tech CEOs were posting things like assume anything that uses RSA or elliptic curve cryptography.
+
+4
+00:00:24,480 --> 00:00:29,092
+But nobody actually said what was broken or even what it means to break encryption in the first place.
+
+5
+00:00:29,550 --> 00:00:36,900
+So to figure that out, we have to go back to 1977, where three researchers had invented RSA, one of the most common kinds of encryption on the internet today.
+
+6
+00:00:37,806 --> 00:00:44,484
+It's built on factoring, which is basically just breaking down a number into the smaller numbers you multiply together to get back to that original number.
+
+7
+00:00:44,910 --> 00:00:47,360
+And right from the start, they were completely honest about it.
+
+8
+00:00:47,630 --> 00:00:56,036
+They wrote, While factoring large numbers is not provably difficult, it is a well-known problem that has been worked on for the last 300 years by many famous mathematicians.
+
+9
+00:00:57,038 --> 00:01:00,996
+And so essentially, every bit of encryption used on the internet is a bet.
+
+10
+00:01:01,454 --> 00:01:04,420
+You're betting that some piece of math is really hard to undo.
+
+11
+00:01:04,846 --> 00:01:10,212
+You can think of it like a button that you can press, but you can't undo that button press unless you have the key.
+
+12
+00:01:10,542 --> 00:01:15,812
+And the bet is that nobody else ever figures out how to build that undo button that works without the key.
+
+13
+00:01:16,622 --> 00:01:18,628
+So in this video, I want to answer a few questions.
+
+14
+00:01:18,894 --> 00:01:21,840
+First, what does it actually mean to break encryption?
+
+15
+00:01:22,030 --> 00:01:25,732
+And how does the math behind it work and why is it so hard to break in the first place?
+
+16
+00:01:26,094 --> 00:01:30,404
+Also, we'll talk about quantum computers and how they change some of these bets that have been made.
+
+17
+00:01:31,118 --> 00:01:34,756
+Of course, I'll talk about the recent news and I'll tell you what it actually changed.
+
+18
+00:01:35,022 --> 00:01:38,788
+And lastly, what, if anything, should you do about all of this?
+
+19
+00:01:39,246 --> 00:01:43,364
+Now, my goal is that by the end of this video, you won't have to guess when a scary headline drops.
+
+20
+00:01:43,662 --> 00:01:45,092
+You'll be able to judge it yourself.
+
+21
+00:01:45,326 --> 00:01:49,028
+And I'm going to explain all of this in a way that pretty much anyone can follow along.
+
+22
+00:01:49,454 --> 00:01:51,200
+So, if that sounds good, let's dive in.
+
+23
+00:01:51,406 --> 00:01:52,228
+My name is CJ.
+
+24
+00:01:52,558 --> 00:01:53,092
+Welcome to Syntax.
+
+25
+00:02:02,990 --> 00:02:04,196
+So let's start with the basics.
+
+26
+00:02:04,480 --> 00:02:06,116
+What actually is encryption?
+
+27
+00:02:06,382 --> 00:02:13,476
+Essentially, it's taking something readable, like a message, and scrambling it so that it's useless to anyone who doesn't have the secret to unscramble it.
+
+28
+00:02:14,030 --> 00:02:14,820
+And why do we need it?
+
+29
+00:02:15,200 --> 00:02:20,484
+Pretty much everything you do online is data, like your messages, your bank login, or the photos on your phone.
+
+30
+00:02:20,942 --> 00:02:24,324
+Sending any of that data is kind of like passing a note across a crowded room.
+
+31
+00:02:24,750 --> 00:02:31,492
+It has to go through a lot of hands before it gets to where it's going, like the Wi-Fi at a coffee shop, your internet provider, and all of the networks in between.
+
+32
+00:02:31,950 --> 00:02:37,156
+And anyone sitting at one of those points could try to open it or read it or even change it on the way through.
+
+33
+00:02:37,742 --> 00:02:40,720
+Now, one of the oldest ways to do encryption is over 2,000 years old.
+
+34
+00:02:41,070 --> 00:02:49,508
+Julius Caesar used to write letters to Cicero and to his close friends, and according to Roman historian Cetanius, whenever he had something confidential to say about private business, he would scramble it.
+
+35
+00:02:49,870 --> 00:02:52,548
+He would shift every letter three places down the alphabet.
+
+36
+00:02:52,974 --> 00:03:00,196
+So in his Latin alphabet, A becomes D, B becomes E, and if you scrambled his famous Vini Vidivici, it would look like this.
+
+37
+00:03:01,166 --> 00:03:06,052
+And the only way to get back to the original message was to know that the alphabet was shifted by three.
+
+38
+00:03:06,350 --> 00:03:09,316
+So in this case, three is the key for this cipher.
+
+39
+00:03:09,774 --> 00:03:20,612
+So Caesar's bet was that nobody would figure out that trick, because once you know that the letters are shifted, there are only 20 possible shifts in the Latin alphabet, and you could try every single one of them by hand in an afternoon.
+
+40
+00:03:21,102 --> 00:03:22,720
+And today we have computers.
+
+41
+00:03:23,022 --> 00:03:30,244
+So if we wrote a program that takes the scrambled message and shifts it by one, then two, then three, we just check each result until one actually makes sense.
+
+42
+00:03:30,734 --> 00:03:37,508
+Now, this idea of trying every single possibility is known as brute force, and it's one of the ways that some encryption can be broken.
+
+43
+00:03:37,966 --> 00:03:46,052
+Now, the reason brute force works on the Caesar cipher is because once an attacker has a scrambled message, they can attack it offline, with nothing locking them out.
+
+44
+00:03:46,350 --> 00:03:52,068
+So if you compare that to something like my phone, if you try to guess my passcode, the phone is the one checking every single guess.
+
+45
+00:03:52,240 --> 00:03:54,948
+So after 10 wrong tries, it just locks you out.
+
+46
+00:03:55,566 --> 00:03:59,856
+But once you have a copy of the scrambled message, there's no phone in the middle.
+
+47
+00:03:59,936 --> 00:04:03,652
+You can just try every single key on your own computer as many times as you want.
+
+48
+00:04:04,046 --> 00:04:07,616
+And so that's something that's going to come up with every single bet that we look at.
+
+49
+00:04:07,854 --> 00:04:14,244
+If someone can grab a copy of your scrambled data, the only thing protecting it is how long it's going to take to try every single key.
+
+50
+00:04:14,606 --> 00:04:16,484
+Now with Caesar, that's a few seconds.
+
+51
+00:04:16,656 --> 00:04:18,660
+So Caesar's bet lost to brute force.
+
+52
+00:04:18,896 --> 00:04:27,428
+Now this really kicks off a 2,000-year tug of war between code makers and code breakers, because every time the builders raise the wall, someone looks for a ladder or a side door.
+
+53
+00:04:27,790 --> 00:04:31,936
+So the obvious fix after Caesar is to make the number of possible keys way bigger.
+
+54
+00:04:32,238 --> 00:04:36,096
+And this is called the key space, and that is how many possible keys there are to try.
+
+55
+00:04:36,398 --> 00:04:40,656
+And so for instance, my phone's four digit passcode has about 10,000 possible combinations.
+
+56
+00:04:40,736 --> 00:04:42,884
+So the key space is 10,000.
+
+57
+00:04:43,150 --> 00:04:49,764
+And about 2,000 years after Caesar during World War II, Germany's Enigma machine had a keyspace that was 24 digits long.
+
+58
+00:04:50,016 --> 00:04:54,052
+And that was way too many to try by hand, or even with the machines they had back then.
+
+59
+00:04:54,670 --> 00:05:01,536
+Now, my phone passcode only has 10,000 real options if people actually pick them at random, and people don't.
+
+60
+00:05:01,710 --> 00:05:06,756
+And so in one study of over 200,000 iPhone passcodes, 1234 was the most common one.
+
+61
+00:05:07,374 --> 00:05:09,536
+And Enigma ran into the exact same problem.
+
+62
+00:05:09,902 --> 00:05:15,012
+German operators would sometimes pick easy-to-guess settings like QWE, the first three letters on the keyboard.
+
+63
+00:05:15,470 --> 00:05:22,468
+They also sent a weather report at the same time every day using the same kinds of words, which gave Allied codebreakers a good guess at part of the message.
+
+64
+00:05:23,310 --> 00:05:30,084
+Plus, the machine itself had a flaw where a letter could never be scrambled into itself, so Enigma's bet lost to human habits.
+
+65
+00:05:30,766 --> 00:05:32,176
+And it took a lot of people to break it.
+
+66
+00:05:32,526 --> 00:05:39,296
+Polish mathematicians were already reading Enigma messages by 1933, and they shared everything they knew with Britain and France just before the war.
+
+67
+00:05:39,694 --> 00:05:45,892
+Then Alan Turing and the team at Bletchley Park built on that work and kept going, and that team eventually grew to nearly 10,000 people.
+
+68
+00:05:46,734 --> 00:05:49,604
+Now, after World War II, encryption moved onto computers.
+
+69
+00:05:49,696 --> 00:05:55,364
+So instead of a physical machine with spinning parts, it became math that a computer could run.
+
+70
+00:05:55,918 --> 00:06:01,892
+And in 1977, the US created a standard for this called DES, and its key was 56 bits long.
+
+71
+00:06:02,350 --> 00:06:07,556
+Now, a bit is just a one or a zero, and every bit you add doubles the number of possible keys.
+
+72
+00:06:07,982 --> 00:06:16,548
+So one bit gives you two keys, two bits gives you four, ten bits gives you about a thousand, and 56 bits is about 72 quadrillion keys.
+
+73
+00:06:16,782 --> 00:06:19,684
+And back in 1977, that sounded like plenty.
+
+74
+00:06:20,462 --> 00:06:23,556
+And good cryptographers are basically professional pessimists.
+
+75
+00:06:23,726 --> 00:06:30,576
+So even the people who created DES built a warning right inside of the standard itself, knowing that it might not last forever.
+
+76
+00:06:30,798 --> 00:06:36,740
+And the standard says the feasibility of computing the correct key may change with advances in technology.
+
+77
+00:06:37,134 --> 00:06:38,256
+And that's exactly what happened.
+
+78
+00:06:38,416 --> 00:06:44,416
+In 1998, the Electronic Frontier Foundation built a machine called Deep Crack for well under a quarter of a million dollars.
+
+79
+00:06:44,782 --> 00:06:48,772
+It could try DES keys so fast that it found one in 56 hours.
+
+80
+00:06:49,198 --> 00:06:53,216
+Now, it was the same brute force idea, just running on a much bigger computer.
+
+81
+00:06:53,376 --> 00:06:56,484
+So DES's bet lost to bigger computers.
+
+82
+00:06:57,262 --> 00:07:01,136
+Now, Caesar and Enigma tried to keep their tricks secret, but both of them fell.
+
+83
+00:07:01,296 --> 00:07:10,148
+So when the US needed a replacement for DES, the National Institute of Standards and Technology, or NIST, went the opposite direction and ran a public contest out in the open.
+
+84
+00:07:10,446 --> 00:07:14,596
+They got 15 designs from teens from all over the world, and anyone was allowed to break them.
+
+85
+00:07:15,054 --> 00:07:21,092
+The winner came back as AES in 2001, and today it protects things like your Wi-Fi and the files on your phone.
+
+86
+00:07:21,742 --> 00:07:26,436
+And AES uses much bigger keys, either 128 or 256 bits.
+
+87
+00:07:27,022 --> 00:07:30,096
+Now, remember, every single bit doubles the number of possible keys.
+
+88
+00:07:30,382 --> 00:07:35,172
+So a 128 bit key has about five sextillion times more keys than DES did.
+
+89
+00:07:35,376 --> 00:07:42,096
+And if Deep Crack tried to guess them at the same speed, it would take about 2 billion times longer than the universe has existed.
+
+90
+00:07:42,606 --> 00:07:46,576
+Now, just like Caesar's Cipher, AES is what's known as symmetric encryption.
+
+91
+00:07:46,656 --> 00:07:49,828
+That is, the exact same key locks and unlocks the data.
+
+92
+00:07:50,126 --> 00:07:52,964
+And so far, AES's bet is still holding.
+
+93
+00:07:58,670 --> 00:08:00,772
+Now, symmetric encryption brings up a big problem.
+
+94
+00:08:01,038 --> 00:08:06,628
+If the same key locks and unlocks the message, you and the other person have to agree on that key ahead of time.
+
+95
+00:08:07,054 --> 00:08:11,268
+And Caesar had to somehow tell his friends that the key was three before he ever sent that letter over.
+
+96
+00:08:11,694 --> 00:08:14,916
+But on the internet, you've never met the websites that you're talking to.
+
+97
+00:08:15,182 --> 00:08:18,692
+And you can't just send them the key either, because remember that crowded room?
+
+98
+00:08:18,896 --> 00:08:22,116
+Anyone who copies your note on the way through would get the key as well.
+
+99
+00:08:22,414 --> 00:08:27,012
+So how do you agree on a secret key with a total stranger when anyone could be listening?
+
+100
+00:08:27,470 --> 00:08:30,256
+Now, for most of history, the answer was basically you can't.
+
+101
+00:08:30,478 --> 00:08:39,908
+But then in 1976, two researchers, what Phil Diffie and Martin Hellman, published a paper that opened with this We stand today on the brink of a revolution in cryptography.
+
+102
+00:08:40,462 --> 00:08:41,056
+And they were right.
+
+103
+00:08:41,136 --> 00:08:46,148
+So they showed that two strangers can actually agree on a secret right out in the open with everyone listening.
+
+104
+00:08:46,510 --> 00:08:48,016
+And they weren't the only ones working on this.
+
+105
+00:08:48,238 --> 00:08:53,412
+A student named Ralph Merkel had a similar idea for a class project, and his first proposal actually got rejected.
+
+106
+00:08:53,616 --> 00:08:59,748
+And British Intelligence had worked out the same kind of idea years earlier in secret and didn't admit to it until 1997.
+
+107
+00:09:00,398 --> 00:09:03,908
+So the trick that they came up with works with just a calculator and a piece of tape.
+
+108
+00:09:04,558 --> 00:09:08,292
+You first cover up everything on the screen except the last three digits.
+
+109
+00:09:09,230 --> 00:09:14,016
+Now, I'll pick a secret number, let's say three, and I'll multiply three sevens together.
+
+110
+00:09:14,318 --> 00:09:15,780
+Seven times seven times seven.
+
+111
+00:09:16,142 --> 00:09:18,628
+My screen now shows 343.
+
+112
+00:09:19,182 --> 00:09:23,908
+Now you pick your own secret number, let's say five, and multiply five sevens together.
+
+113
+00:09:24,334 --> 00:09:25,892
+Your screen shows 807.
+
+114
+00:09:26,638 --> 00:09:32,708
+And now we both say our numbers out loud so everyone in the room can hear 343 and 807.
+
+115
+00:09:33,422 --> 00:09:34,500
+Next we swap.
+
+116
+00:09:34,766 --> 00:09:39,844
+I take your number, 807, and multiply three of them together because my secret was three.
+
+117
+00:09:40,334 --> 00:09:42,576
+My screen now shows 943.
+
+118
+00:09:42,734 --> 00:09:50,180
+You take my number, 343, and multiply five of them together because your secret is five, and your screen also shows 943.
+
+119
+00:09:50,894 --> 00:09:55,536
+And that works because underneath the tape, we both just multiplied 15 sevens together.
+
+120
+00:09:55,790 --> 00:10:00,176
+I took your five sevens three times over, and you took my three sevens five times over.
+
+121
+00:10:00,430 --> 00:10:06,656
+And the last three digits of that number are 943, and we never said 943 out loud, but we both have it.
+
+122
+00:10:06,862 --> 00:10:08,676
+So that's our shared secret key.
+
+123
+00:10:09,134 --> 00:10:11,536
+And that's essentially the idea of public key cryptography.
+
+124
+00:10:11,694 --> 00:10:16,484
+The number you say out loud, like 343, is your public key and anyone can hear it.
+
+125
+00:10:16,814 --> 00:10:20,676
+The number of presses three is your private key, and you never tell anyone.
+
+126
+00:10:21,198 --> 00:10:28,420
+Now, everyone in the room heard 343 and 807, but to get to 943, they'd need one of our private keys.
+
+127
+00:10:28,750 --> 00:10:34,180
+And there's no undo button on the calculator that turns 343 back into three presses.
+
+128
+00:10:34,958 --> 00:10:40,484
+And of course, with only three digits, you could just try every number of presses, and there are only 20 before that pattern repeats.
+
+129
+00:10:41,070 --> 00:10:47,044
+But if you make those numbers hundreds of digits long, trying them all would take longer than the universe has existed.
+
+130
+00:10:47,918 --> 00:10:51,216
+Now, mathematicians have found shortcuts that beat brute force.
+
+131
+00:10:51,342 --> 00:10:59,012
+Essentially, they've come up with a formula that doesn't require that they try every possible number, just a subset of those numbers, which is why the numbers keep getting bigger and bigger.
+
+132
+00:10:59,534 --> 00:11:05,572
+But none of those shortcuts are fast enough to work at real sizes, so Diffie and Hellman's bet is still standing.
+
+133
+00:11:06,158 --> 00:11:08,740
+So that's how two strangers agree on a secret key.
+
+134
+00:11:09,038 --> 00:11:15,376
+Now, there's one more piece of math your browser uses on every connection, not to hide data, but to prove who you're actually talking to.
+
+135
+00:11:15,854 --> 00:11:17,796
+And it started with a pretty embarrassing mistake.
+
+136
+00:11:18,222 --> 00:11:24,676
+Now, back in the 1960s, MIT ran one of the first shared computer systems called CTSS on a giant IBM mainframe.
+
+137
+00:11:25,102 --> 00:11:28,032
+One afternoon, two admins were editing files at the same time.
+
+138
+00:11:28,270 --> 00:11:31,712
+One was editing the password file, and the other was editing the welcome message.
+
+139
+00:11:31,982 --> 00:11:33,892
+And a text editor bug swapped them.
+
+140
+00:11:34,350 --> 00:11:38,724
+Then for the next 15 to 20 minutes, everyone who logged in got the entire list of passwords.
+
+141
+00:11:39,374 --> 00:11:41,792
+So the fix was to stop storing passwords altogether.
+
+142
+00:11:42,030 --> 00:11:48,708
+And a few years later at Bell Labs, Robert Morris and Ken Thompson built Unix so it only stored a scrambled one-way version of each password.
+
+143
+00:11:49,390 --> 00:11:52,996
+This one-way scramble is known as a hash, and it doesn't even use a key.
+
+144
+00:11:53,326 --> 00:11:57,712
+Now, remember that button from the start, the one you can press and can't undo unless you have the key?
+
+145
+00:11:58,030 --> 00:12:01,828
+A hash is a button with no undo at all, and that's on purpose.
+
+146
+00:12:02,126 --> 00:12:07,556
+So whatever you put in, whether it's a single word or a whole movie, comes out as a short fingerprint.
+
+147
+00:12:07,918 --> 00:12:12,512
+Change even one letter, and the fingerprint is completely different, and you can't work backwards from it.
+
+148
+00:12:12,686 --> 00:12:17,028
+So when you log in, a site just hashes what you typed and checks if the fingerprints match.
+
+149
+00:12:17,422 --> 00:12:23,472
+Now, put those two ideas together, public keys and fingerprints, and that's how you get what's known as a digital signature.
+
+150
+00:12:23,758 --> 00:12:27,748
+And that's how your phone knows that an update really came from Apple or Google or Microsoft.
+
+151
+00:12:28,206 --> 00:12:32,292
+The company takes the fingerprint of the update and stamps it with its private key.
+
+152
+00:12:32,686 --> 00:12:35,492
+And your phone checks that stamp with their public key.
+
+153
+00:12:36,046 --> 00:12:40,132
+If even one byte of the update changes, the fingerprint changes and the stamp breaks.
+
+154
+00:12:40,814 --> 00:12:48,292
+And whenever you see a warning on your computer that pops up and says this app is from an unidentified developer, that's essentially what a missing signature looks like.
+
+155
+00:12:48,782 --> 00:12:52,272
+Now, signatures are also how your browser knows it's really talking to your bank.
+
+156
+00:12:52,526 --> 00:12:59,952
+Every secure website shows your browser an ID card known as a certificate signed by a company your browser already trusts called a certificate authority.
+
+157
+00:13:00,206 --> 00:13:10,980
+Now, since only that authority has the private key and it only signs certificates once you prove you actually own the site, a fake copy of your bank can't get one, and your browser throws up a big warning page instead.
+
+158
+00:13:11,152 --> 00:13:13,072
+Now, all of this rests on one thing.
+
+159
+00:13:13,358 --> 00:13:16,708
+That signature is stamped on the fingerprint, not on the file itself.
+
+160
+00:13:17,134 --> 00:13:22,756
+So if someone can make two different files with the exact same fingerprint, one signature works for both.
+
+161
+00:13:23,598 --> 00:13:29,092
+And that's the bet that hashes make, that nobody can ever find two different things with that same fingerprint.
+
+162
+00:13:29,390 --> 00:13:30,660
+And we'll call these twins.
+
+163
+00:13:30,990 --> 00:13:35,780
+And in theory, twins have to exist because any input gets squeezed into the same short length.
+
+164
+00:13:36,238 --> 00:13:39,236
+The bet is that they're so hard to find, nobody ever will.
+
+165
+00:13:39,694 --> 00:13:42,820
+Now, for an older hash called MD5, that bet was lost.
+
+166
+00:13:43,086 --> 00:13:44,512
+And researchers made a joke out of it.
+
+167
+00:13:44,672 --> 00:13:54,692
+In 2007, they put up a website claiming that they had used a PlayStation 3 to predict the 2008 US presidential election, posting its MD5 fingerprint up front so they couldn't change it later.
+
+168
+00:13:55,246 --> 00:14:02,916
+Right on the same page, they revealed 12 different predictions from Barack Obama to Paris Hilton and Oprah, and every single one had the exact same fingerprint.
+
+169
+00:14:03,534 --> 00:14:06,752
+Then in 2012, someone actually used this in the real world.
+
+170
+00:14:07,054 --> 00:14:13,252
+Malware called Flame used an MD5 twin to fake a Microsoft signature and pass itself off as a Windows update.
+
+171
+00:14:13,678 --> 00:14:23,076
+And they didn't brute force it, they found a shortcut in the math. And so MD5's bet lost to smarter math. And SHA-1, the hash that replaced MD5, lost that exact same bet.
+
+172
+00:14:23,406 --> 00:14:32,324
+Researchers at Google and in Amsterdam found the first SHA-1 twins in 2017, but browsers already started moving away from it years earlier, as soon as researchers showed it was getting weaker.
+
+173
+00:14:33,166 --> 00:14:36,132
+Now, good security doesn't wait for the lock to actually break.
+
+174
+00:14:36,352 --> 00:14:38,852
+It moves the second the math starts to look shaky.
+
+175
+00:14:39,182 --> 00:14:43,844
+And we're going to see that exact same playbook in the recent news, which I'll cover later in the video.
+
+176
+00:14:44,302 --> 00:14:49,380
+Now, today most things use SHA 256, and SHA 256 hasn't lost its bet yet.
+
+177
+00:14:55,854 --> 00:14:56,944
+So that's the toolkit.
+
+178
+00:14:57,262 --> 00:14:59,748
+Symmetric locks, key sharing, hashes, and signatures.
+
+179
+00:15:00,014 --> 00:15:07,108
+Now let's look at the two algorithms everyone was actually panicking about on December 2nd, starting with RSA, which was our bet from 1977.
+
+180
+00:15:07,598 --> 00:15:12,836
+Remember that public key encryption gives you two keys: a public one you hand out and a private one you keep.
+
+181
+00:15:13,294 --> 00:15:16,772
+RSA builds those keys out of prime numbers like 7 or 13.
+
+182
+00:15:17,262 --> 00:15:20,196
+Essentially, your private key is two big secret primes.
+
+183
+00:15:20,910 --> 00:15:26,308
+You multiply them together to get one giant number, and that giant number goes inside of your public key where everyone can see it.
+
+184
+00:15:26,734 --> 00:15:32,708
+So to break RSA, an attacker has to take that public number and figure out which two primes were multiplied together to make it.
+
+185
+00:15:32,974 --> 00:15:35,556
+And that's factoring that we talked about at the beginning of the video.
+
+186
+00:15:35,918 --> 00:15:39,344
+So multiplying is easy, but there's no unmultiply button.
+
+187
+00:15:39,438 --> 00:15:41,156
+Your two primes are your undo.
+
+188
+00:15:41,710 --> 00:15:45,348
+So let's try it with a tiny example from the original 1977 RSA paper.
+
+189
+00:15:45,584 --> 00:15:51,620
+Take two primes, 47 and 59, multiply them together, and you get 2773.
+
+190
+00:15:51,918 --> 00:15:53,956
+That's your public number, and anyone can see it.
+
+191
+00:15:54,670 --> 00:15:58,660
+Now, if all I give you is 2773, how do you find the two primes?
+
+192
+00:15:59,150 --> 00:16:01,104
+You'd start trying primes one by one.
+
+193
+00:16:01,422 --> 00:16:02,304
+Does two go into it?
+
+194
+00:16:02,384 --> 00:16:02,544
+No.
+
+195
+00:16:02,798 --> 00:16:03,344
+How about three?
+
+196
+00:16:03,424 --> 00:16:03,584
+No.
+
+197
+00:16:03,758 --> 00:16:04,304
+How about five?
+
+198
+00:16:04,544 --> 00:16:04,864
+Seven.
+
+199
+00:16:05,166 --> 00:16:07,236
+15 tries later, you'd hit 47.
+
+200
+00:16:07,822 --> 00:16:11,108
+And 47 times 59 is 2,773.
+
+201
+00:16:11,374 --> 00:16:13,860
+So you found the private key through brute force.
+
+202
+00:16:14,190 --> 00:16:16,420
+And finding those two numbers is known as factoring.
+
+203
+00:16:16,686 --> 00:16:20,612
+Now that only takes seconds because 2773 is tiny.
+
+204
+00:16:20,974 --> 00:16:22,864
+Real RSA keys are massive.
+
+205
+00:16:23,024 --> 00:16:29,796
+Today's RSA keys are typically 2048 bits, and if you write that public number out, it's about 617 digits long.
+
+206
+00:16:30,478 --> 00:16:32,384
+So how long would brute force take on that?
+
+207
+00:16:32,718 --> 00:16:36,516
+Let's say you had a billion computers, each trying a billion primes every second.
+
+208
+00:16:37,038 --> 00:16:40,036
+A 20-digit number takes under a second on just one of those computers.
+
+209
+00:16:40,462 --> 00:16:43,620
+A 50-digit number takes all billion computers about two days.
+
+210
+00:16:44,142 --> 00:16:47,556
+A 100-digit number takes them about 28 sextillion years.
+
+211
+00:16:47,982 --> 00:16:53,060
+And at 617 digits, it's a one with 280 zeros after it in years.
+
+212
+00:16:53,742 --> 00:16:57,344
+Now, that's only brute force, and nobody actually attacks RSA that way.
+
+213
+00:16:57,486 --> 00:17:00,224
+There's smarter math that can factor the numbers much faster.
+
+214
+00:17:00,462 --> 00:17:09,028
+And back in 1977, the inventors of RSA challenged the readers of Scientific American to factor a 129-digit number for a $100 prize.
+
+215
+00:17:09,344 --> 00:17:16,612
+And then in 1994, about 600 volunteers running on more than 1,600 computers cracked it using one of those smarter methods.
+
+216
+00:17:16,974 --> 00:17:20,870
+And the hidden message was the magic words are squeamish ossifrage.
+
+217
+00:17:21,584 --> 00:17:26,340
+So that specific number of bits lost to SmarterMath, but RSA itself still survived.
+
+218
+00:17:26,544 --> 00:17:28,420
+People just started using bigger keys.
+
+219
+00:17:28,624 --> 00:17:30,500
+And that tug of war is still ongoing.
+
+220
+00:17:30,798 --> 00:17:33,424
+And this year, AI joined the Codebreaker's side.
+
+221
+00:17:33,646 --> 00:17:43,504
+Cognition used its AI coding agent Devon to get one of those smarter methods running on graphics cards, and they factored a 260-digit challenge number for about $400,000 worth of computing.
+
+222
+00:17:43,822 --> 00:17:50,052
+And a researcher at Anthropic used Claude to factor a 270-digit one, which is the biggest RSA challenge number factored in public.
+
+223
+00:17:50,862 --> 00:17:53,824
+But it's still the same math, just running on faster hardware.
+
+224
+00:17:54,094 --> 00:18:04,836
+And the person behind that 260-digit record wrote this RSA 2048 remains roughly a billion times harder than RSA 1024, and does not appear to be meaningfully affected by this work.
+
+225
+00:18:05,104 --> 00:18:08,996
+So RSA's bet is still holding as long as the keys stay big.
+
+226
+00:18:09,230 --> 00:18:17,092
+And this is where a lot of the headlines get it wrong, because when you hear RSA was cracked, what actually got cracked was just one single key, one number.
+
+227
+00:18:17,358 --> 00:18:18,980
+The math behind RSA still works.
+
+228
+00:18:25,614 --> 00:18:28,644
+Now, the downside with RSA is that the keys are huge.
+
+229
+00:18:28,942 --> 00:18:32,836
+So, is there a way to get the same level of safety with much smaller keys?
+
+230
+00:18:33,198 --> 00:18:40,452
+In the mid-1980s, two mathematicians, Victor Miller at IBM and Neil Koblitz, each came up with the same answer on their own: elliptic curves.
+
+231
+00:18:41,326 --> 00:18:47,172
+They do the exact same job as RSA, key exchange, and digital signatures, just with much smaller keys.
+
+232
+00:18:47,566 --> 00:18:54,148
+Now, the NAST rates a 256-bit elliptic curve key about as strong as a 3072-bit RSA key.
+
+233
+00:18:54,414 --> 00:18:58,704
+And so that's a big reason your phone and your browser use them all the time.
+
+234
+00:18:58,784 --> 00:19:05,828
+And the two you'll hear most often are P256 and X25519, and both of them are about 256 bits.
+
+235
+00:19:06,766 --> 00:19:08,804
+So, how do elliptic curves actually work?
+
+236
+00:19:09,198 --> 00:19:12,228
+You can think of it like hopscotch on an enormous twisty track.
+
+237
+00:19:12,558 --> 00:19:17,956
+You start on a square that everyone knows, hop a secret number of times, and land on some other square.
+
+238
+00:19:18,542 --> 00:19:22,660
+Where you landed goes into your public key, and the number of hops you took is your private key.
+
+239
+00:19:23,086 --> 00:19:27,556
+Now, these squares aren't numbered in order, so where you land doesn't tell anyone how far you went.
+
+240
+00:19:28,046 --> 00:19:29,988
+And there's a trick for hopping forward really fast.
+
+241
+00:19:30,318 --> 00:19:33,220
+You can double jump, which doubles the distance you've gone so far.
+
+242
+00:19:33,582 --> 00:19:35,940
+So even a billion hops only takes about 30 moves.
+
+243
+00:19:36,750 --> 00:19:41,024
+But if all you can see is the starting square and the ending square, there's no hop back button.
+
+244
+00:19:41,262 --> 00:19:45,636
+Figuring out how many hops it took is the hard part, and we'll call this the hopscotch problem.
+
+245
+00:19:45,838 --> 00:19:48,196
+So, picture a tiny track with 97 squares.
+
+246
+00:19:48,558 --> 00:19:54,144
+I start in the first square, hop 23 times, and tell you where I landed, but not how many hops I took.
+
+247
+00:19:54,350 --> 00:19:59,236
+You could hop once and check, hop again and check, and keep going until you land on the same square.
+
+248
+00:19:59,694 --> 00:20:01,796
+With 97 squares, you'd find it in seconds.
+
+249
+00:20:02,190 --> 00:20:03,364
+That's brute force again.
+
+250
+00:20:03,758 --> 00:20:11,076
+But with a real 256-bit curve, even the smartest publicly known attack takes a number of steps that's about 39 digits long.
+
+251
+00:20:11,470 --> 00:20:18,624
+If you had a billion computers, each doing a billion steps every second, you'd still need around 10 trillion years, and that's just for one key.
+
+252
+00:20:18,862 --> 00:20:20,784
+And remember that calculator swap from earlier?
+
+253
+00:20:21,070 --> 00:20:26,340
+X25519 does that exact same trick, just with hops on a curve instead of presses on a calculator.
+
+254
+00:20:26,574 --> 00:20:30,884
+And at least in public, nobody has published a practical shortcut for well-chosen curves.
+
+255
+00:20:31,342 --> 00:20:33,572
+So in public, the curve bet is still holding.
+
+256
+00:20:33,806 --> 00:20:38,884
+But keep an eye on this one because it's the bet that's at the center of the recent news we'll talk about later in the video.
+
+257
+00:20:44,526 --> 00:20:49,028
+Now, right before December 2nd, you might have also seen some AI headlines about famous unsolved math problems.
+
+258
+00:20:49,902 --> 00:20:54,884
+And to see whether those actually threaten any of this, there's one big catch about every bet on our board.
+
+259
+00:20:55,342 --> 00:21:00,224
+Every single one comes down to a math problem nobody has ever actually proven is hard.
+
+260
+00:21:00,462 --> 00:21:05,060
+Like factoring for RSA, the hopscotch problem for curves, and finding twins for hashes.
+
+261
+00:21:05,614 --> 00:21:13,476
+And that's because proving that something is hard means proving that no shortcut exists at all, including shortcuts that nobody has ever seen before.
+
+262
+00:21:13,742 --> 00:21:17,188
+And that turns out to be one of the biggest open questions in mathematics.
+
+263
+00:21:17,582 --> 00:21:23,904
+It's called P versus NP, and it basically asks if an answer is easy to check, is it also easy to find?
+
+264
+00:21:24,142 --> 00:21:25,824
+And we've actually already seen this, right?
+
+265
+00:21:25,934 --> 00:21:31,908
+So checking that 47 times 59 equals 2773 only takes a second.
+
+266
+00:21:32,270 --> 00:21:35,904
+But finding 47 and 59 took 15 tries.
+
+267
+00:21:36,142 --> 00:21:39,812
+And for a real key, brute force would take longer than the universe has existed.
+
+268
+00:21:40,078 --> 00:21:44,836
+So that gap between checking and finding is essentially what encryption relies on.
+
+269
+00:21:45,104 --> 00:21:49,184
+And nobody has ever proven whether checking and finding are really different.
+
+270
+00:21:49,454 --> 00:21:51,748
+And there's a million dollar prize for whoever does.
+
+271
+00:21:52,174 --> 00:21:56,064
+And even if someone proved that they're the same, that alone wouldn't break encryption.
+
+272
+00:21:56,302 --> 00:22:01,476
+It would only break encryption if the proof actually came with a fast, practical way to find the answers.
+
+273
+00:22:02,478 --> 00:22:07,492
+Now, there's another famous problem that comes up whenever people talk about encryption, and that's the Ryman hypothesis.
+
+274
+00:22:07,822 --> 00:22:11,172
+It's about prime numbers, the numbers that RSA is built from.
+
+275
+00:22:11,630 --> 00:22:13,536
+Now, prime numbers look kind of random.
+
+276
+00:22:13,696 --> 00:22:19,460
+You have like two, three, five, seven, eleven, thirteen, and then the gaps between them start to get really weird.
+
+277
+00:22:19,854 --> 00:22:21,860
+Now, picture raindrops hitting a window.
+
+278
+00:22:22,254 --> 00:22:27,908
+You can't predict where the next drop is going to land, but over a whole storm, the total count follows a smooth curve.
+
+279
+00:22:28,366 --> 00:22:31,296
+Now, primes aren't actually random, they just look that way.
+
+280
+00:22:31,376 --> 00:22:35,716
+And there's a formula that predicts roughly how many primes there are up to any given number.
+
+281
+00:22:36,462 --> 00:22:44,132
+So the Riemann hypothesis basically says that the actual count of primes never gets very far off from that formula compared to how many primes there are.
+
+282
+00:22:44,494 --> 00:22:48,932
+And hypothesis is the important word here because it's really just an educated guess.
+
+283
+00:22:49,296 --> 00:22:52,580
+Most mathematicians think it's true, but nobody has actually proven it.
+
+284
+00:22:52,878 --> 00:22:58,244
+It's been open since 1859, and just like P versus NP, there's a million dollar prize for whoever solves it.
+
+285
+00:22:58,702 --> 00:23:02,404
+Now, even if someone did prove it, it still wouldn't give anyone a way to break encryption.
+
+286
+00:23:02,798 --> 00:23:06,244
+As far as encryption goes, it mainly connects to checking whether a number is prime.
+
+287
+00:23:06,446 --> 00:23:09,092
+And that's how you make RSA keys, not how you break them.
+
+288
+00:23:09,422 --> 00:23:12,804
+And so none of the bets on the board actually depend on the Riemann hypothesis.
+
+289
+00:23:13,296 --> 00:23:17,220
+At the same time, none of them have been proven safe either, so they're all still bets.
+
+290
+00:23:17,646 --> 00:23:24,484
+Now, there is one thing that would cash in on some of the bets for sure if it ever gets built, and that's a big enough quantum computer.
+
+291
+00:23:30,062 --> 00:23:38,660
+And if you look at the NSA press release from the beginning of the video, it says this new threat comes alongside the existing concerns about quantum computing.
+
+292
+00:23:39,566 --> 00:23:44,100
+So let's talk about what a quantum computer actually is and which of our bets it would cash in.
+
+293
+00:23:44,558 --> 00:23:49,732
+Now, every computer you've ever used, your phone, your laptop, works with bits, ones and zeros.
+
+294
+00:23:50,094 --> 00:23:55,684
+Cryptographers call these classical computers, and a quantum computer uses what are known as qubits instead.
+
+295
+00:23:55,918 --> 00:24:00,324
+And a qubit can hold a blend of a zero and one at the same time until you measure it.
+
+296
+00:24:00,558 --> 00:24:02,724
+And then it snaps back to one or the other.
+
+297
+00:24:02,926 --> 00:24:05,956
+And you can also link qubits together so they affect each other.
+
+298
+00:24:06,414 --> 00:24:10,948
+Now, you'll often hear that this means a quantum computer just tries every possible answer at once.
+
+299
+00:24:11,406 --> 00:24:11,908
+It doesn't.
+
+300
+00:24:12,462 --> 00:24:16,228
+Scott Aronson, a quantum computing researcher, actually has this right at the top of his site.
+
+301
+00:24:16,718 --> 00:24:23,364
+If you take nothing else from this blog, quantum computers won't solve hard problems instantly by just trying all solutions in parallel.
+
+302
+00:24:23,566 --> 00:24:25,668
+So, what does a quantum computer actually do?
+
+303
+00:24:25,966 --> 00:24:31,776
+Essentially, it's set up so the wrong answers cancel each other out and the right ones come through louder.
+
+304
+00:24:32,046 --> 00:24:34,244
+And you can think of it like noise-canceling headphones.
+
+305
+00:24:34,542 --> 00:24:39,076
+They listen to the noise around you and play the exact opposite, so those two cancel each other out.
+
+306
+00:24:39,566 --> 00:24:42,336
+But that only works because they know the shape of the noise.
+
+307
+00:24:42,606 --> 00:24:44,612
+And a quantum computer works that same way.
+
+308
+00:24:44,878 --> 00:24:48,260
+It only works if the problem has a pattern that it can lock onto.
+
+309
+00:24:48,590 --> 00:24:51,716
+And factoring and the hopscotch problem both have one.
+
+310
+00:24:52,430 --> 00:24:57,796
+Now, in 1994, a mathematician named Peter Shor found a way to use that trick on those exact problems.
+
+311
+00:24:58,254 --> 00:25:00,576
+And the pattern it locks onto is one you've already seen.
+
+312
+00:25:00,782 --> 00:25:01,924
+Think back to the calculator.
+
+313
+00:25:02,096 --> 00:25:06,916
+If you keep multiplying by seven, after 20 presses, the last three digits start repeating.
+
+314
+00:25:07,600 --> 00:25:13,668
+Shor's algorithm uses a quantum computer to find how long that kind of cycle is, even for enormous numbers.
+
+315
+00:25:13,902 --> 00:25:20,868
+And knowing the cycle length is enough to work out the two secret primes behind an RSA key, or the number of hops on a curve.
+
+316
+00:25:21,262 --> 00:25:24,576
+So it's an undo button, but only for those specific problems.
+
+317
+00:25:24,878 --> 00:25:29,476
+A big enough quantum computer would cash in on the RSA and Diffie-Hellman and curve bets.
+
+318
+00:25:30,158 --> 00:25:31,812
+So what about AES and hashes?
+
+319
+00:25:32,206 --> 00:25:34,436
+Those don't have that same kind of repeating pattern.
+
+320
+00:25:34,766 --> 00:25:40,996
+The best a quantum computer can do there is speed up brute force using a trick called Grover's algorithm from 1996.
+
+321
+00:25:41,454 --> 00:25:46,096
+Instead of trying keys one by one, it only needs about the square root of the number of tries.
+
+322
+00:25:46,350 --> 00:25:50,788
+So for 100,000 keys, that's about 250 tries instead of about 50,000.
+
+323
+00:25:51,246 --> 00:25:52,324
+That sounds huge, right?
+
+324
+00:25:52,576 --> 00:25:57,252
+But for a 128 bit key, it basically just makes it act like a 64 bit key.
+
+325
+00:25:57,550 --> 00:26:00,772
+So the fix is easy, just use 256 bit keys.
+
+326
+00:26:01,518 --> 00:26:03,456
+AES and hashes are mostly fine.
+
+327
+00:26:04,238 --> 00:26:07,044
+So, how close are we to a big enough quantum computer?
+
+328
+00:26:07,342 --> 00:26:08,836
+Well, right now, nobody has one.
+
+329
+00:26:09,198 --> 00:26:15,460
+The biggest machines, from Google, IBM, and Quantinum, all have around 100 qubits, and they're noisy, which means they make a lot of mistakes.
+
+330
+00:26:15,822 --> 00:26:21,156
+So to fix that, you have to combine a lot of noisy qubits into a reliable one, known as a logical qubit.
+
+331
+00:26:21,710 --> 00:26:24,656
+And the most anyone has shown so far is 48.
+
+332
+00:26:24,878 --> 00:26:29,188
+And breaking 256-bit curves would need about 1200 to 1450.
+
+333
+00:26:29,838 --> 00:26:37,668
+Now, the target keeps getting closer because back in 2019, breaking RSA 2048 was estimated to need about 20 million of those noisy qubits.
+
+334
+00:26:38,126 --> 00:26:42,084
+By 2025, that estimate dropped to under a million, running for less than a week.
+
+335
+00:26:42,318 --> 00:26:45,376
+And 256-bit curves would need an even smaller machine.
+
+336
+00:26:45,456 --> 00:26:48,548
+So once one exists, they could fall in minutes.
+
+337
+00:26:49,518 --> 00:26:50,896
+So when might that happen?
+
+338
+00:26:51,278 --> 00:26:59,456
+In a 2025 survey of 26 quantum experts, half of them put the odds of breaking RSA 2048 within 10 years at around 50-50 or higher.
+
+339
+00:26:59,694 --> 00:27:00,736
+And that's why there's a rush.
+
+340
+00:27:00,976 --> 00:27:10,948
+Even though nobody has a machine like that yet, the NSA's press release says this adversaries are already collecting encrypted information to decrypt once the capabilities become available.
+
+341
+00:27:11,630 --> 00:27:19,376
+And so if someone records your encrypted traffic today and a big enough quantum computer shows up someday, they could potentially go back and open all of it.
+
+342
+00:27:19,456 --> 00:27:22,336
+And this is known as harvest now, decrypt later.
+
+343
+00:27:22,574 --> 00:27:24,644
+And you can think of it like preloading a video game.
+
+344
+00:27:24,846 --> 00:27:29,732
+The whole game is already sitting on your hard drive, encrypted, and it unlocks on release day.
+
+345
+00:27:29,936 --> 00:27:33,860
+Except here, the attacker is betting that a release day will eventually come.
+
+346
+00:27:34,190 --> 00:27:39,716
+Now, whenever people hear cryptography in the news, a lot of folks immediately think of Bitcoin and crypto coins.
+
+347
+00:27:40,014 --> 00:27:42,180
+So let's see how this quantum threat actually affects them.
+
+348
+00:27:42,606 --> 00:27:45,028
+Because Bitcoin doesn't actually encrypt your money.
+
+349
+00:27:45,454 --> 00:27:57,380
+It uses digital signatures to prove you own it, built on an elliptic curve, that same hopscotch math. So a big enough quantum computer could fake your signature and steal your coins, but only if it can see your public key.
+
+350
+00:27:57,934 --> 00:28:02,116
+For most Bitcoin addresses, it can't because your address is a hash of your public key.
+
+351
+00:28:02,318 --> 00:28:04,292
+And remember, a hash has no undo.
+
+352
+00:28:04,656 --> 00:28:10,756
+But the moment you spend from that address, your public key goes out with the transaction for everyone to see forever.
+
+353
+00:28:11,118 --> 00:28:17,220
+So right now, about 7 million Bitcoin, roughly a third of all of it, sits at addresses where the public key is already out there.
+
+354
+00:28:17,838 --> 00:28:21,444
+And even if your key is still hidden, every time you spend is a race.
+
+355
+00:28:21,838 --> 00:28:25,988
+The moment you send a transaction, your public key is out in the open until the network confirms it.
+
+356
+00:28:26,478 --> 00:28:28,324
+And so on Bitcoin, that's about 10 minutes.
+
+357
+00:28:28,750 --> 00:28:30,336
+On Ethereum, it's about 12 seconds.
+
+358
+00:28:30,574 --> 00:28:32,548
+On Solana, less than half a second.
+
+359
+00:28:32,878 --> 00:28:40,516
+So a fast enough quantum computer could, in theory, work out your private key in that window and send your coins somewhere else first.
+
+360
+00:28:40,846 --> 00:28:45,220
+Now, mining, on the other hand, is all hashes, which a quantum computer barely dents.
+
+361
+00:28:45,614 --> 00:28:47,428
+So crypto coins don't all fall at once.
+
+362
+00:28:47,726 --> 00:28:50,308
+The weak spot is those elliptic curve signatures.
+
+363
+00:28:51,022 --> 00:28:56,416
+Now, stepping back from coins for a second, notice that we're actually talking about two different threats to encryption.
+
+364
+00:28:56,782 --> 00:29:02,148
+A quantum computer is a known recipe that needs new hardware, and it hits RSA, Diffie-Hellman, and Curves.
+
+365
+00:29:02,766 --> 00:29:04,336
+That's known as a quantum shortcut.
+
+366
+00:29:04,750 --> 00:29:12,096
+A math breakthrough is a new recipe that runs on the computers that we already have, and it could hit anything like what happened to MD5.
+
+367
+00:29:12,462 --> 00:29:18,016
+And that's just smarter math. And the NSA's press release doesn't say which kind this recent discovery is.
+
+368
+00:29:18,286 --> 00:29:22,180
+So if RSA and Curves could lose their bets, what do we actually replace them with?
+
+369
+00:29:27,790 --> 00:29:30,340
+This is where post-quantum cryptography comes in.
+
+370
+00:29:30,670 --> 00:29:33,136
+And despite the name, there's actually nothing quantum about it.
+
+371
+00:29:33,454 --> 00:29:36,164
+An executive order from June 2026 defines it like this.
+
+372
+00:29:36,846 --> 00:29:46,340
+Post-quantum cryptography means those cryptographic algorithms or methods that are designed to be resistant to attack by both a quantum computer and a classical computer.
+
+373
+00:29:46,798 --> 00:29:55,236
+So it's just normal math running on a normal computer built on a new hard problem that don't have the same kind of repeating pattern that Shor's algorithm locks onto.
+
+374
+00:29:55,470 --> 00:30:03,908
+And just like with AES, the NIST ran another open contest starting in 2016 with 82 submissions, inviting the entire world to try and break them.
+
+375
+00:30:04,206 --> 00:30:07,108
+And in 2024, the first winners became standards.
+
+376
+00:30:07,342 --> 00:30:11,296
+That's MLKEM for sharing keys and MLDSA for signatures.
+
+377
+00:30:12,174 --> 00:30:15,108
+So, how do these post-quantum bets actually work?
+
+378
+00:30:15,598 --> 00:30:20,768
+Now, let's try a tiny version of the math behind MLKEM, and it's known as learning with errors.
+
+379
+00:30:21,006 --> 00:30:24,388
+And this example comes from Oded RGev, the mathematician behind the idea.
+
+380
+00:30:24,782 --> 00:30:29,956
+Now, imagine I'm thinking of four secret numbers, and all of our math happens on a clock with 17 hours.
+
+381
+00:30:30,478 --> 00:30:33,636
+So whenever you go past 16, you just wrap back around to zero.
+
+382
+00:30:34,190 --> 00:30:45,796
+I give you a bunch of clues where each one is a simple sum, like 14 times the first number, plus 15 times the second, plus five times the third, plus two times the fourth comes out to eight.
+
+383
+00:30:46,510 --> 00:30:51,940
+Now, if every clue is exact, you can solve for the four numbers using the same algebra that you learned in school.
+
+384
+00:30:53,102 --> 00:31:04,164
+But instead, I nudge every single answer up or down by one, just adding a little bit of noise, and suddenly all of those algebra tricks fall apart because every step you take hells up more and more of the errors.
+
+385
+00:31:05,006 --> 00:31:07,620
+So how do you actually lock a message with that method?
+
+386
+00:31:08,238 --> 00:31:12,964
+Say those four secret numbers are your private key and those noisy clues are your public key.
+
+387
+00:31:13,518 --> 00:31:15,968
+Now let's say I want to send you a single bit, a one.
+
+388
+00:31:16,334 --> 00:31:20,100
+I take a few of your clues and add them together, which gives me a brand new clue.
+
+389
+00:31:20,654 --> 00:31:26,980
+Seven times the first, plus six times the second, plus 14 times the third, plus eleven times the fourth comes out to three.
+
+390
+00:31:27,662 --> 00:31:32,740
+Then to say one, I add half of the clock, which is an eight, so the answer becomes eleven.
+
+391
+00:31:33,070 --> 00:31:34,128
+And that's what I send over to you.
+
+392
+00:31:34,382 --> 00:31:38,768
+Now because you know the secret numbers, you can work out what the clue should really equal, which is two.
+
+393
+00:31:39,438 --> 00:31:43,748
+Then 11 minus 2 is 9, which is close to half the clock, so you know it's a 1.
+
+394
+00:31:44,302 --> 00:31:50,852
+If I had sent a 0 instead, you'd get 3 minus 2, which is a 1, just a little noise, so you know it's a 0.
+
+395
+00:31:51,310 --> 00:31:55,620
+And everyone else just sees that noisy sum, with really no way to tell which one I sent.
+
+396
+00:31:56,366 --> 00:32:02,308
+Now, with only four numbers on a 17-hour clock, there are about 83,000 combinations, so you could still just brute force it.
+
+397
+00:32:02,606 --> 00:32:12,228
+But MLKEM hides 768 secret numbers, and to make it fast, it uses a more structured version of this math, where the clues are built in an organized way instead of completely at random.
+
+398
+00:32:12,878 --> 00:32:25,316
+Now, trying every possibility would take a number of guesses more than 500 digits long, and this is called lattice cryptography, because if you picture all of the exact answers as a grid of dots, the noise knocks you just off of those dots.
+
+399
+00:32:26,030 --> 00:32:29,572
+And in hundreds of dimensions, nobody knows a fast way to find the nearest one.
+
+400
+00:32:30,094 --> 00:32:35,684
+Shor's trick doesn't help here either because the noise scrambles the repeating pattern that it needs, so that's the new bet.
+
+401
+00:32:36,302 --> 00:32:39,076
+And that open contest by the NAST did its job.
+
+402
+00:32:39,406 --> 00:32:44,164
+New math hasn't had decades of people trying to break it, so new bets tend to lose more often.
+
+403
+00:32:44,526 --> 00:32:51,876
+And one of the candidates in the NAST's contest called Psych was broken in 2022 in about an hour on a single computer core.
+
+404
+00:32:52,142 --> 00:32:58,276
+And in July, Anthropic used AI to weaken another candidate called Hawk, enough that its own designers withdrew it the next day.
+
+405
+00:32:59,118 --> 00:33:03,652
+Both of those lost to Smarter Math out in public before they ever protected the real internet.
+
+406
+00:33:04,430 --> 00:33:09,252
+So instead of betting everything on the new math, the Codemaker's counter move is a hybrid.
+
+407
+00:33:09,614 --> 00:33:19,204
+Your browser does one key exchange with the old curve, X25519, and another one with the new lattice math, M L K E M, and mixes them together into a single key.
+
+408
+00:33:19,790 --> 00:33:23,428
+That way, if a quantum computer breaks the curve, the lattice half still holds.
+
+409
+00:33:23,694 --> 00:33:27,492
+And if someone finds smarter math against the lattice, the curve half still holds.
+
+410
+00:33:28,238 --> 00:33:36,128
+And the standard puts it like this the key is meant to be secure as long as at least one of the component key exchange algorithms remains unbroken.
+
+411
+00:33:36,398 --> 00:33:41,476
+You can think of it like two-factor login, your password plus the code on your phone, so an attacker has to steal both.
+
+412
+00:33:41,998 --> 00:33:43,488
+And there's a real example of this working.
+
+413
+00:33:43,648 --> 00:33:50,340
+Back in 2019, Cloudflare and Google tested Psyche paired with that exact same curve, hedging their bet years before anything went wrong.
+
+414
+00:33:50,862 --> 00:33:56,292
+Now Psyche fell three years later, but anything recorded from that test would still be protected by the curve half.
+
+415
+00:34:02,158 --> 00:34:04,516
+So now we've got our whole board of bets, old and new.
+
+416
+00:34:04,814 --> 00:34:14,304
+But before we put December's news on this board, there's one last stamp you need, because it explains a lot of these scary headlines, and that stamp is on paper only.
+
+417
+00:34:14,670 --> 00:34:19,940
+And for instance, the best attack ever found on AES is about four times faster than Brute Force.
+
+418
+00:34:20,304 --> 00:34:22,052
+And that sounds like a break, right?
+
+419
+00:34:22,350 --> 00:34:25,988
+But let's say 10 billion computers each tried a billion keys a second.
+
+420
+00:34:26,382 --> 00:34:35,556
+Trying every key would take about a trillion years, and that attack only cuts it down to about 290 billion years, which is still about 20 times the age of the universe.
+
+421
+00:34:36,142 --> 00:34:40,260
+So it's a 73% discount on a price nobody could ever pay to begin with.
+
+422
+00:34:40,558 --> 00:34:43,780
+Now remember how scary those posts and headlines looked at the start of the video?
+
+423
+00:34:44,078 --> 00:34:46,944
+Now you actually have everything you need to read between the lines yourself.
+
+424
+00:34:47,104 --> 00:34:51,172
+So let's put the December news on our board and let's take it in three layers.
+
+425
+00:34:51,424 --> 00:34:53,956
+First, the public AI results you can actually read.
+
+426
+00:34:54,382 --> 00:35:00,260
+Second, what the governments and reporters have said, and third, what browsers and tech companies are actually doing right now.
+
+427
+00:35:00,878 --> 00:35:07,844
+Starting with the public results, on November 30th, Anthropic published an AI-found quantum attack on the structured lattice math under MLKEM.
+
+428
+00:35:08,174 --> 00:35:09,892
+It's faster than anything known before.
+
+429
+00:35:10,222 --> 00:35:11,908
+But Anthropic said it themselves.
+
+430
+00:35:12,366 --> 00:35:16,484
+The results do not have real-world consequences for today's security systems.
+
+431
+00:35:16,846 --> 00:35:21,604
+And lattice cryptographer Chris Peikert puts its costs at a number of steps more than 300 digits long.
+
+432
+00:35:21,966 --> 00:35:24,356
+So that one gets the on-paper only stamp.
+
+433
+00:35:24,974 --> 00:35:31,172
+And like good cryptographers, Anthropic also wrote that it lowers our long-term confidence in structured lattices.
+
+434
+00:35:31,504 --> 00:35:34,948
+And that's the exact reason that this new math is being rolled out as a hybrid.
+
+435
+00:35:35,310 --> 00:35:38,704
+And the other AI headlines don't move anything on our board either.
+
+436
+00:35:39,022 --> 00:35:44,144
+So the factoring records we talked about were real, but it's still the same math running on faster hardware.
+
+437
+00:35:44,494 --> 00:35:46,884
+And RSA 2048 is still way out of reach.
+
+438
+00:35:47,662 --> 00:35:49,344
+And then there's the Ryman hypothesis.
+
+439
+00:35:49,424 --> 00:35:56,164
+So on November 20th, a mathematician at Anthropic, Levant Alpegee, posted that he believes he's found a proof while working with Claude.
+
+440
+00:35:56,814 --> 00:36:03,300
+Now, it's been checked by a computer, but not by other mathematicians yet, and the Clay Institute still lists this as an active problem.
+
+441
+00:36:03,598 --> 00:36:09,604
+And even if it does hold up, its link to encryption is testing primes, which is how you make keys, not how you break them.
+
+442
+00:36:10,190 --> 00:36:18,500
+Now, a few days later, Anthropic and OpenAI both posted proofs of something called VP versus VNP, which is the cousin of P versus NP, that's about algebra.
+
+443
+00:36:19,118 --> 00:36:23,492
+But Anthropic's own write-up says, this does not settle P versus NP.
+
+444
+00:36:23,918 --> 00:36:26,916
+So none of these papers moves a single card on our board.
+
+445
+00:36:27,584 --> 00:36:30,464
+Now for layer two, what did the officials actually say?
+
+446
+00:36:30,830 --> 00:36:45,604
+On December 2nd, the White House's Cyber Office, the NSA and CISA put out a joint statement and it says, our current assessment in consultation with these technology companies is that recent SI advances do not present an immediate and widespread threat to that cryptography.
+
+447
+00:36:45,998 --> 00:36:49,024
+However, and that however is all about speed.
+
+448
+00:36:49,326 --> 00:36:55,492
+The NSA told national security systems to immediately accelerate the move to post-quantum cryptography.
+
+449
+00:36:56,014 --> 00:37:04,132
+Then the head of technology of the UK's National Cybersecurity Center, Ollie Whitehouse, told reporters there has been a discovery, and that discovery is new, and that discovery is valid.
+
+450
+00:37:04,526 --> 00:37:08,676
+He said it's related to the other algorithms that are currently in use and that there's no immediate threat.
+
+451
+00:37:09,024 --> 00:37:12,932
+But he wouldn't say whether it was a quantum attack or one that works on today's computers.
+
+452
+00:37:13,390 --> 00:37:15,424
+And then there's what reporters have heard.
+
+453
+00:37:15,694 --> 00:37:24,868
+So even though nobody has said it on the record, the Financial Times reported that two people familiar with the matter said the findings did not compromise RSA 2048 encryption.
+
+454
+00:37:25,486 --> 00:37:38,308
+And the New York Times also reported that the NSA asked OpenAI and Anthropic to pause cryptographic research and ensure that any further work on the topic is tightly restricted to a small dedicated team that coordinates closely with the SPY agency.
+
+455
+00:37:38,766 --> 00:37:46,384
+Now, again, none of that is official, but then on December 5th, Anthropic and OpenAI put out a joint statement confirming the discovery themselves.
+
+456
+00:37:46,638 --> 00:37:52,144
+Researchers at Anthropic and OpenAI separately found weaknesses in some of the cryptography that protects the internet.
+
+457
+00:37:52,622 --> 00:37:55,744
+The weaknesses are in the underlying mathematics and have always existed.
+
+458
+00:37:56,270 --> 00:38:05,956
+They also said that it doesn't affect the NIST's new post-quantum standards and it isn't related to Anthropics Lattice Paper, but they still didn't say which algorithm and they're not publishing how they found it.
+
+459
+00:38:06,318 --> 00:38:12,548
+And the thing to notice here is that modern cryptography got strong because everyone tries to break it out in the open, right?
+
+460
+00:38:12,878 --> 00:38:19,524
+So this time, this discovery is happening behind closed doors, and so rumors and vague posting rushed in to fill that gap.
+
+461
+00:38:19,950 --> 00:38:22,240
+And things could potentially get even more closed off.
+
+462
+00:38:22,446 --> 00:38:30,640
+On December 6, Reuters reported that Google, OpenAI, and Anthropic have already paused this kind of research at the NSA's request, citing two people familiar with the matter.
+
+463
+00:38:30,958 --> 00:38:37,828
+They also reported that the NSA is looking at rules that would require security clearances for this kind of work and give the agency a first look at anything that they find.
+
+464
+00:38:38,158 --> 00:38:46,404
+If this is the case, that would be the strictest US limit put on cryptography since the 1990s, when the government tried to control encryption and ended up failing.
+
+465
+00:38:46,702 --> 00:38:50,436
+Now for layer three, what browsers and companies are actually doing right now.
+
+466
+00:38:50,766 --> 00:38:55,332
+Now, remember SHA-1 and that rule about moving before that lock actually breaks?
+
+467
+00:38:55,790 --> 00:38:57,280
+The exact same thing is happening right now.
+
+468
+00:38:57,440 --> 00:39:04,644
+Chrome announced that starting in March 2027, they'll stop trusting authorities to use P256, one of those 256-bit curves.
+
+469
+00:39:05,134 --> 00:39:11,140
+And Chrome recommends switching to P384, a bigger curve, or RSA with keys of at least 3,072 bits.
+
+470
+00:39:11,854 --> 00:39:18,692
+And Let's Encrypt the free certificate authority behind two-thirds of websites is now recommending that sites ask for bigger keys by default.
+
+471
+00:39:19,040 --> 00:39:28,836
+In OpenSSH, the tool developers use to log into servers, just change the default for new keys from ED25519, which is another 256-bit curve, over to P384.
+
+472
+00:39:29,390 --> 00:39:39,108
+So nobody official has named the algorithm yet, but P256 is getting retired from one of its most important jobs, and across the board, defaults are moving to bigger keys.
+
+473
+00:39:39,918 --> 00:39:41,840
+Now, not everyone is reading this the same way.
+
+474
+00:39:42,222 --> 00:39:49,316
+Rob Joyce, who used to run cybersecurity at the NSA, wrote, there is no break of RSA, elliptic curve crypt is still solid.
+
+475
+00:39:49,774 --> 00:39:54,628
+And he also wrote, This is a strategic call to arms, it is not a tactical emergency.
+
+476
+00:39:55,120 --> 00:40:03,300
+So you've got a former NSA official saying curves are still solid, right next to Chrome retiring P256 and Mozilla talking about a real advance.
+
+477
+00:40:03,694 --> 00:40:05,440
+And both of those things can be true.
+
+478
+00:40:05,742 --> 00:40:08,804
+Nobody's keys are getting cracked today, and everyone's moving anyway.
+
+479
+00:40:09,166 --> 00:40:11,760
+And that's really just the system working the way it's supposed to.
+
+480
+00:40:11,920 --> 00:40:16,160
+We're all just learning from our historical mistakes, just like DES, MD5, and SHA1.
+
+481
+00:40:16,462 --> 00:40:21,284
+And the sooner we move to bigger keys and post-quantum crypto, the safer we'll be in the long run.
+
+482
+00:40:21,582 --> 00:40:31,332
+And on the crypto coin side, nine Bitcoin developers said making post-quantum signatures available in Bitcoin is now their top priority, even though they're not aware of any concrete attacks.
+
+483
+00:40:31,662 --> 00:40:38,020
+They plan to have proposals drafted by the end of January, and because signatures are the weak spot for coins, that's the exact part they're replacing.
+
+484
+00:40:38,830 --> 00:40:40,880
+So, what about all of that noise from the start of the video?
+
+485
+00:40:41,040 --> 00:40:45,700
+The rumors that RSA was cracked and the posts telling people to assume anything RSA or curves was affected.
+
+486
+00:40:46,126 --> 00:40:51,268
+The labs that found it say it isn't an immediate threat, and nobody has said how much weaker anything actually got.
+
+487
+00:40:51,566 --> 00:40:55,748
+And the one result that we could read, that lattice paper, landed on paper only.
+
+488
+00:40:56,366 --> 00:40:59,760
+Now, the most specific rumor I've seen comes from a mathematician named John D.
+
+489
+00:40:59,920 --> 00:41:02,372
+Cook, and he's clear that it's only a rumor.
+
+490
+00:41:02,734 --> 00:41:06,560
+The idea is that a new attack makes 256-bit curves a lot weaker.
+
+491
+00:41:06,926 --> 00:41:11,908
+So the smartest attack would drop from a number 39 digits long down to one about 26 digits long.
+
+492
+00:41:12,558 --> 00:41:17,828
+With that same billion computers from earlier, that's 10 trillion years down to about a year.
+
+493
+00:41:18,254 --> 00:41:24,400
+And Cook's own rough estimate for a cost of an attack like that is somewhere between $10 million and $1 billion.
+
+494
+00:41:24,880 --> 00:41:26,692
+And that would be a huge drop.
+
+495
+00:41:26,990 --> 00:41:30,840
+But he also wrote this cryptographers are a very cautious lot.
+
+496
+00:41:31,182 --> 00:41:36,900
+And so when they say something is broken, they mean that it doesn't provide as much security as initially believed.
+
+497
+00:41:37,454 --> 00:41:39,108
+Not that there's an effortless attack.
+
+498
+00:41:44,942 --> 00:41:47,104
+So, what should you actually do about all of this?
+
+499
+00:41:47,406 --> 00:41:50,372
+Now, it's not all bad because a lot of this is already happening for you.
+
+500
+00:41:50,606 --> 00:41:59,904
+If you use Chrome or Firefox, an up-to-date Apple device, iMessage or Signal, your connections and chats already use post-quantum key exchange as long as the other side supports it.
+
+501
+00:42:00,206 --> 00:42:07,024
+So if you're just using your phone or and your bank's app, the one thing you need to do is keep everything updated, and that's pretty much it.
+
+502
+00:42:07,246 --> 00:42:11,236
+Now, if you run a website, you have to think about every hop your visitor's connection takes.
+
+503
+00:42:11,726 --> 00:42:15,184
+The browser side is already done, and your CDN often is as well.
+
+504
+00:42:15,374 --> 00:42:18,500
+And on your load balancer, it's typically just a switch of a flip.
+
+505
+00:42:18,958 --> 00:42:23,620
+Where it usually stops is your own server, and post-quantum certificates aren't quite there yet.
+
+506
+00:42:24,110 --> 00:42:33,220
+So take inventory of what you use, turn on hybrid key exchange everywhere you control it, and make sure certificate renewal is fully automatic so you can swap fast later.
+
+507
+00:42:33,486 --> 00:42:36,484
+And if you're a developer, a lot of this just comes with an upgrade.
+
+508
+00:42:36,910 --> 00:42:43,652
+Go 1.24 turns on X25519 MLKEM 768 by default, unless you hard code your curve list.
+
+509
+00:42:44,110 --> 00:42:56,932
+OpenSSL 3.5 offers it by default, and Node 24.5 ships with OpenSSL 3.5.1, and OpenSSH has also used post-quantum key exchange by default since version 9, and the MLKEM version since version 10.
+
+510
+00:42:57,486 --> 00:43:03,876
+And if you use Tail Scale, version 1.106 already does a hybrid handshake with MLKEM, as long as both devices are up to date.
+
+511
+00:43:04,144 --> 00:43:16,388
+So know where you're using RSA and elliptic curves across your stack, like TLS, signed tokens like JWTs, SSH, and code signing, and make sure you don't hard code a single algorithm and keep all of your dependencies up to date.
+
+512
+00:43:23,278 --> 00:43:27,300
+So to wrap all of this up, what does breaking encryption actually mean?
+
+513
+00:43:27,694 --> 00:43:29,540
+Really, it depends on how the bet loses.
+
+514
+00:43:29,966 --> 00:43:40,164
+A lock can fall to brute force, human habits, bigger computers, smarter math, or someday a quantum undo button, and plenty of scary results only ever break things on paper.
+
+515
+00:43:40,718 --> 00:43:48,228
+Now, even when an attack is real, cracking one key only gets you that one key, and one weakened algorithm doesn't mean all of encryption is dead.
+
+516
+00:43:48,558 --> 00:43:54,980
+So the next time you see a headline claiming AI broke encryption, the first thing to ask is, how is it actually broken?
+
+517
+00:43:55,470 --> 00:44:03,908
+Now, almost 50 years after RSA's inventors admitted that factoring is not provably difficult, it still hasn't been proven, and every lock on the internet is still a bet.
+
+518
+00:44:04,238 --> 00:44:09,924
+And as of today, nobody has named which one this discovery is actually about, and not even the labs that found it.
+
+519
+00:44:11,086 --> 00:44:17,264
+So if you want my honest opinions on all of this stuff, it really is just a repeat of history, right?
+
+520
+00:44:17,344 --> 00:44:29,264
+As I showed throughout history, encryption is shown to be broken or less secure in some way, and then we move to other more secure methods, and that's exactly what we're doing right now.
+
+521
+00:44:29,424 --> 00:44:45,504
+So, in a way, a lot of the headlines are hype, and in a way, a lot of the AI labs saying that they have found certain math things or have proven certain things wrong is hype that potentially increases their bottom line, gets them in the news, more.
+
+522
+00:44:45,584 --> 00:44:51,940
+but at the same time, it makes everyone more aware of the fact that we need to move to more secure algorithms.
+
+523
+00:44:52,144 --> 00:44:54,304
+So I don't like all of the hype.
+
+524
+00:44:54,464 --> 00:45:03,012
+I don't like that we have to filter through the noise, but at the same time, people are talking about it, which means we are moving to more secure algorithms.
+
+525
+00:45:03,184 --> 00:45:09,124
+And moving to more secure algorithms is what we should be doing and really the moral of all this whole story.
+
+526
+00:45:09,344 --> 00:45:12,452
+So, like I mentioned, this story is still unfolding.
+
+527
+00:45:12,944 --> 00:45:15,744
+the moment I push publish on this, there might be a new news story.
+
+528
+00:45:15,824 --> 00:45:21,700
+So if something lands after this video goes out, or if you think that I got something wrong, just throw it down in the comments.
+
+529
+00:45:22,144 --> 00:45:26,624
+also, any corrections to my maths or history or anything like that, let me know.
+
+530
+00:45:26,704 --> 00:45:29,380
+I can fix those as a correction here on YouTube.
+
+531
+00:45:29,774 --> 00:45:31,424
+And that's pretty much all I got for you.
+
+532
+00:45:31,584 --> 00:45:33,732
+Just stay safe out there, and I'll see you in the next one.
+
