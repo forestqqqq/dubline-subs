@@ -1,0 +1,3764 @@
+1
+00:00:00,046 --> 00:00:04,560
+So that we really have this ubiquitous language that everybody agrees to in the central glossary.
+
+2
+00:00:04,750 --> 00:00:09,060
+But I want to start with one particular task, and that is this shared domain formats.
+
+3
+00:00:09,200 --> 00:00:12,960
+So domain-driven design is some very traditional software practice.
+
+4
+00:00:13,120 --> 00:00:17,120
+But when working with AI agents, it also helps to have this common terminology with them.
+
+5
+00:00:17,280 --> 00:00:21,120
+And we use the term asset, then we have to define what is an asset.
+
+6
+00:00:21,200 --> 00:00:25,360
+So we of course want to rely on a single source of truth whenever that is possible.
+
+7
+00:00:25,520 --> 00:00:36,160
+And I like OpenSpec so much because it's so configurable and in the end gives us a lot out of the box, but it also lets us drop things we don't like and change things we would like to have differently.
+
+8
+00:00:36,320 --> 00:00:42,480
+Because the moment everything happens in a single repo, then it becomes a bit more of a pain to also keep the agent in its bounds.
+
+9
+00:00:42,640 --> 00:00:44,720
+This is in general something that I've learned with agents.
+
+10
+00:00:45,200 --> 00:00:55,200
+agents are very good at one-shotting solutions with a very carefully crafted plan, but they are not that good at actually taking a look at a broken solution and fixing that existing solution.
+
+11
+00:00:55,360 --> 00:01:01,120
+And that is why I've built this custom skill that in the end asks me way more and in way more detail.
+
+12
+00:01:01,280 --> 00:01:07,760
+Maybe something to also define here is that I don't yet want to put a lot of focus on defining the business logic, but mostly the business rules.
+
+13
+00:01:07,920 --> 00:01:13,120
+That's for example also a very typical and very important business rule here of a clip.
+
+14
+00:01:13,280 --> 00:01:15,120
+How long should a clip be at most?
+
+15
+00:01:15,280 --> 00:01:16,720
+Where does the final render happen?
+
+16
+00:01:17,040 --> 00:01:20,080
+this changes whether the backend is involved and whether rendering works.
+
+17
+00:01:20,240 --> 00:01:22,240
+It kind of just adds more complexity.
+
+18
+00:01:22,320 --> 00:01:27,760
+So normally for like high-quality software, you would want to define this, but we're building an MVP.
+
+19
+00:01:29,646 --> 00:01:31,840
+Welcome back to Watch Me Ship an app.
+
+20
+00:01:32,080 --> 00:01:47,760
+In the last episode, we've worked on this kind of project breakdown graph where we in the end took my entire idea of an AI short form video editing app and broke it down into smaller distinct chunks, where the plan is then to actually work off these chunks here in separate AI sessions.
+
+21
+00:01:48,014 --> 00:01:49,280
+And in case you're new here, I'm Philip.
+
+22
+00:01:49,360 --> 00:02:06,960
+I'm a Google Developer Expert, and in the world of Vibe College Lab, I'm making this series where I'm building a real app from zero all the way into the stores while using AI as a tool, but with my own judgment, making the calls and explaining the why behind every single decision I'm making here about my AI workflows, about technical decisions and product design.
+
+23
+00:02:07,182 --> 00:02:22,308
+We've then also organized these different chunks of work here into a dependency graph so that if we actually click on one of these, it's an interactive graph and we see what kinds of earlier chunks actually have to be worked on first in order to, for example, work on this engine job queue and dispatch mechanism.
+
+24
+00:02:22,542 --> 00:02:30,480
+And what this dependency graph also gives us is that all chunks in a specific wave can technically be worked on in parallel because they are independent from each other.
+
+25
+00:02:30,720 --> 00:02:33,280
+But this so far is really also just a very brief plan.
+
+26
+00:02:33,360 --> 00:02:38,276
+So we don't yet have a complete picture of the application and how every single feature should work in detail.
+
+27
+00:02:38,560 --> 00:02:48,560
+But I intentionally just like to do the upfront planning at a level deep enough in order to know these dependencies and what we have to work on in which order, but not deeper than that.
+
+28
+00:02:48,720 --> 00:02:55,360
+Because this would have felt like the traditional waterfall model where you just try to do the entire planning upfront for the entire application, and that's not fun.
+
+29
+00:02:55,600 --> 00:03:06,720
+My approach is just with this graph to just get an idea of what's in front of us here initially, but not yet dig into all of these single tasks because that is something that I will do when actually also starting the implementation of that.
+
+30
+00:03:06,800 --> 00:03:09,700
+So then that is really where we want to dig into that first.
+
+31
+00:03:10,000 --> 00:03:21,540
+Also spend a lot of time planning each of those chunks, um, spend a lot of time thinking about edge cases and all those kinds of things, but it helps a lot to know what's in front of us and what we likely have to work on in what kind of order.
+
+32
+00:03:21,934 --> 00:03:24,800
+It's also likely that this graph won't stay exactly like that.
+
+33
+00:03:24,960 --> 00:03:35,428
+Typically, over time when you work on something, you notice, okay, this is maybe too big of a task, or here's a task that we've missed, and then you can also adjust this because technically the only thing you need to know is the next step.
+
+34
+00:03:35,758 --> 00:03:39,600
+If you always know what the right next step is, then that's all you need to know ultimately.
+
+35
+00:03:39,854 --> 00:03:42,400
+But now the question is, of course, how do we approach this?
+
+36
+00:03:42,560 --> 00:03:47,520
+Since in wave one here, all those could technically be tasks that we could already kick off here.
+
+37
+00:03:47,662 --> 00:03:51,920
+But I want to start with one particular task, and that is this shared domain formats.
+
+38
+00:03:52,270 --> 00:03:58,480
+This is ultimately something that I would always recommend to start with to start defining the domain of your app.
+
+39
+00:03:58,640 --> 00:04:06,240
+So domain driven design is a very traditional software practice, and it still holds in times of AI more than ever.
+
+40
+00:04:06,400 --> 00:04:08,720
+Because what is the domain of your application?
+
+41
+00:04:08,880 --> 00:04:20,096
+Well, it's ultimately The concepts from the outside world that your application solves that aren't just intuitive or that require explanation, that require a definition.
+
+42
+00:04:20,256 --> 00:04:23,524
+It's also about defining so-called ubiquitous language.
+
+43
+00:04:23,696 --> 00:04:35,696
+So just having a language, agreeing on terminology for certain things in the app with everybody who is involved in the app, with all the so-called stakeholders, so people who are just interested in some way in having the app succeed.
+
+44
+00:04:35,950 --> 00:04:38,896
+And well in this case, that's just me because I'm building this app alone.
+
+45
+00:04:39,056 --> 00:04:43,108
+But when working with AI agents, it also helps to have this common terminology with them.
+
+46
+00:04:43,296 --> 00:04:50,948
+For example, if we talk about an AI video editing app here, and we use the term asset, then we have to define what is an asset.
+
+47
+00:04:51,310 --> 00:04:58,016
+That is not a technical term, but it is a term that will appear over and over again in our source code within the documentation for this app.
+
+48
+00:04:58,190 --> 00:05:02,976
+Or if you think about you have a banking app, and in that banking app you have the concept of an account.
+
+49
+00:05:03,246 --> 00:05:04,096
+What does that mean?
+
+50
+00:05:04,270 --> 00:05:10,336
+This is not as clear as it may sound, because an account could reference a user account, but it could also reference a bank account.
+
+51
+00:05:10,606 --> 00:05:22,896
+So it's very important to sit down initially and think about what are the terms that I actually want to kind of introduce in the app or bring into the app, what is the domain of the app, and how do I define that?
+
+52
+00:05:23,056 --> 00:05:30,244
+So, for example, to start building some kind of glossary where you say, okay, here is the term of an asset, and this is what an asset is in the context of my app.
+
+53
+00:05:30,416 --> 00:05:36,176
+Here is the concept of a timeline, for example, in a video editing app, and this is what a timeline concretely is.
+
+54
+00:05:36,430 --> 00:05:41,456
+Because this in the end makes it very clear what you mean when you choose a certain language later on.
+
+55
+00:05:41,710 --> 00:05:44,576
+And this ultimately also prevents ambiguities in your language.
+
+56
+00:05:44,814 --> 00:05:54,336
+Because if you never define what an asset is in the context of your app, then you also don't need to wonder if your AI agents at multiple sessions do different things and interpret that in different ways.
+
+57
+00:05:54,542 --> 00:05:55,696
+So this is what I want to start with.
+
+58
+00:05:55,776 --> 00:05:58,256
+And now the question is, of course, how do we start with that?
+
+59
+00:05:58,336 --> 00:06:01,296
+How do we define this domain and how do we document that in some way?
+
+60
+00:06:01,518 --> 00:06:06,096
+Well, if you've watched the previous episodes, then you know roughly what kind of app idea I have here.
+
+61
+00:06:06,176 --> 00:06:16,336
+I've already mentioned it, an AI video editing app, where I in the end can have an AI in my mobile app added my videos completely autonomously based on reference styles that it has learned from.
+
+62
+00:06:16,558 --> 00:06:18,576
+Because these reference styles can possibly be very unique.
+
+63
+00:06:18,736 --> 00:06:29,216
+This is something a human could have edited and then told the AI, this is how I like my videos, to just stand out in this world of all kinds of video edited AI slop where every video edit looks the same.
+
+64
+00:06:29,376 --> 00:06:36,576
+But with this app, my approach is hey, my AI can actually learn from my own unique style and then edit my videos in that kind of style.
+
+65
+00:06:36,750 --> 00:06:42,576
+And this app, on the one hand, consists of a mobile app, as the name says, which I will build in the technology Kotlin multi-platform.
+
+66
+00:06:42,656 --> 00:06:46,180
+So we will get a native iOS app, we will get a native Android app out of that.
+
+67
+00:06:46,656 --> 00:07:00,416
+But since the editing also has to work somewhere, or the the whole AI processing and all that stuff needs to happen somewhere, we will definitely also need a backend, which I will choose Springboot here for, because that also works with Kotlin, my favorite and main language.
+
+68
+00:07:00,622 --> 00:07:02,336
+That's just what I'm also most familiar with.
+
+69
+00:07:02,542 --> 00:07:04,656
+So that means we have multiple platforms that we work.
+
+70
+00:07:04,730 --> 00:07:04,950
+with.
+
+71
+00:07:04,976 --> 00:07:11,876
+We have our backend, we have our mobile app, and maybe at some point we would also have, I don't know, a web client, a desktop client, depending on how this goes.
+
+72
+00:07:12,096 --> 00:07:21,216
+Now, all of these platforms, of course, to some degree have their own individual requirements, specification, ways of working implementation details.
+
+73
+00:07:21,486 --> 00:07:29,124
+So, for example, how the mobile app logs in a user works differently than how the back end logs in a user, or how a login works on the backend side.
+
+74
+00:07:29,296 --> 00:07:30,896
+But there is also a common base.
+
+75
+00:07:31,056 --> 00:07:39,524
+There is a common base of specification, of rules, of documentation that is relevant for all of these possible platforms that we work with.
+
+76
+00:07:39,758 --> 00:07:41,776
+And the domain is, of course, part of that.
+
+77
+00:07:41,966 --> 00:07:51,616
+If we now define what an asset is, what a style is in the context of our app, what maybe a timeline is in the context of our app, then these definitions are relevant for all the platforms.
+
+78
+00:07:51,696 --> 00:07:54,256
+The app needs to know that, but also the backend needs to know that.
+
+79
+00:07:54,478 --> 00:08:00,576
+So we need a way to ultimately shear that common specification, that part that is the same across these platforms.
+
+80
+00:08:00,782 --> 00:08:14,864
+Another example how authentication works, that is also something that is typically sheared, because if we For example, stick to a refresh token mechanism, then all platforms in the end care about how long lived are the tokens, or what happens if a token expires.
+
+81
+00:08:15,150 --> 00:08:18,916
+Whereas the implementation details of authentication, that is what's different for these platforms.
+
+82
+00:08:19,104 --> 00:08:21,956
+But how that works at its core, that's the same.
+
+83
+00:08:22,190 --> 00:08:35,024
+So we want to have that place for our shared specification, for our shared rules, where we first of all perform this upfront planning, which all of our code bases can then ultimately connect to and read those shared specifications so we don't need to duplicate them.
+
+84
+00:08:35,104 --> 00:08:42,944
+Because the moment we duplicate something, especially in terms of AI, it's very easy to keep your data inconsistent.
+
+85
+00:08:43,024 --> 00:08:54,224
+Because the moment some kind of requirement changes, then the risk is of, of course, there that it only changes in one code base, the other code base is then stale, would have to be updated, but you don't always keep that in mind.
+
+86
+00:08:54,384 --> 00:08:58,464
+So we of course want to rely on a single source of truth whenever that is possible.
+
+87
+00:08:58,702 --> 00:09:05,424
+And generally when it comes to working with AI and building stuff, I'm a big fan of spec driven development along with the framework OpenSpec.
+
+88
+00:09:05,664 --> 00:09:08,144
+I've also made a crash course here on this channel already about that.
+
+89
+00:09:08,526 --> 00:09:21,924
+But OpenSpec is in the end a very light framework for spec-driven development that in the end just defines the specific sequence of steps we need to go through in order to come up with our specification first, where we define, hey, this is how this specific feature works.
+
+90
+00:09:22,094 --> 00:09:27,972
+Um here, this is maybe the rough structure or the rough implementation details of our code, how it should work like.
+
+91
+00:09:28,174 --> 00:09:34,852
+Um here is a list of tasks that the agent would have to go through in a given order so that we really end up with a functioning feature at the end as well.
+
+92
+00:09:35,246 --> 00:09:45,828
+And I like OpenSpec so much because it's so configurable and in the end gives us a lot out of the box, but it also lets us drop things we don't like and change things we would like to have differently.
+
+93
+00:09:46,286 --> 00:09:52,612
+And one of the things that it gives us very easily is the ability to have a shared repo for specification.
+
+94
+00:09:53,006 --> 00:09:56,784
+Because that's now ultimately what we need for our domain rules and domain concepts.
+
+95
+00:09:57,102 --> 00:10:02,724
+And technically there are multiple ways how we could handle that, how we could solve this issue of shearing specification.
+
+96
+00:10:03,118 --> 00:10:06,544
+Using OpenSpec would be one approach that we just have our shared repo, as I mentioned.
+
+97
+00:10:06,624 --> 00:10:14,692
+So technically it's our GitHub repo where all of our shared specification lives, no source code, just the specification in form of markdown files and whatnot.
+
+98
+00:10:15,182 --> 00:10:21,508
+Another approach could also be that if you say you don't want to stick to this kind of framework, would also be to just have a mono repo for everything.
+
+99
+00:10:21,934 --> 00:10:28,704
+For for the project of this kind of scale here with an AI short form video editing app, it's not gonna be like an enterprise scale project or so.
+
+100
+00:10:28,942 --> 00:10:35,012
+Um, so a mono repo would also be reasonable, from at least from a project scale perspective, which means, okay.
+
+101
+00:10:35,184 --> 00:10:45,092
+you have just one single GitHub repo, one single git repo, where you then have subfolders: mobile, in, a subfolder backend, in, possibly at some point a subfolder web in.
+
+102
+00:10:45,358 --> 00:10:53,412
+and then you have that single root folder where you can, of course, have the open spec, shared specification, that is then technically covering all the different platforms.
+
+103
+00:10:53,966 --> 00:10:59,264
+And inside each specific platform folder, you could then also have your own specification folder.
+
+104
+00:10:59,344 --> 00:11:00,944
+So that would also be an approach.
+
+105
+00:11:01,344 --> 00:11:03,504
+With that approach, you also wouldn't have to stick to open spec.
+
+106
+00:11:03,744 --> 00:11:09,904
+You could also have your own approach of defining specifications or your own planning approach, whatever kind of approach you stick to with your agents.
+
+107
+00:11:10,064 --> 00:11:28,548
+But I'm not a big fan of monorepos, also not for the the smaller kinds of projects, because the moment everything happens in a single repo, then it becomes a bit more of a pain to also keep the agent in its bounds, that maybe the mobile agent just acts something, uh acts in the in the mobile repo, the back-end agent just acts in the backend folder.
+
+108
+00:11:28,942 --> 00:11:36,740
+Then we have to work with git work trees, for example, if we want to parallelize work between back-end and mobile application because they technically live in the same repo.
+
+109
+00:11:36,942 --> 00:11:38,304
+Um so there are some more challenges.
+
+110
+00:11:38,464 --> 00:11:44,144
+I'm not saying you can't solve these challenges and you can't go through that, but I'm not a big fan of that for that reason.
+
+111
+00:11:44,224 --> 00:11:54,864
+And OpenSpec ultimately has a mechanism that gives us this thing we want out of the box, which as I mentioned is just a way that we put all of our shared specification in one single repo.
+
+112
+00:11:54,944 --> 00:11:56,064
+We push that to GitHub.
+
+113
+00:11:56,144 --> 00:11:59,344
+Technically, the product team could also develop on that repo.
+
+114
+00:11:59,470 --> 00:12:17,092
+And then our platform-specific repos, mobile and backend in this case, also have their own individual specification files that are just relevant just for mobile and just for backend, while also connecting and while using this shared repo as a reference to learn about the things that in the end are the same between those two platforms.
+
+115
+00:12:17,518 --> 00:12:19,904
+in an open spec this is called a store.
+
+116
+00:12:20,014 --> 00:12:22,624
+So a store is in the end here this kind of a central repo.
+
+117
+00:12:22,784 --> 00:12:26,144
+You can see I already have a basic setup here that I've created.
+
+118
+00:12:26,224 --> 00:12:28,944
+We also have our docs and the project breakdown.
+
+119
+00:12:29,104 --> 00:12:35,344
+So I really treat this as the central source of truth for all kinds of planning files that affect all the different platforms.
+
+120
+00:12:35,534 --> 00:12:50,340
+So we have our breakdown, we have the different chunks that we've planned with some MD files, how all these chunks now work, just with a very brief little information here, for example, about the probably color grading something here for the video editing engine.
+
+121
+00:12:50,670 --> 00:12:56,384
+So this is ultimately the output from my project breakdown skill, which you can, by the way, also get for free in this description.
+
+122
+00:12:56,464 --> 00:12:58,788
+You can download it there along with all my other skills.
+
+123
+00:12:59,184 --> 00:13:06,212
+And Here we have this open spec folder, which is in the end the source of truth for open spec specification.
+
+124
+00:13:06,832 --> 00:13:11,684
+And I have my custom schema here for specifically for the shared specification repo.
+
+125
+00:13:12,078 --> 00:13:16,192
+Because normally OpenSpec gives you something like this here, to a completely unrelated project.
+
+126
+00:13:16,272 --> 00:13:19,072
+This has nothing to do with this AI video editing app.
+
+127
+00:13:19,152 --> 00:13:22,308
+But here we, for example, have an open spec folder in a mobile code base.
+
+128
+00:13:22,912 --> 00:13:30,512
+We have something like a proposal MD file, which defines why we're making a certain change, what the change is all about.
+
+129
+00:13:30,766 --> 00:13:38,592
+We have a design MD file, which then lists a specific implementation details, some abstractions that will be chosen, module names and all that stuff.
+
+130
+00:13:38,798 --> 00:13:52,992
+We have a tasks MD file that in the end gives us a bullet point checklist kind of format here, which the agent will simply tick when it has implemented a certain task so that we also keep that persistently for the agent.
+
+131
+00:13:53,134 --> 00:14:01,412
+Like in case we, for example, clear the session token the session context, that it could also fetch what has already been done and what needs to be done in future.
+
+132
+00:14:01,712 --> 00:14:09,471
+And for all the main different so-called capabilities in OpenSpec, we have one specMD file that just lists certain scenarios.
+
+133
+00:14:09,471 --> 00:14:10,592
+where's that here?
+
+134
+00:14:10,672 --> 00:14:14,052
+For example, scenario version ID survives a cache round trip.
+
+135
+00:14:14,382 --> 00:14:17,632
+And then a scenario is just when-then syntax or with an end.
+
+136
+00:14:17,966 --> 00:14:20,388
+So when this happens, then this should happen.
+
+137
+00:14:20,782 --> 00:14:25,220
+This is the normal kind of open spec structure, except the issues file, this is custom here.
+
+138
+00:14:25,872 --> 00:14:35,268
+But now the thing is, if we normally rely on open spec in order to define our shared specification, then we would also get this kind of tasks file or design file.
+
+139
+00:14:35,982 --> 00:14:41,872
+But in our sheared open spec repo for the sheared specification, we don't have any implementation details.
+
+140
+00:14:42,032 --> 00:14:48,672
+We don't have a list of tasks because our task there is technically done at the point of time where we have drafted the specification.
+
+141
+00:14:48,942 --> 00:14:50,180
+So we need a custom setup.
+
+142
+00:14:50,272 --> 00:14:53,472
+And this is what I'm achieving with this shared specs only schema.
+
+143
+00:14:53,552 --> 00:15:00,228
+So in the schema, an open spec is in the end just a structure of files that you want to have as an output from OpenSpec.
+
+144
+00:15:00,718 --> 00:15:04,352
+So the schema would define, hey, we want to have a design MD file, this is what should be in there.
+
+145
+00:15:04,512 --> 00:15:07,312
+We want to have an issues.json file, this is what should be in there.
+
+146
+00:15:07,534 --> 00:15:10,272
+We want to have a proposal, this is what should be in there, and so on.
+
+147
+00:15:10,414 --> 00:15:16,644
+So the schema just outlines which files, which markdown files we want to get as a result of the planning phase for a specific chunk of work.
+
+148
+00:15:16,910 --> 00:15:30,084
+And my shared specs-only schema here in the end just gives us or defines this template on the one hand of a specMD file or multiple specMD files, which really just list these raw requirements, these scenarios, when this happens, then that should happen.
+
+149
+00:15:30,272 --> 00:15:35,332
+It has a proposal, which is in the end about what change are we making and why are we making that.
+
+150
+00:15:35,662 --> 00:15:40,804
+And it has a decisions MD file, which is a custom file that I've defined along with the schema.
+
+151
+00:15:41,102 --> 00:15:47,552
+Because with my approach of OpenSpec, I'm actually letting the like when I propose a new change with OpenSpec.
+
+152
+00:15:47,792 --> 00:16:07,552
+For example, now the domain of our app and I'm defining that, then I have a custom skill, this specific careful planning skill, which is in the end a skill that really forces the agent to think about a lot of different possible cases or things that I possibly want that I haven't given it as a context, and then about a lot of edge cases.
+
+153
+00:16:07,726 --> 00:16:20,388
+So it in the end forces us to do a very careful planning ahead of time when drafting the specification, because in times of AI, the plan is really the most important thing you have to work on, the most important thing you have to get right.
+
+154
+00:16:20,622 --> 00:16:23,472
+When the plan is solved, then the implementation is pretty much free.
+
+155
+00:16:23,726 --> 00:16:25,712
+This is in general something that I've learned with agents.
+
+156
+00:16:26,272 --> 00:16:36,272
+agents are very good at one-shotting solutions with a very carefully crafted plan, but they are not that good at actually taking a look at a broken solution and fixing that existing solution.
+
+157
+00:16:36,590 --> 00:16:38,992
+So we want to really get the plan right.
+
+158
+00:16:39,278 --> 00:17:00,432
+And this is what we do by having such a skill that just forces a lot of decisions on us, so that we as developer, we who have the judgment here in this case, in the end, need to make those decisions that the agent, that we at least don't want to give to the agent, because that's where our value as developers nowadays comes from, from this judgment, from understanding the long-term vision of the project.
+
+159
+00:17:00,512 --> 00:17:03,108
+because that's something the agents don't think about much.
+
+160
+00:17:03,438 --> 00:17:07,312
+But then having the agent at least tell us about what it needs to know.
+
+161
+00:17:07,392 --> 00:17:12,592
+And we make the decisions, we make the calls, and the agent then uses that as a base to draft the specification.
+
+162
+00:17:12,814 --> 00:17:17,072
+And this kind of skill here is also embedded in this custom schema that I'm using.
+
+163
+00:17:17,294 --> 00:17:20,192
+But I would say let's actually dive into our terminal here.
+
+164
+00:17:20,352 --> 00:17:23,684
+You can see I am in this um shared specs folder.
+
+165
+00:17:24,206 --> 00:17:25,636
+I would kick off the cloud session.
+
+166
+00:17:26,030 --> 00:17:27,920
+Let me actually also like make this full screen.
+
+167
+00:17:28,206 --> 00:17:29,200
+Yes, I trust this folder.
+
+168
+00:17:29,806 --> 00:17:34,212
+And I just really show you how how I'm working with that now, how I'm drafting such a shared specification.
+
+169
+00:17:34,638 --> 00:17:39,908
+Because specifically with OpenSpec, this normally consists of the OPSX explore command.
+
+170
+00:17:40,078 --> 00:17:42,436
+This is in the normal OpenSpec workflow, what comes first.
+
+171
+00:17:42,880 --> 00:17:46,628
+Explore mode is in the end, as the name says, where you just explore a certain change.
+
+172
+00:17:46,894 --> 00:17:51,268
+You have OpenSpec ask you a couple of questions about things and directions that are unclear.
+
+173
+00:17:51,680 --> 00:17:59,120
+But I found that the plain explore command of OpenSpec typically asks you like four to five questions about what you're planning to do.
+
+174
+00:17:59,310 --> 00:18:03,520
+And this is way too little if you want to carefully craft a specification.
+
+175
+00:18:03,726 --> 00:18:14,400
+And that is why I've built this custom skill that in the end asks me way more and in way more detail so that I also come up with a specification that ends up being way more detailed.
+
+176
+00:18:14,702 --> 00:18:28,036
+And because I'm pairing this workflow with my careful planning skill, I don't need this OPSX explore command here initially, but I can start with the proposed command ultimately, which is normally the command that already drafts all the different MD files.
+
+177
+00:18:28,400 --> 00:18:35,360
+But with my custom schema, it sets it set up in a way that it uses this careful planning skill in order to ask me all sorts of questions.
+
+178
+00:18:35,598 --> 00:18:38,788
+But of course, I still need to give it context on what I want to explore.
+
+179
+00:18:39,342 --> 00:18:45,440
+And in this case, some of the context is already lying here inside of this sheer domain formats chunk ticket.
+
+180
+00:18:45,678 --> 00:18:53,920
+It's not really a ticket, but it's you can see there there is a bit of information that was already crafted here during the project breakdown phase.
+
+181
+00:18:54,062 --> 00:19:00,320
+And that is at least initial context we can already give it, along with a bit more context for our domain concepts.
+
+182
+00:19:00,494 --> 00:19:01,924
+Let me make this a bit bigger.
+
+183
+00:19:02,670 --> 00:19:15,280
+So what I'll do is I will in the end just um perform a full brain dump of my of my thoughts right now so that I give it as much initial upfront context that's relevant as possible, and then have it ask me about the rest that I've possibly missed.
+
+184
+00:19:15,470 --> 00:19:18,052
+And for that, I'm using whisper flow voice dictation here.
+
+185
+00:19:18,510 --> 00:19:19,204
+So let's go.
+
+186
+00:19:19,854 --> 00:19:32,708
+I want to start proposing the domain, the sheer domain terminology here for this video editing app, which you can already find a chunk in the docs folder for in the project breakdown graph.
+
+187
+00:19:33,070 --> 00:19:44,196
+And I now want to, in the end, come up with the core domain models which we document, specifically those that are relevant across all platforms, the backend and the mobile app.
+
+188
+00:19:44,640 --> 00:19:49,920
+And I want to think of the core domain rules for these different domain models.
+
+189
+00:19:50,158 --> 00:20:02,372
+And we maybe also want to create a glossary in which we just have a clear, common, ubiquitous language definition for the different types of domain models we may need in this app.
+
+190
+00:20:02,894 --> 00:20:16,868
+I'm not yet completely clear about all the models that we need, so you definitely need to challenge me on that part while also reading the chunks from the project breakdown, which gives you an idea of what the project is all about and what the MVP of it will be for.
+
+191
+00:20:17,358 --> 00:20:27,620
+But so far I can think of definitely a user model, I can think of having an asset of a timeline, maybe not a timeline in this initial version.
+
+192
+00:20:28,110 --> 00:20:31,440
+I can think of a style, but that's really it.
+
+193
+00:20:31,854 --> 00:20:40,772
+So you need to help me find and define that domain terminology and domain language, and then we want to carefully craft that.
+
+194
+00:20:42,110 --> 00:20:48,690
+I guess something like this, you don't really see I'm really just putting in my thoughts here as if I'm just thinking out loud.
+
+195
+00:20:49,040 --> 00:20:58,160
+It's not like text you would write down like that, but modern AI models are really good at like um understanding the patterns in in also in a very unstructured prompt.
+
+196
+00:20:58,240 --> 00:21:02,720
+You don't need to put the prompt in a specific structure anymore in late 2026.
+
+197
+00:21:02,990 --> 00:21:13,508
+Maybe something to also define here is that I don't yet want to put a lot of focus on defining the business logic, but mostly the business rules, which are kind of going along, which are kind of similar ultimately.
+
+198
+00:21:13,774 --> 00:21:20,560
+But ultimately, a business rule, and what I consider a business rule, is a rule that applies to a specific domain model.
+
+199
+00:21:21,040 --> 00:21:28,230
+So, for example, if we have an asset in the app, that could be something like a font, it could be something like a specific color palette.
+
+200
+00:21:28,846 --> 00:21:38,916
+If we then say an asset has a name, and that name must be shorter than 100 characters, then that would be a business rule because it lives in the model, it applies to a part of this model.
+
+201
+00:21:39,214 --> 00:21:43,076
+And this would be a rule from the outside world, because we as developers define that.
+
+202
+00:21:43,168 --> 00:21:48,580
+That's something that the code or the agent can't know if we don't define that, that we somehow bring into our software.
+
+203
+00:21:49,166 --> 00:21:50,848
+And that is what makes it a domain rule.
+
+204
+00:21:51,008 --> 00:22:04,928
+If we have domain rules that span multiple domain models, so let's say we do have kind of a timeline in our editing app or we like the editing timeline, but we see all the different cuts, then the timeline may contain a list of cuts.
+
+205
+00:22:05,008 --> 00:22:08,452
+It may contain a list of tracks we have an audio track, a video track.
+
+206
+00:22:08,846 --> 00:22:19,328
+Then the timeline, which is kind of the the hosting model of these other models, of these other domain concepts of a track and and the cut, the timeline would be a so-called aggregate.
+
+207
+00:22:19,534 --> 00:22:22,928
+So that is maybe also something I want to give it here to define those aggregates.
+
+208
+00:22:23,086 --> 00:22:29,604
+But if we then have a logic that works along multiple such aggregates, that is what we consider business logic.
+
+209
+00:22:29,966 --> 00:22:36,100
+So this would be something like, for example, a free tier can only export videos with a watermark.
+
+210
+00:22:36,302 --> 00:22:49,808
+This is also technically a rule piece of logic that we bring into the app that the agent can infer because we need to say, hey, this is how the free tier in the context of this specific app works, but it spans multiple of these models and aggregates.
+
+211
+00:22:49,968 --> 00:22:57,728
+Or a piece of business logic would be if the AI, for example, fails in edit, then we don't want to make the user pay for that.
+
+212
+00:22:57,902 --> 00:22:59,728
+We don't want to consume any of their credits.
+
+213
+00:23:00,014 --> 00:23:06,848
+And this business logic, I don't think I want I'm not sure if I want to define that yet in the initial phase.
+
+214
+00:23:06,928 --> 00:23:17,764
+Like it makes a lot of sense to define that early on along with the domain concepts, because everything we build next needs these concepts, but not necessarily the business logic yet.
+
+215
+00:23:18,128 --> 00:23:26,208
+Let's focus on crafting and defining the domain models as well as the aggregates, but not yet the more complex business logic.
+
+216
+00:23:26,288 --> 00:23:38,788
+So I don't want to upfront plan the entire business side of the app here, but really focus on the absolute core of what we need to have this shared understanding of what we're using in the app.
+
+217
+00:23:39,342 --> 00:23:50,128
+Also, please don't over-engineer this, but use enough domain models that make sense, but avoid creating domain models for the sake of creating domain models.
+
+218
+00:23:50,350 --> 00:23:52,292
+It's ultimately an MVP we're building here.
+
+219
+00:23:52,686 --> 00:23:56,688
+This is something I like to tell it because AI is tend to over-engineer things.
+
+220
+00:23:56,768 --> 00:24:05,168
+Um, but hey, we're just building MVP, and for MVPs, the most important thing is to just get it out ASAP and make sure that we actually get feedback from real users.
+
+221
+00:24:05,248 --> 00:24:10,500
+And then when things scale, we can be a bit more careful about how we're doing things and these kinds of things.
+
+222
+00:24:11,008 --> 00:24:14,688
+But for now, I like to add that as necessary context.
+
+223
+00:24:14,928 --> 00:24:23,168
+Also focus on defining all the domain rules we may later need in order to come up with the UI designs for this app.
+
+224
+00:24:23,248 --> 00:24:29,968
+So the domain rules that may have an impact on specific errors, on specific limits of a model.
+
+225
+00:24:30,158 --> 00:24:34,688
+So for example, the maximum title lengths for an asset, whatnot.
+
+226
+00:24:35,054 --> 00:24:37,968
+And I think this is already quite a good initial problem.
+
+227
+00:24:38,208 --> 00:24:42,048
+So I will really just submit that here, currently running on Opus 5.5.
+
+228
+00:24:42,448 --> 00:24:48,368
+And you will see in yeah, it doesn't take long for it to really just give me a lot of different questions.
+
+229
+00:24:48,608 --> 00:24:59,728
+And then I can really just I don't want to see I don't want to say lean back, but you all you from this point on need to do is you need to use your error keys in order to pick the right option.
+
+230
+00:25:00,078 --> 00:25:04,768
+So you can see it naturally invokes my keyful planning skill because that's part of my schema definition.
+
+231
+00:25:05,550 --> 00:25:07,428
+It has read the breakdown across its chunk.
+
+232
+00:25:07,520 --> 00:25:25,700
+So, in the end, our project specific graph here, it understands what the application here is ultimately all about by reading all the little chunk definitions, gets a thorough picture of the app, and therefore also has a lot of possible possible entry points to think about what kinds of domain models we may need.
+
+233
+00:25:26,094 --> 00:25:28,480
+So let's actually wait for it to come back.
+
+234
+00:25:28,718 --> 00:25:33,760
+You can see it's a creating the so-called change defined core domain model.
+
+235
+00:25:33,966 --> 00:25:38,080
+So a change in open spec is just one chunk of work, and now it will challenge the breakdown.
+
+236
+00:25:38,160 --> 00:25:47,332
+Because it could also be that in the breakdown something is not completely ideal, since ultimately we just planned it on a very shallow level, not yet that deep.
+
+237
+00:25:47,600 --> 00:25:53,476
+And oftentimes when you plan something more deeply, then you also notice, okay, if we do it like that, then this also can't work like this.
+
+238
+00:25:53,966 --> 00:25:54,820
+So let's actually see.
+
+239
+00:25:55,182 --> 00:26:02,880
+The breakdown needs one aggregate that ties together a source clip, the style used, the agent's edits versions, the conversation.
+
+240
+00:26:03,118 --> 00:26:13,316
+So conversation in our app is in the end if we have the user actually request more edits, so they get an AI edit and they say, hey, this is actually not what I'm happy with, make the subtitle, maybe like that instead.
+
+241
+00:26:13,870 --> 00:26:19,076
+So we have a conversation, just a yeah, kind of a chat history between the agent and the user.
+
+242
+00:26:19,726 --> 00:26:20,720
+And the final render.
+
+243
+00:26:20,942 --> 00:26:23,280
+It drives the home feed, drafts, and renders.
+
+244
+00:26:23,630 --> 00:26:25,120
+Your list has no such model.
+
+245
+00:26:25,294 --> 00:26:27,364
+What should it be called in the domain language?
+
+246
+00:26:27,854 --> 00:26:35,972
+So if we call it a project, that is ultimately what combines a specific clip, the original raw video footage.
+
+247
+00:26:36,160 --> 00:26:38,340
+We have our style snapshot.
+
+248
+00:26:38,798 --> 00:26:42,800
+So a style in the app is we've already defined that a little bit.
+
+249
+00:26:42,990 --> 00:26:45,604
+It's ultimately a combination of multiple assets.
+
+250
+00:26:45,920 --> 00:26:51,684
+So a style would be something that is the combination of maybe a specific font used for the subtitles.
+
+251
+00:26:51,920 --> 00:26:54,240
+It's a combination of an editing style.
+
+252
+00:26:54,542 --> 00:27:00,880
+So maybe whether you want the AI to sometimes zoom in, zoom out a little bit to keep it engaging, how the cuts should be made.
+
+253
+00:27:00,960 --> 00:27:02,980
+That would be what I consider an editing style.
+
+254
+00:27:03,310 --> 00:27:05,280
+And possibly something like a color scheme.
+
+255
+00:27:05,360 --> 00:27:09,840
+How, like what kinds of colors, primary accent colors should be used for the video.
+
+256
+00:27:10,030 --> 00:27:13,572
+And maybe whether you want animations for that could also be part of the style.
+
+257
+00:27:13,934 --> 00:27:15,360
+But then we also have edit versions.
+
+258
+00:27:15,440 --> 00:27:21,040
+This is something I'm not entirely sure yet what it means with that, whether it wants to have like a versioning.
+
+259
+00:27:21,262 --> 00:27:22,480
+Um yeah, I mean, it makes sense.
+
+260
+00:27:22,640 --> 00:27:31,620
+If we have a conversation in order to change a specific video edit, so it gives us an edit, we say we're not happy with that, change the subtitle, make it a bit higher or so.
+
+261
+00:27:32,590 --> 00:27:37,760
+then the moment we make that change, then we have another version of the edit, which we would kind of naturally create.
+
+262
+00:27:37,840 --> 00:27:39,204
+So I guess we want to have that.
+
+263
+00:27:39,630 --> 00:27:41,360
+A conversation and a render.
+
+264
+00:27:41,678 --> 00:27:44,516
+And this is all summarized under the aggregate project.
+
+265
+00:27:45,070 --> 00:28:01,280
+And I like this name because it's also what all these typical more professional video editing tools use as a con as a concept, like Premiere Pro, for example, also as the concept of a project, which is ultimately the entire project data along with the videos, the specific timeline and all that.
+
+266
+00:28:01,360 --> 00:28:03,040
+So let's let's use project here.
+
+267
+00:28:03,342 --> 00:28:05,188
+You said maybe not a timeline.
+
+268
+00:28:05,454 --> 00:28:07,840
+The engine returns an added manifest.
+
+269
+00:28:08,206 --> 00:28:24,960
+So that's currently how we've planned that from a system design standpoint, that the agent itself isn't doing the edits, but the agent is deciding about how the edit should be done, returns that metadata to the client as a manifest, and the client can then do all the cuts and all the zoom effects and all that manually.
+
+270
+00:28:25,326 --> 00:28:28,772
+So the pieces, zoom, subtitles, overlays that the mobile preview plays.
+
+271
+00:28:29,040 --> 00:28:30,400
+Effectively, the timeline.
+
+272
+00:28:30,574 --> 00:28:32,720
+Should this change define its structure?
+
+273
+00:28:33,038 --> 00:28:36,800
+So, yeah, I mean technically we have a timeline when thinking about it.
+
+274
+00:28:37,120 --> 00:28:46,500
+The thing is, I just don't want the user to be able to edit the timeline manually as part of the MVP, because that I think is a really complex thing to do on a mobile app.
+
+275
+00:28:47,214 --> 00:28:56,580
+It's definitely something that I think would be valuable for this type of app, but initially I want to focus on having the AI edit that and really focus on having the user not do much in order to get their edit.
+
+276
+00:28:57,198 --> 00:29:03,520
+So we could say we have the name only and we defer the structure of a timeline, or we define the manifest structure now.
+
+277
+00:29:05,294 --> 00:29:15,748
+So this would mean we need to define how the backend exactly needs to respond with what kind of file shape and what the timeline ultimately consists of.
+
+278
+00:29:16,174 --> 00:29:16,880
+This is much bigger.
+
+279
+00:29:17,120 --> 00:29:24,516
+This is, I think, so big that we want this to be our like a separate change, although this is something I think we need to plan for the MVP.
+
+280
+00:29:24,974 --> 00:29:29,680
+So I would say we have the name only for now in this change, and then we defer the structure.
+
+281
+00:29:29,998 --> 00:29:32,560
+Reference videos are analyzed into a learned profile.
+
+282
+00:29:32,654 --> 00:29:35,920
+So a measured pace, zoom habits, look and readable summary.
+
+283
+00:29:36,238 --> 00:29:37,412
+Where does the profile live?
+
+284
+00:29:37,966 --> 00:29:48,240
+So reference videos, those are the videos that we upload that already have an existing editing style, and they are analyzed into a learned profile where we then extract certain characteristics out of.
+
+285
+00:29:49,038 --> 00:29:51,456
+And this profile needs to live somewhere.
+
+286
+00:29:51,758 --> 00:29:54,016
+So a part of a reference asset, what does that mean?
+
+287
+00:29:54,096 --> 00:29:59,396
+So reference video asset owns its video and it's a learned profile, one asset, one slot in a style.
+
+288
+00:29:59,790 --> 00:30:03,172
+So a slot in a style would be something like a font, a color scheme.
+
+289
+00:30:03,598 --> 00:30:09,412
+But the thing is, a learned profile technically consists of such slots already.
+
+290
+00:30:09,934 --> 00:30:14,976
+So if we learn from a video, then we already extract a certain style out of that video.
+
+291
+00:30:15,342 --> 00:30:22,176
+So that learned profile wouldn't be its own kind of slot in the style because we would extract things like the colors used in the video.
+
+292
+00:30:22,256 --> 00:30:24,612
+We would extract things like how the subtitles work.
+
+293
+00:30:24,910 --> 00:30:34,416
+So I think it's ultimately a bunch of visual metrics, the font, color scheme, etc but also some just rules for the AI, how to edit certain things.
+
+294
+00:30:34,496 --> 00:30:39,216
+Because I don't think we can perfectly describe everything as a visual that we really see in the app.
+
+295
+00:30:39,536 --> 00:30:47,844
+But I think it needs to be a lot of a lot rule-based, that where we just extract those rules automatically from an existing video file.
+
+296
+00:30:48,238 --> 00:30:53,216
+So if we now say it's part of a reference asset, then I don't think that's actually the right thing.
+
+297
+00:30:53,582 --> 00:30:55,856
+The alternative would be a separate asset type.
+
+298
+00:30:56,046 --> 00:31:04,736
+So the analysis creates a new learned profile asset that styles reference on its own, more flexible, more models.
+
+299
+00:31:05,230 --> 00:31:10,532
+I feel like in this case, I want to give it some extra context, pretty much what I've just told you.
+
+300
+00:31:10,894 --> 00:31:13,136
+Because it's very important to get these things right initially.
+
+301
+00:31:13,216 --> 00:31:26,416
+Because if you now make a mistake planning, then you will accelerate on the possibly brittle or broken plan, and you will get some kind of mess, and that's the biggest danger of working with AI, and why so many people are just completely wasting their time.
+
+302
+00:31:26,734 --> 00:31:32,548
+Because now that everybody can do something with AI, that is also the problem because nobody really knows what they should do.
+
+303
+00:31:32,736 --> 00:31:46,404
+And everybody is just doing something, and they are just accelerating in completely weird directions, building applications where there is no market for, they completely skip the important parts of the business side, marketing, etc., user interviews.
+
+304
+00:31:46,734 --> 00:31:48,932
+But AI is a massive shiny object for most.
+
+305
+00:31:49,294 --> 00:31:55,972
+But if you actually appear this with your judgment and you have a technical expertise and you understand these things, then you're able to make much better decisions, obviously.
+
+306
+00:31:56,494 --> 00:32:07,876
+And this is ultimately where your value as a software engineer, as a developer nowadays, comes from, from making, specifically for making those decisions here in this little decision prompts that are not the recommended option.
+
+307
+00:32:08,016 --> 00:32:13,988
+Because a vibe coder, every vibe coder, even my grandma can technically always pick the recommended option.
+
+308
+00:32:14,496 --> 00:32:18,564
+But the times where the recommended option is not the one you want to stick to.
+
+309
+00:32:18,656 --> 00:32:24,336
+That is where your judgment come really matters and where your value as a developer really matters.
+
+310
+00:32:24,654 --> 00:32:26,436
+So that is what I want to give it here as a context.
+
+311
+00:32:26,734 --> 00:32:37,616
+I feel like it shouldn't be part of a reference asset, because ultimately, if we learn from an existing video footage, then we will already extract some parts of the style that way.
+
+312
+00:32:37,696 --> 00:32:44,292
+So we may be able to extract a font, we may be able to extract a color scheme, we may be able to extract an animation style.
+
+313
+00:32:44,686 --> 00:33:00,804
+And I think ultimately a style will also consist of a lot of rules about how to edit certain things, just that we can extract those rules for the AI agent, for these editing rules, automatically from an existing reference video.
+
+314
+00:33:01,166 --> 00:33:03,856
+So I'm not sure if your recommended option is the right call here.
+
+315
+00:33:03,936 --> 00:33:06,404
+So we may need to dig into this a bit more.
+
+316
+00:33:07,950 --> 00:33:09,220
+So let's go with that option.
+
+317
+00:33:09,806 --> 00:33:16,420
+The breakdown lists animation look as a possible asset type but leaves it open whether it's derived from colors and learn profile instead.
+
+318
+00:33:16,656 --> 00:33:19,076
+Do we need it as an asset type in the MVP?
+
+319
+00:33:19,598 --> 00:33:26,404
+So the animation look, if we want to have animations in the video, then these animations have a look, and this would be a possible asset type.
+
+320
+00:33:26,734 --> 00:33:33,936
+The thing with animations is that I think it's very hard to define the exact look of an animation purely by writing text.
+
+321
+00:33:34,016 --> 00:33:45,856
+So I think we maybe need to have a reference animation here as part of the description of how an animation maybe works, or maybe completely instead of the description.
+
+322
+00:33:46,254 --> 00:33:49,056
+I guess it depends on the type of animation, how complex it gets.
+
+323
+00:33:49,216 --> 00:33:57,412
+But the more complex it gets, the more value I think there is in having a visual for the animation that we also feed into the AI as a context when we make an edit.
+
+324
+00:33:57,774 --> 00:34:12,004
+So the question now is that this is a possible as a type, but it leaves it open whether this animation look is derived from the colors in the learn profile or not, or whether it's its own, whether it's its own as a type.
+
+325
+00:34:12,366 --> 00:34:18,976
+If we say it's derived, then that means animations follow a color scheme, it follow they follow an editing instructions and a learn profile.
+
+326
+00:34:19,214 --> 00:34:24,004
+And the learned profile is something we, by the way, haven't really agreed on here in the previous thing, so this may also.
+
+327
+00:34:24,800 --> 00:34:27,360
+More need need to be made more concrete.
+
+328
+00:34:28,000 --> 00:34:30,788
+Or we say it's its own asset type, so an animation look.
+
+329
+00:34:31,120 --> 00:34:36,452
+which means a separate editable asset for animation style needs its own editor and feels.
+
+330
+00:34:37,006 --> 00:34:38,980
+No, we don't need an editor for that.
+
+331
+00:34:39,502 --> 00:34:45,520
+I do just think we maybe like to define an animation, we need a visual along with text instructions.
+
+332
+00:34:45,902 --> 00:34:47,620
+Or maybe not, maybe just the visual.
+
+333
+00:34:48,110 --> 00:34:58,628
+So those are the difficult decisions where you where I think at this point with our current context, there is no right or wrong because we simply it would be something we would have to test.
+
+334
+00:34:58,990 --> 00:35:11,844
+And maybe that is something we actually have to do before we now agree on something here about how to handle animations, that we give this a test with our framework after we we just brought it into a form that we say it's it's usable.
+
+335
+00:35:12,270 --> 00:35:22,400
+So I may just say that we want to defer this, but that we want to keep our domain models in a way that this could become its own asset type later.
+
+336
+00:35:22,480 --> 00:35:24,400
+I think that is the right call at this point.
+
+337
+00:35:24,640 --> 00:35:27,204
+I'm honestly not yet sure about that.
+
+338
+00:35:27,840 --> 00:35:34,400
+I believe that an animation cannot simply consist of a bunch of text rules, but needs a visual.
+
+339
+00:35:34,638 --> 00:35:38,320
+But I also don't want to have our own animation editor in the app.
+
+340
+00:35:38,400 --> 00:35:39,200
+That doesn't feel right.
+
+341
+00:35:39,360 --> 00:35:42,148
+I want the AI to learn from an existing animation.
+
+342
+00:35:42,446 --> 00:35:47,840
+And this may be a combination of a visual plus some text rules, or maybe just a visual.
+
+343
+00:35:48,014 --> 00:35:50,500
+At this point, I like the context and the testing here.
+
+344
+00:35:50,670 --> 00:36:01,348
+So I would like to defer this decision, but also structure our domain models in a way that if this ends up becoming its own asset type in future, it can become that easily.
+
+345
+00:36:02,254 --> 00:36:04,516
+I think this is this is the right call.
+
+346
+00:36:05,102 --> 00:36:06,084
+So let's submit that.
+
+347
+00:36:06,542 --> 00:36:09,440
+And then it's really just the first round of questions.
+
+348
+00:36:09,550 --> 00:36:15,840
+There will be a lot more here, by the way, because every single decision we are now making unlocks more possible decisions we have to make.
+
+349
+00:36:16,014 --> 00:36:20,400
+But you see how careful I'm really about planning this domain here of our application.
+
+350
+00:36:20,560 --> 00:36:34,240
+Because the more other changes, other future changes depend on this single change, and for the domain that's ultimately the case for all future changes that somehow need this domain, the more that is the case, the more it will backfire if you get something in this initial planning here wrong.
+
+351
+00:36:34,446 --> 00:36:43,684
+If at some point you build the about page in your app, then you can probably go through these dialogues here a little bit faster because it's not that critical to using the app.
+
+352
+00:36:44,078 --> 00:36:52,800
+But if you have a wrong domain model, a wrong domain terminology, then this affects the entire app and not just the mobile app, but also the backend side.
+
+353
+00:36:52,880 --> 00:36:55,396
+So that is why I'm very, very careful about getting this right.
+
+354
+00:36:55,790 --> 00:36:57,188
+Here we have the next round of questions.
+
+355
+00:36:57,614 --> 00:37:01,796
+If analysis of reference videos extracts style parts, what does it output?
+
+356
+00:37:02,222 --> 00:37:04,800
+Note the breakdown excluded font extraction.
+
+357
+00:37:04,974 --> 00:37:12,740
+Fonts come from upload yeah, because it's very hard for an AI to just note the exact font, then there are fonts that are like licensed, there are free fonts.
+
+358
+00:37:13,040 --> 00:37:21,520
+So for the font, we actually want to upload that so the AI can't go wrong with it because AI can't reliable identify the fonts from footage.
+
+359
+00:37:21,600 --> 00:37:21,840
+Yeah.
+
+360
+00:37:22,318 --> 00:37:22,800
+So what's the question?
+
+361
+00:37:22,880 --> 00:37:26,852
+If analysis of reference videos extracts style parts, what does it output?
+
+362
+00:37:27,200 --> 00:37:31,908
+So option one is suggested assets of normal types.
+
+363
+00:37:32,494 --> 00:37:43,520
+This means we have some reference videos, they are analyzed, and then they give us suggestions for a color scheme, which is saved as an asset for editing instructions, saved as an yeah, that is probably what we want.
+
+364
+00:37:43,918 --> 00:37:54,020
+Font is uploaded by a user, or maybe we can also give them like a basic font catalog for them to easily pick that because who has like some font files on their phone?
+
+365
+00:37:54,510 --> 00:37:56,452
+It's not the typical place where you save fonts.
+
+366
+00:37:56,942 --> 00:38:00,964
+So we maybe want to give them a catalog, but ultimately have the user pick the font.
+
+367
+00:38:01,422 --> 00:38:03,396
+Animation later, as we've agreed on.
+
+368
+00:38:04,558 --> 00:38:07,204
+The other option would be a whole draft style.
+
+369
+00:38:07,808 --> 00:38:08,128
+No.
+
+370
+00:38:08,878 --> 00:38:10,788
+One learned rules asset.
+
+371
+00:38:11,054 --> 00:38:11,328
+No.
+
+372
+00:38:11,968 --> 00:38:13,860
+This is the one that we want in this case.
+
+373
+00:38:14,350 --> 00:38:15,300
+So let's go with that.
+
+374
+00:38:16,014 --> 00:38:20,368
+When a project starts, should it freeze a copy of the style and its assets content?
+
+375
+00:38:20,654 --> 00:38:24,804
+So later edits to the style or its asset don't change running drafts.
+
+376
+00:38:25,168 --> 00:38:25,888
+Okay, good question.
+
+377
+00:38:26,048 --> 00:38:29,732
+So that's what you can see it's it's something I would have never thought about when planning this.
+
+378
+00:38:30,350 --> 00:38:41,476
+But if we have an existing draft that uses assets, do we treat those assets in our in our assets list or so as the as the as kind of singletons, as the single source of truth?
+
+379
+00:38:41,968 --> 00:38:48,448
+that the moment we change the asset, all the videos reference the exact same version of the asset because there is only one version.
+
+380
+00:38:48,782 --> 00:38:57,860
+although we say we cannot create a copy of the asset for each draft so that the draft keeps its assets the moment we create the draft?
+
+381
+00:38:58,510 --> 00:39:00,484
+I guess that is the better UX here.
+
+382
+00:39:01,168 --> 00:39:03,808
+Um I'm not I'm not sure.
+
+383
+00:39:04,206 --> 00:39:06,852
+I think what is the more intuitive approach here?
+
+384
+00:39:07,342 --> 00:39:14,368
+So it recommends freezing that snapshot that we created a copy of the assets of the of the style for a specific draft.
+
+385
+00:39:14,670 --> 00:39:20,368
+So that even if we change that style afterwards, it stays the same for a specific draft.
+
+386
+00:39:20,878 --> 00:39:27,568
+Always say we have a live reference, so the project points to the live style, simpler, but editing or deleting a style change.
+
+387
+00:39:27,808 --> 00:39:29,796
+Hey, right, you can we can also delete styles.
+
+388
+00:39:30,158 --> 00:39:34,596
+I mean, in that case, we would definitely have to prompt the user in some way, hey, by deleting the style.
+
+389
+00:39:34,862 --> 00:39:37,092
+All your drafts are also losing that style.
+
+390
+00:39:37,888 --> 00:39:42,532
+But I think the freezing a snapshot is the right call in this case.
+
+391
+00:39:43,502 --> 00:39:48,452
+Each agent run, so first edit in every prompt, produces a new state of the edit with its own manifest.
+
+392
+00:39:48,718 --> 00:39:49,968
+The user switches between them.
+
+393
+00:39:50,048 --> 00:39:51,408
+How do we call one of these?
+
+394
+00:39:51,758 --> 00:39:55,108
+So we may have an edit version, we may have a revision.
+
+395
+00:39:55,630 --> 00:39:59,168
+Yeah, but it says like it's it sounds like it's a change on top of something.
+
+396
+00:39:59,438 --> 00:40:13,604
+So normally when you when you hire a video editor on Upwork or so, then they tell you something, hey, with this um with this job, you have two free revisions, which means you can twice you can come to the editor and say, I want to have this piece of edit differently.
+
+397
+00:40:14,414 --> 00:40:18,596
+And this it's it doesn't feel natural calling the first version a revision.
+
+398
+00:40:19,374 --> 00:40:20,448
+But we say a cut.
+
+399
+00:40:20,846 --> 00:40:29,728
+No, I think edit version, it's like it's kind of long a bit awkward from a length perspective, but it's the by far the clearest thing here.
+
+400
+00:40:30,094 --> 00:40:31,012
+So let's go with that.
+
+401
+00:40:31,438 --> 00:40:33,008
+How do renders relate to a project?
+
+402
+00:40:33,262 --> 00:40:37,888
+The breakdown says a final render after approval, a finished render can't be edited again.
+
+403
+00:40:38,222 --> 00:40:42,208
+Yeah, obviously it's just a render is just an output as an MP4.
+
+404
+00:40:42,926 --> 00:40:45,316
+So one render ends the project.
+
+405
+00:40:45,774 --> 00:40:47,488
+So render is part of the project.
+
+406
+00:40:47,886 --> 00:40:52,768
+Rendering a version finalizes the project, no more prompts afterwards.
+
+407
+00:40:52,928 --> 00:40:55,556
+But is that that doesn't feel right?
+
+408
+00:40:55,918 --> 00:41:04,356
+Like I'm not sure why we should prohibit rendering more versions of a single video after the first render.
+
+409
+00:41:04,686 --> 00:41:13,328
+I also don't think it makes this project more or this feature more complex if we say, let's keep the drafts, let's keep the option for the user to still prompt that.
+
+410
+00:41:13,408 --> 00:41:21,408
+If you have maybe you want to have two or three variations of a video, and then doing it like this year would not this would be quite frustrating.
+
+411
+00:41:21,838 --> 00:41:23,556
+So we could say many renders per project.
+
+412
+00:41:23,854 --> 00:41:29,728
+Any version can be rendered, project stays editable, contradicts finished render, not editable.
+
+413
+00:41:30,062 --> 00:41:32,528
+Yeah, I mean the output is not editable in the app.
+
+414
+00:41:32,608 --> 00:41:36,688
+It would be kind of a raw footage again, but it's render is its own aggregate.
+
+415
+00:41:36,720 --> 00:41:43,248
+a render lives separately, survives project deletion, more models, unclear benefit for MVP.
+
+416
+00:41:43,630 --> 00:41:45,728
+I would say we say many renders per project.
+
+417
+00:41:46,126 --> 00:41:48,356
+Any version can be rendered, project says editable.
+
+418
+00:41:48,768 --> 00:41:50,928
+I think that's what we want.
+
+419
+00:41:51,438 --> 00:41:53,408
+I don't see why we should close a project after a render.
+
+420
+00:41:53,648 --> 00:41:54,852
+I wonder I will go with that one.
+
+421
+00:41:55,566 --> 00:41:56,100
+Next one.
+
+422
+00:41:56,302 --> 00:41:59,844
+Um Prompts and the agents replies form a chat per project.
+
+423
+00:42:00,206 --> 00:42:02,692
+Is this conversation part of the shared domain model?
+
+424
+00:42:03,408 --> 00:42:04,048
+Yeah.
+
+425
+00:42:04,430 --> 00:42:09,568
+That is like what a chat is in the context of this app is definitely a domain model.
+
+426
+00:42:10,126 --> 00:42:11,408
+Yes, inside project.
+
+427
+00:42:11,488 --> 00:42:13,444
+So that every project has its own chat.
+
+428
+00:42:13,808 --> 00:42:16,132
+I think that's natural and that makes sense.
+
+429
+00:42:16,814 --> 00:42:19,168
+Messages are only streamed live and not stored.
+
+430
+00:42:19,438 --> 00:42:20,836
+No, they have to be stored somewhere.
+
+431
+00:42:21,390 --> 00:42:22,436
+So let's go with that one.
+
+432
+00:42:23,022 --> 00:42:27,408
+Should the app ship built in system owned assets or styles?
+
+433
+00:42:27,598 --> 00:42:31,408
+For example, a default font or default style for the first time users?
+
+434
+00:42:31,488 --> 00:42:32,100
+Yeah, definitely.
+
+435
+00:42:32,430 --> 00:42:33,168
+That's what I've mentioned.
+
+436
+00:42:33,328 --> 00:42:35,268
+Nobody keeps like font files on their phone.
+
+437
+00:42:35,808 --> 00:42:39,396
+Um so that's that that's also something easy to add.
+
+438
+00:42:40,526 --> 00:42:42,448
+How should the shared specs be organized?
+
+439
+00:42:42,528 --> 00:42:45,956
+So we have a glossary and one spec per aggregate.
+
+440
+00:42:46,446 --> 00:43:00,768
+So the thing is, OpenSpec naturally is not built to capture domain models and it does not have a natural form of documentation for a glossary, something where we just list all the different domain terms and what they are for.
+
+441
+00:43:01,070 --> 00:43:04,448
+But we can of course have a glossary here in our separate folder.
+
+442
+00:43:04,608 --> 00:43:16,128
+So I always have this with this open spec folder, which keeps the open spec specific files, but I also have this docs folder where these unrelated, like open spec unrelated files live, like our project breakdown graph.
+
+443
+00:43:16,494 --> 00:43:18,436
+And this is technically also where we can put a glossary.
+
+444
+00:43:18,958 --> 00:43:21,924
+It's it's not naturally then part of the open spec workflow.
+
+445
+00:43:22,048 --> 00:43:32,288
+So in the sense that if we run through our open spec pipeline, that it will naturally read the glossary, but we can always tell it to read that when we need it to read that.
+
+446
+00:43:32,654 --> 00:43:39,460
+And we can of course also have like proper instructions in each platform's system prompt, for example, where it can find this glossary if it needs one.
+
+447
+00:43:39,790 --> 00:43:44,128
+So I would say um we have a glossary and one spec per aggregate.
+
+448
+00:43:44,608 --> 00:43:46,148
+That is what we want.
+
+449
+00:43:46,768 --> 00:43:58,212
+But I say let's have a glossary and one spec per aggregate, but let's store the glossary in the docs folder since it's not a file that is naturally part of the open spec workflow.
+
+450
+00:43:58,734 --> 00:44:03,972
+Let's just keep this as a living artifact, as a separate independent markdown file.
+
+451
+00:44:04,590 --> 00:44:06,928
+We have a clip, uh the source video of a project.
+
+452
+00:44:07,054 --> 00:44:08,836
+Is it a domain concept of its own?
+
+453
+00:44:09,230 --> 00:44:11,876
+The source video, so the raw video footage that we upload.
+
+454
+00:44:12,366 --> 00:44:13,860
+Do we consider this a clip?
+
+455
+00:44:14,410 --> 00:44:16,128
+Always say clip as our oggregate?
+
+456
+00:44:16,622 --> 00:44:19,088
+Clips live in a library and can be reused for seven.
+
+457
+00:44:19,408 --> 00:44:22,660
+No, I think this is this is getting too complex for the MVP.
+
+458
+00:44:23,246 --> 00:44:25,508
+Multiple clips per project.
+
+459
+00:44:25,968 --> 00:44:30,848
+This also is could be nice, but it's outside the MVP, I would say.
+
+460
+00:44:31,118 --> 00:44:47,268
+Because the core idea for this app was to make it easy for busy people to get into social media and share value by outsourcing the editing part, but instantly just recording a quick raw footage, selfie camera footage, something like that, in the app and then have it edit that autonomous autonomously.
+
+461
+00:44:47,918 --> 00:44:52,528
+So the clip is owned by the project, the one source video of a project with duration size.
+
+462
+00:44:52,768 --> 00:44:52,996
+Yeah.
+
+463
+00:44:53,614 --> 00:44:59,168
+That's for example, also a very typical and very important business rule here of a clip.
+
+464
+00:44:59,408 --> 00:45:01,408
+How long should a clip be at most?
+
+465
+00:45:01,742 --> 00:45:10,768
+And it's of course very important to also define this upfront, ideally, also before drafting the UI designs, which we also don't yet have here, because the UI will often reference these kinds of things.
+
+466
+00:45:10,928 --> 00:45:16,848
+The UI will need to have maybe a variant for showing an error when a video imported is too large.
+
+467
+00:45:16,928 --> 00:45:19,556
+And for that we just need to agree on these rules before ideally.
+
+468
+00:45:20,046 --> 00:45:24,288
+With many renders per project, which edit versions can be rendered and how often?
+
+469
+00:45:24,528 --> 00:45:26,048
+At most, one per version.
+
+470
+00:45:26,208 --> 00:45:28,208
+Any version can be rendered once.
+
+471
+00:45:28,398 --> 00:45:31,408
+Rendering it again returns the existing render?
+
+472
+00:45:31,694 --> 00:45:33,728
+Project stays editable after rendering.
+
+473
+00:45:34,350 --> 00:45:40,608
+Same version can be rendered repeatedly only useful if rendering is non-deterministic, wastes compute.
+
+474
+00:45:40,688 --> 00:45:41,408
+Yeah, rendering.
+
+475
+00:45:42,048 --> 00:45:44,208
+It's not the LLM rendering that.
+
+476
+00:45:44,430 --> 00:45:50,628
+The LLM if the LLM renders that, which it doesn't do here, it would just use tools that do this.
+
+477
+00:45:51,118 --> 00:45:53,124
+Wait, it says non-deterministic.
+
+478
+00:45:53,582 --> 00:45:56,448
+Same version can be rendered repeatedly, but rendering is deterministic.
+
+479
+00:45:56,608 --> 00:45:57,764
+So I swapped these terms.
+
+480
+00:45:58,062 --> 00:46:03,140
+So if we render the same footage ten times, it will always give us the same MP4 ten times.
+
+481
+00:46:04,048 --> 00:46:06,724
+I'm not sure how an LLM would render that.
+
+482
+00:46:07,182 --> 00:46:10,148
+That would be quite not good.
+
+483
+00:46:10,830 --> 00:46:15,008
+Latest version only, only the newest version can be rendered, older versions are preview only.
+
+484
+00:46:15,374 --> 00:46:18,928
+Any version can be rendered once, rendering it again returns the existing render.
+
+485
+00:46:19,088 --> 00:46:20,288
+Product stays editable.
+
+486
+00:46:20,622 --> 00:46:21,668
+I guess that's what we want.
+
+487
+00:46:22,062 --> 00:46:27,044
+I mean, if it says it returns the existing render, where do we get that existing render from?
+
+488
+00:46:27,374 --> 00:46:40,928
+I'm not sure if this means it just renders that again with the local rendering tools so that we in the end get the existing render, but as a newly rendered version, or if it says that we cache this somewhere in order to like instantly return that render.
+
+489
+00:46:41,168 --> 00:46:42,368
+This would definitely be out of scope here.
+
+490
+00:46:42,448 --> 00:46:44,388
+This is too complex for MVP.
+
+491
+00:46:44,718 --> 00:46:46,768
+I want to be certain here that it gets that right.
+
+492
+00:46:47,182 --> 00:46:49,764
+So I want to stick with the recommended option but give it that extra context.
+
+493
+00:46:50,286 --> 00:46:56,836
+So let's go with at most one per version, but I'm not sure about what you really mean with rendering it again, returns the existing render.
+
+494
+00:46:57,102 --> 00:47:02,052
+It should, because rendering ultimately relies on the mobile app's rendering tools.
+
+495
+00:47:02,446 --> 00:47:04,516
+So rendering is deterministic.
+
+496
+00:47:04,848 --> 00:47:15,492
+But if you meant that the existing render needs to be stored somewhere so that existing render can be returned immediately, if a version is rendered again, then that is not what I want.
+
+497
+00:47:16,046 --> 00:47:25,220
+If we render a version again, then we should just go through the normal rendering pipeline again and therefore just get the same output again since rendering is deterministic.
+
+498
+00:47:26,062 --> 00:47:28,176
+That's I think what we want to go with.
+
+499
+00:47:28,462 --> 00:47:30,244
+How do renders appear in the home feed?
+
+500
+00:47:30,496 --> 00:47:31,696
+One tile per project.
+
+501
+00:47:31,822 --> 00:47:35,460
+So the feed lists projects, tile shows the latest render.
+
+502
+00:47:36,016 --> 00:47:40,496
+Do we even need renders in our home feed?
+
+503
+00:47:40,656 --> 00:47:45,924
+Like we have our home feed where we see our tiles for our projects for the different videos we've edited.
+
+504
+00:47:46,190 --> 00:47:53,056
+But I'm not even sure if we want to have the renders as part of that, because then we again have the problem of how do we store those renders?
+
+505
+00:47:53,422 --> 00:47:59,536
+Because if we need to display them in the app, we need to have some kind of file system that we maintain where we save those, then with the questions.
+
+506
+00:47:59,854 --> 00:48:01,776
+What happens if the user deletes those renders?
+
+507
+00:48:01,856 --> 00:48:02,852
+Then we need to show an error.
+
+508
+00:48:03,136 --> 00:48:04,868
+This increases the complexity.
+
+509
+00:48:05,454 --> 00:48:12,260
+So I think if we render something, then we just show a little shear sheet to the user where they can say, I want to save that to my files.
+
+510
+00:48:12,526 --> 00:48:15,268
+And from that point on, it's up to them what they do with that render.
+
+511
+00:48:15,630 --> 00:48:18,276
+If they if they lose it, they just render it again in the app.
+
+512
+00:48:18,830 --> 00:48:20,708
+So that is the context I want to give it here.
+
+513
+00:48:21,486 --> 00:48:29,348
+I don't want to store the renders in the project in some way persistently, but rather just have my projects in the home feed.
+
+514
+00:48:29,456 --> 00:48:38,052
+And if a user actually renders something, we just show a little shear sheet to have them, to give them the ability to save that to the local files or shear it somewhere.
+
+515
+00:48:38,382 --> 00:48:40,896
+And then it's up to them what they do with that render.
+
+516
+00:48:41,198 --> 00:48:44,452
+And if they lose that file, they can simply go to the app and render it again.
+
+517
+00:48:44,910 --> 00:48:45,936
+Is a style analysis?
+
+518
+00:48:46,062 --> 00:48:53,476
+So reference videos in, suggested assets out, runs for minutes with live progress, a domain entity with its own status.
+
+519
+00:48:53,806 --> 00:48:55,296
+So style analysis.
+
+520
+00:48:55,694 --> 00:48:56,896
+So what would this define?
+
+521
+00:48:57,056 --> 00:48:58,948
+A user-owned style analysis.
+
+522
+00:48:59,182 --> 00:49:02,916
+This gives us reference videos, a status, running, succeeded, failed.
+
+523
+00:49:03,456 --> 00:49:06,656
+Suggestions survives leaving the screen.
+
+524
+00:49:06,926 --> 00:49:10,976
+Always say a style analysis is just what we consider a job.
+
+525
+00:49:11,056 --> 00:49:15,376
+So something that is be that is done and not something that is.
+
+526
+00:49:16,750 --> 00:49:20,736
+So analysis is a technical job, only the resulting suggestions matter.
+
+527
+00:49:21,296 --> 00:49:23,524
+Progress can't be revisited.
+
+528
+00:49:23,918 --> 00:49:33,700
+So it means okay, if we have if we make that a domain model, then it means if at some point we want to add something like a history of style analysis, then we could show that.
+
+529
+00:49:34,126 --> 00:49:37,604
+But even if it's a job, we could kind of log that, I guess.
+
+530
+00:49:38,254 --> 00:49:41,056
+I feel like this is a bit over-architected.
+
+531
+00:49:41,294 --> 00:49:43,140
+Not sure if that should be a domain concept.
+
+532
+00:49:44,142 --> 00:49:46,404
+So which reference videos, which status?
+
+533
+00:49:47,216 --> 00:49:48,496
+Let's just keep it a job.
+
+534
+00:49:48,750 --> 00:49:56,868
+It's just something we do because the moment the user analyzes a style and they get some kind of output of that, they can say, I'm happy with that, I'm not happy with that.
+
+535
+00:49:58,126 --> 00:50:02,896
+But what what do we gain from saving that or having it put in a domain model?
+
+536
+00:50:02,976 --> 00:50:04,096
+So let's keep it a job.
+
+537
+00:50:04,398 --> 00:50:07,140
+What happens to the reference videos after an analysis finishes?
+
+538
+00:50:07,534 --> 00:50:10,596
+Um, the reference videos, are they deleted after the analysis?
+
+539
+00:50:10,896 --> 00:50:13,060
+Only the the suggestions are kept.
+
+540
+00:50:13,486 --> 00:50:14,976
+Less storage and less privacy risk.
+
+541
+00:50:15,246 --> 00:50:17,056
+Yeah, I mean we don't need to store them in the app.
+
+542
+00:50:17,262 --> 00:50:19,856
+If the user wants to keep them, then they have them on the phone anyways.
+
+543
+00:50:19,936 --> 00:50:23,376
+They are uploading that to the app, but we don't need to save those remotely.
+
+544
+00:50:23,536 --> 00:50:25,536
+That is too big of an issue.
+
+545
+00:50:25,902 --> 00:50:27,876
+Less storage, less privacy risk.
+
+546
+00:50:28,526 --> 00:50:30,816
+Re-an re-analysis needs re-upload.
+
+547
+00:50:30,896 --> 00:50:32,836
+Yeah, let's let's delete them with the analysis.
+
+548
+00:50:33,422 --> 00:50:36,576
+Which asset slots does a style have and which are required?
+
+549
+00:50:36,736 --> 00:50:38,596
+Reference videos are no longer a slot.
+
+550
+00:50:38,926 --> 00:50:40,176
+Animation look is deferred.
+
+551
+00:50:40,526 --> 00:50:42,416
+So which asset slots does a style have?
+
+552
+00:50:42,736 --> 00:50:47,456
+Font, colors requirement, and instructions.
+
+553
+00:50:47,776 --> 00:50:50,016
+instructions just text-based rule files.
+
+554
+00:50:50,254 --> 00:50:55,556
+Um, how the edit needs to be done, how to make certain zooms, editing style, and these kinds of things.
+
+555
+00:50:56,014 --> 00:50:58,496
+Instructions are optional, I guess.
+
+556
+00:50:58,926 --> 00:51:02,053
+I mean you usually want to have those, but all three required.
+
+557
+00:51:02,053 --> 00:51:04,976
+well we have all required many instructions.
+
+558
+00:51:05,616 --> 00:51:05,856
+okay.
+
+559
+00:51:06,350 --> 00:51:08,416
+So here it says we can have multiple editing instructions.
+
+560
+00:51:08,496 --> 00:51:09,296
+Maybe that makes sense.
+
+561
+00:51:09,376 --> 00:51:10,736
+Like that way we could.
+
+562
+00:51:11,406 --> 00:51:13,152
+Organize these editing instructions a bit more.
+
+563
+00:51:13,232 --> 00:51:18,592
+Then we could have some instructions for maybe the zoom effects, we could have some instructions for the animations.
+
+564
+00:51:19,054 --> 00:51:20,992
+Oh, we have one single large instructions file.
+
+565
+00:51:21,072 --> 00:51:30,592
+I think this is better because also if the user wants to understand how the instructions are structured for a certain type of instruction, then this gives them the option more easily.
+
+566
+00:51:30,958 --> 00:51:35,152
+So that we have like text-based files in the app where we store those instruction files.
+
+567
+00:51:35,232 --> 00:51:36,260
+So let's go with that one.
+
+568
+00:51:36,654 --> 00:51:38,752
+What does an editing instructions asset contain?
+
+569
+00:51:39,086 --> 00:51:39,792
+Freeform text only.
+
+570
+00:51:39,952 --> 00:51:42,404
+So it's really kind of a markdown rules file.
+
+571
+00:51:42,766 --> 00:51:48,592
+What we say is text plus structured toggles with fixed options like zooms on or off.
+
+572
+00:51:48,672 --> 00:51:50,592
+Okay, no, that's not MVP scope.
+
+573
+00:51:50,894 --> 00:51:51,876
+Preform text only.
+
+574
+00:51:52,302 --> 00:51:54,532
+Which color roles does a color scheme have?
+
+575
+00:51:54,926 --> 00:51:57,872
+Breakdown, at least accent and subtitle.
+
+576
+00:51:58,158 --> 00:52:01,312
+So definitely the color for the subtitles, highlight and big word.
+
+577
+00:52:01,472 --> 00:52:03,872
+That's what you very commonly have for social media.
+
+578
+00:52:04,238 --> 00:52:10,512
+An accent color, subtitle outline, background, outline or box behind subtitles for readable.
+
+579
+00:52:10,672 --> 00:52:11,716
+I think that's also what we want.
+
+580
+00:52:12,046 --> 00:52:13,156
+But that can be optional.
+
+581
+00:52:13,582 --> 00:52:15,952
+I mean, it can have that, but it's optional.
+
+582
+00:52:16,398 --> 00:52:22,660
+So I want to give it the context here, even though it's not doesn't feel right to have it as a separate check, but whatever, it will understand that.
+
+583
+00:52:23,246 --> 00:52:26,272
+For the subtitle outline and background, this should be an optional style.
+
+584
+00:52:26,542 --> 00:52:30,884
+It should be there if the user wants to have it, but optional.
+
+585
+00:52:31,438 --> 00:52:43,716
+And also if a video, a reference video or the user wants to have an edit without subtitles at all, then the subtitle text can also be optional, which means a font itself can also be optional.
+
+586
+00:52:44,462 --> 00:52:53,156
+But if subtitles are used, then it needs a font, which is also just some context that I initially that I spontaneously got here.
+
+587
+00:52:53,902 --> 00:52:55,940
+This will probably unlock some more decisions again.
+
+588
+00:52:56,494 --> 00:52:57,476
+What is a font asset?
+
+589
+00:52:57,712 --> 00:52:58,820
+One font file.
+
+590
+00:52:59,502 --> 00:53:02,752
+So one uploaded TTF OTF file, one asset with one weight.
+
+591
+00:53:03,342 --> 00:53:04,964
+Or do we say it's a font family?
+
+592
+00:53:05,472 --> 00:53:09,072
+Nah, let's just go with one font file.
+
+593
+00:53:09,472 --> 00:53:12,164
+this is needed if subtitles use two weights.
+
+594
+00:53:12,590 --> 00:53:14,116
+This is not MVP scope, I would say.
+
+595
+00:53:14,606 --> 00:53:17,872
+You said rendering relies on the mobile's uh mobile apps rendering tools.
+
+596
+00:53:18,032 --> 00:53:21,124
+The breakdown planned the final mp4 in the cloud.
+
+597
+00:53:21,870 --> 00:53:22,532
+Oh, did it?
+
+598
+00:53:23,118 --> 00:53:25,444
+Device only plays a quick check preview.
+
+599
+00:53:25,872 --> 00:53:28,352
+I think we actually wanted to render on the device.
+
+600
+00:53:28,846 --> 00:53:30,148
+Where does the final render happen?
+
+601
+00:53:30,510 --> 00:53:34,112
+This changes whether the backend is involved and whether rendering works offline.
+
+602
+00:53:34,192 --> 00:53:36,388
+It should happen on the device.
+
+603
+00:53:36,910 --> 00:53:41,476
+Because that way we like if we can render something on the device, we don't need the server resources.
+
+604
+00:53:41,838 --> 00:53:48,484
+If we use the server, rendering will be faster because we may have more resources available than someone has on their mobile device.
+
+605
+00:53:48,910 --> 00:53:51,232
+Oh, so that's also a good question.
+
+606
+00:53:52,046 --> 00:53:55,392
+Which shapes a lot how we build our whole system.
+
+607
+00:53:56,334 --> 00:53:57,956
+Do we render in the cloud?
+
+608
+00:53:58,510 --> 00:54:00,912
+Like I do have some video editing apps.
+
+609
+00:54:01,262 --> 00:54:05,316
+I think uh one one I can think of renders in the cloud.
+
+610
+00:54:05,632 --> 00:54:15,232
+Um and on the device, like if at some point we want to make edits on the device, then we need the video to be on the device as well.
+
+611
+00:54:15,552 --> 00:54:18,884
+I think I want to do it on the device.
+
+612
+00:54:19,792 --> 00:54:21,312
+this is a very difficult decision.
+
+613
+00:54:21,774 --> 00:54:28,324
+So app renders the MP4 from the versions manifest, local clip, nothing stored server-side, works offline.
+
+614
+00:54:28,992 --> 00:54:32,272
+overlay animation clips must be downloadable.
+
+615
+00:54:32,750 --> 00:54:40,432
+Oh, we could also say we leave that to a later change that the domain only says a render is a deterministic output of a version, not persisted.
+
+616
+00:54:40,878 --> 00:54:44,032
+Location decided in the contract API engine work.
+
+617
+00:54:44,432 --> 00:54:47,044
+I guess I don't want to decide this yet.
+
+618
+00:54:47,822 --> 00:54:51,396
+It's perps something I need to do a bit of research on how multiple other apps do that.
+
+619
+00:54:51,758 --> 00:54:54,084
+Because it's a very big decision to to make here.
+
+620
+00:54:54,606 --> 00:54:57,712
+And if that's wrong, then it's it's a big change to make later.
+
+621
+00:54:57,934 --> 00:54:59,812
+So I want to leave this up to a later thing.
+
+622
+00:55:00,430 --> 00:55:03,792
+Since style analysis is only a job, where do its results go?
+
+623
+00:55:04,046 --> 00:55:06,020
+Save directly as assets.
+
+624
+00:55:06,542 --> 00:55:11,172
+I would say shown once user saves, because you want to see what the AI suggests you.
+
+625
+00:55:11,438 --> 00:55:13,700
+You don't want to just blindly create the entire style.
+
+626
+00:55:14,094 --> 00:55:15,652
+Where does subtitles on off live?
+
+627
+00:55:16,110 --> 00:55:17,952
+Which makes the font required or not?
+
+628
+00:55:18,350 --> 00:55:21,028
+Flag on the style, The style has subtitles enabled.
+
+629
+00:55:21,486 --> 00:55:22,992
+If on, font is required.
+
+630
+00:55:23,072 --> 00:55:25,508
+If off, font slot must be empty or is ignored.
+
+631
+00:55:26,030 --> 00:55:28,868
+Yeah, it should just be a ru in the rule file of a style.
+
+632
+00:55:29,998 --> 00:55:31,332
+So I don't want to have a plain flag.
+
+633
+00:55:32,014 --> 00:55:34,944
+This should be part of the rules of a style.
+
+634
+00:55:35,342 --> 00:55:37,664
+So concretely the editing instructions as we've called them.
+
+635
+00:55:37,902 --> 00:55:41,104
+Which color scheme roles are required inside every color scheme?
+
+636
+00:55:41,184 --> 00:55:45,104
+Outline background is optional per your answer, which are required.
+
+637
+00:55:45,390 --> 00:55:47,492
+So an accent, text, highlight.
+
+638
+00:55:48,302 --> 00:55:51,556
+Every scheme has accent, subtitle, text, and highlight.
+
+639
+00:55:51,950 --> 00:55:56,388
+The scheme stays valid for styles with or without subtitles.
+
+640
+00:55:56,942 --> 00:56:05,344
+I mean, it's also difficult for us to say that we have a color scheme that we have as a persisted asset.
+
+641
+00:56:05,584 --> 00:56:10,276
+Because I can think of people having very various colors in their videos.
+
+642
+00:56:10,670 --> 00:56:15,344
+And if we extract those various colors from a video, we somehow need to give AI that context.
+
+643
+00:56:15,424 --> 00:56:18,116
+And that context is best given as text.
+
+644
+00:56:18,464 --> 00:56:30,500
+Because if we have an AI and we can put any sort of free form text into it for you to understand things, then maybe our color scheme shouldn't even be a color scheme in the app where we see the colors, but it should just be a part of our editing instructions.
+
+645
+00:56:30,944 --> 00:56:31,588
+I guess.
+
+646
+00:56:32,174 --> 00:56:35,824
+Maybe that is that is that is a very important realization.
+
+647
+00:56:36,654 --> 00:56:37,700
+So let's go with that.
+
+648
+00:56:38,446 --> 00:56:55,428
+When thinking about it, I actually think that a color scheme shouldn't be its own domain concept, but users may have very various types of reference styles, and maybe some people have very colorful styles with a lot more colors, and some other people have no colors at all, or very plain colors.
+
+649
+00:56:55,822 --> 00:57:12,452
+So I think the color scheme should not live as a separate domain model part of a style, but it should actually be free-form text instructions part of the editing instructions, because then it's really flexible and can adjust to any sort of style.
+
+650
+00:57:14,414 --> 00:57:15,076
+Let's go.
+
+651
+00:57:15,470 --> 00:57:18,756
+Without stored renders, which states does a project go through?
+
+652
+00:57:19,118 --> 00:57:21,860
+These drive feed badges and the edit screen.
+
+653
+00:57:22,286 --> 00:57:25,184
+So without stored renders, which states does a project go through?
+
+654
+00:57:25,390 --> 00:57:27,984
+And so we have created processing ready.
+
+655
+00:57:28,526 --> 00:57:30,144
+What does processing mean?
+
+656
+00:57:30,382 --> 00:57:32,624
+I guess processing is the rendering state.
+
+657
+00:57:32,944 --> 00:57:35,504
+when it's currently rendering, then it can fail.
+
+658
+00:57:35,904 --> 00:57:38,784
+But how does it render after what is ready then?
+
+659
+00:57:39,150 --> 00:57:40,304
+We're at uploading state.
+
+660
+00:57:40,384 --> 00:57:42,916
+What is I don't know, I will give it some context here.
+
+661
+00:57:43,310 --> 00:57:44,624
+Explain these states to me.
+
+662
+00:57:44,846 --> 00:57:48,624
+I'm not sure what the differences between ready and processing are.
+
+663
+00:57:49,102 --> 00:57:52,548
+What happens if the user sends a prompt while the agent is still working on the project?
+
+664
+00:57:53,038 --> 00:57:54,304
+The user sends a prompt.
+
+665
+00:57:54,464 --> 00:57:58,384
+So the agent is still doing an edit and the user sends a prompt.
+
+666
+00:57:58,542 --> 00:58:06,628
+I mean, if we've already kicked off a render, that we either need to cancel it, or we shouldn't be able to like add a prompt to change something.
+
+667
+00:58:07,086 --> 00:58:16,548
+So we need to, like the user needs to intentionally cancel it if they want to change something about it, because that's that's the clearest signal for us in the app to know that a user does not want to proceed.
+
+668
+00:58:16,910 --> 00:58:23,012
+Only one agent run per project at a time, prompt input disabled and server rejects with a project busy error.
+
+669
+00:58:23,424 --> 00:58:25,316
+Um agent run?
+
+670
+00:58:25,582 --> 00:58:27,184
+Um prompt input disabled.
+
+671
+00:58:27,662 --> 00:58:30,532
+Yeah, I want to stick with that, but I want to give it that extra context about canceling.
+
+672
+00:58:31,086 --> 00:58:39,024
+We want to reject that, but the user should have the option to cancel a run because that is the most intentional action they could do if they want to change something.
+
+673
+00:58:39,104 --> 00:58:41,124
+And then they after that they can prompt again.
+
+674
+00:58:41,518 --> 00:58:43,492
+Does a project have a title shown in the feed?
+
+675
+00:58:43,790 --> 00:58:45,372
+Optional and user editable.
+
+676
+00:58:45,710 --> 00:58:47,104
+the title can be empty.
+
+677
+00:58:47,342 --> 00:58:49,104
+So the feed shows date.
+
+678
+00:58:49,390 --> 00:58:50,704
+Project have a title.
+
+679
+00:58:51,054 --> 00:58:52,704
+I would say we ought to generate that.
+
+680
+00:58:53,166 --> 00:58:56,868
+Agent proposes a title from the but we don't need to generate it.
+
+681
+00:58:57,184 --> 00:58:58,704
+We Oh wait.
+
+682
+00:58:58,864 --> 00:59:04,452
+Um if the agent analyzes the transcript anyways, then we do have.
+
+683
+00:59:05,102 --> 00:59:08,528
+The transcript which we could summarize, but it would be like a separate LM.
+
+684
+00:59:08,768 --> 00:59:11,172
+I don't think this is worth it for the MVP.
+
+685
+00:59:11,502 --> 00:59:15,876
+Optional, user editable, title can be empty, that is what I want.
+
+686
+00:59:16,334 --> 00:59:20,388
+What happens when the user deletes an asset that is used by one or more of their styles?
+
+687
+00:59:20,718 --> 00:59:23,968
+So they delete an asset that is used by one of their styles.
+
+688
+00:59:24,206 --> 00:59:27,460
+One style consists of multiple assets, an asset could be a font, for example.
+
+689
+00:59:27,888 --> 00:59:31,168
+Then we could say we block list using styles.
+
+690
+00:59:31,248 --> 00:59:33,668
+So we say, hey, these styles are referencing your asset.
+
+691
+00:59:33,968 --> 00:59:35,808
+an asset could be one piece of editing instruction.
+
+692
+00:59:35,888 --> 00:59:41,328
+And by the way, when thinking about it like that, it also makes sense that we have our editing instructions, that we can have multiple of them.
+
+693
+00:59:41,486 --> 00:59:51,248
+Because if we now have an editing instruction for how the zoom effects work, and we want to share just that type of instructions with another style, with another video, then we can do that.
+
+694
+00:59:51,502 --> 00:59:53,796
+If we have all instructions in a single file, it's less modular.
+
+695
+00:59:54,128 --> 00:59:59,968
+Um so if we delete an asset, or we say we remove from styles, no, I don't think so.
+
+696
+01:00:00,302 --> 01:00:05,168
+Or we cascade delete, no, then the styles would be deleted too, would be deleted too.
+
+697
+01:00:05,248 --> 01:00:06,608
+That would not be right.
+
+698
+01:00:06,926 --> 01:00:13,476
+So if we block it and we list the styles, asset in use, projects are unaffected due to the snapshots.
+
+699
+01:00:14,094 --> 01:00:16,368
+Deletion fails with an asset in use.
+
+700
+01:00:16,782 --> 01:00:21,060
+I mean, we may want to do this, but we want to just tell the user about that.
+
+701
+01:00:21,294 --> 01:00:26,276
+And if they then want to delete that asset from all styles and they're aware that it will be removed from all styles, that's cool.
+
+702
+01:00:26,670 --> 01:00:37,732
+We want to block it, list using styles, but also give the user the option to still delete it, but they should be aware about what happens and that all styles would lose that asset afterwards.
+
+703
+01:00:38,958 --> 01:00:41,888
+And here it's not describing these um states I've asked about.
+
+704
+01:00:41,968 --> 01:00:44,528
+So processing, a run is underway.
+
+705
+01:00:44,878 --> 01:00:48,208
+So prompts are blocked, but I don't get what a run is now.
+
+706
+01:00:48,288 --> 01:00:51,008
+Now it's using a different term that it what is that?
+
+707
+01:00:51,088 --> 01:00:53,568
+What is a run in in the context of a video editing app?
+
+708
+01:00:53,648 --> 01:00:54,052
+My gosh.
+
+709
+01:00:54,766 --> 01:00:59,328
+Already, no run is underway and at least one edit version exists.
+
+710
+01:00:59,950 --> 01:01:00,688
+What is a run?
+
+711
+01:01:00,974 --> 01:01:03,168
+Is it that it's currently processing something?
+
+712
+01:01:03,248 --> 01:01:05,572
+But then we again at this kind of world that isn't defined.
+
+713
+01:01:05,870 --> 01:01:07,972
+So just going in circular ways here.
+
+714
+01:01:08,398 --> 01:01:08,848
+And failed.
+
+715
+01:01:08,928 --> 01:01:14,208
+The first edit failed, so no version exists while a failed prompt leaves the project.
+
+716
+01:01:14,288 --> 01:01:25,968
+So, if it now talks about the first edit failed, then I guess run is cloud or possibly the device-based edit, which means processing it means that the edit, okay.
+
+717
+01:01:26,048 --> 01:01:29,088
+so the creation of this editing manifest where the cuts have to be made.
+
+718
+01:01:29,168 --> 01:01:29,888
+it's not rendering.
+
+719
+01:01:30,286 --> 01:01:31,808
+but the creation of this editing manifest.
+
+720
+01:01:31,888 --> 01:01:34,368
+this is what it's what is considered as processing.
+
+721
+01:01:34,608 --> 01:01:37,648
+Ready means it has finished processing.
+
+722
+01:01:37,870 --> 01:01:38,768
+We haven't yet rendered.
+
+723
+01:01:39,088 --> 01:01:40,228
+okay, now it's making sense.
+
+724
+01:01:40,750 --> 01:01:44,768
+Whether subtitles appear is now decided by freeform instructions.
+
+725
+01:01:44,974 --> 01:01:48,928
+So the system can't enforce font required when subtitles are on.
+
+726
+01:01:49,198 --> 01:01:52,688
+What if the agent adds subtitles and the style has no font?
+
+727
+01:01:53,006 --> 01:01:57,648
+Use built-in default font, font slot optional, agent falls back to a built-in system font.
+
+728
+01:01:57,728 --> 01:01:59,648
+Yeah, guess that's making sense.
+
+729
+01:01:59,982 --> 01:02:01,988
+What is the minimum content of a valid style?
+
+730
+01:02:02,288 --> 01:02:04,768
+At least one editing instruction.
+
+731
+01:02:05,166 --> 01:02:08,688
+Or can we say we leave it up to the agent's default editing?
+
+732
+01:02:09,102 --> 01:02:13,008
+Force deleting assets can never make a style invalid.
+
+733
+01:02:13,422 --> 01:02:14,048
+What do we say?
+
+734
+01:02:14,382 --> 01:02:18,564
+Do we always need a style, or do we say on the back end maybe we keep some kind of default style?
+
+735
+01:02:18,768 --> 01:02:33,892
+That's I mean it could be cool from a branding perspective that we like somehow have a unique style for this app so that if people share content about that online, that's that it's recognizable and they they see multiple creators possibly use the same style, and people ask, hey, where do you have these edits from?
+
+736
+01:02:34,606 --> 01:02:36,768
+I mean, it's not good for the creator, but it's good for us.
+
+737
+01:02:37,568 --> 01:02:39,808
+So I guess it can be empty.
+
+738
+01:02:39,982 --> 01:02:41,636
+We may want to have a default style.
+
+739
+01:02:42,286 --> 01:02:46,436
+It can be empty, but let's have a default style that is then defined server side later on.
+
+740
+01:02:46,766 --> 01:02:49,248
+This is something we don't need to define right now.
+
+741
+01:02:49,614 --> 01:02:53,808
+But some kind of signature style of the app, sticking to the app's branding or something like that.
+
+742
+01:02:54,094 --> 01:02:58,528
+If the user force deletes an asset and the style is left below that minimum, what happens to the style?
+
+743
+01:02:58,862 --> 01:03:02,372
+So they force delete an asset and the style is left below that minimum.
+
+744
+01:03:02,766 --> 01:03:05,732
+Well, we don't have a minimum if it can be empty.
+
+745
+01:03:06,286 --> 01:03:07,888
+Not available, empty styles allowed.
+
+746
+01:03:07,968 --> 01:03:09,380
+Yeah, that is what I've picked here.
+
+747
+01:03:09,678 --> 01:03:12,448
+What happens when the user cancels the very first agent run?
+
+748
+01:03:12,608 --> 01:03:14,128
+No version exists yet.
+
+749
+01:03:14,368 --> 01:03:16,128
+Project goes to failed.
+
+750
+01:03:16,558 --> 01:03:19,808
+So the user cancels the very first agent run.
+
+751
+01:03:20,208 --> 01:03:23,808
+Then the project goes to failed or the project is deleted.
+
+752
+01:03:24,142 --> 01:03:27,488
+If the project goes to failed, then we can retry or delete.
+
+753
+01:03:27,568 --> 01:03:29,156
+That making that's making sense, yeah.
+
+754
+01:03:29,582 --> 01:03:33,168
+When a prompt run fails or is canceled what does the conversation show?
+
+755
+01:03:33,614 --> 01:03:35,396
+Prompt cap and that is marked.
+
+756
+01:03:35,726 --> 01:03:38,020
+So prompt run fails or is canceled.
+
+757
+01:03:38,574 --> 01:03:47,684
+Do we say we keep that prompt and we mark it so that in our chat history, like a like a WhatsApp message that failed to send, then we also get a little error next to the message and we can retry it.
+
+758
+01:03:48,048 --> 01:03:52,448
+I guess it makes sense if it fails to retry that.
+
+759
+01:03:52,974 --> 01:03:53,328
+Yeah.
+
+760
+01:03:53,774 --> 01:03:56,484
+Can the user delete or rename an added version?
+
+761
+01:03:57,328 --> 01:03:57,648
+No.
+
+762
+01:03:58,990 --> 01:04:02,148
+It's like a git version, I think, like a git commit or something.
+
+763
+01:04:02,894 --> 01:04:05,056
+Which version does a new prompt build on?
+
+764
+01:04:05,216 --> 01:04:06,564
+The selected version?
+
+765
+01:04:07,136 --> 01:04:08,016
+Yes.
+
+766
+01:04:09,230 --> 01:04:10,176
+I guess.
+
+767
+01:04:10,766 --> 01:04:13,536
+I mean a version is ultimately it's not a very heavy thing.
+
+768
+01:04:13,616 --> 01:04:18,564
+It's just some some metadata about which cuts to make where and how to make certain effects.
+
+769
+01:04:18,862 --> 01:04:21,860
+So we can work with this versioning history quite well.
+
+770
+01:04:22,350 --> 01:04:24,740
+Which built-in read-only items ship in the MVP?
+
+771
+01:04:25,216 --> 01:04:27,844
+Default font, at least one built-in font.
+
+772
+01:04:28,416 --> 01:04:30,884
+which built-in items ship in the MVP?
+
+773
+01:04:31,150 --> 01:04:32,576
+Yeah, default font is something we need.
+
+774
+01:04:32,814 --> 01:04:36,256
+Built-in editing instructions, clean talking at yeah.
+
+775
+01:04:36,558 --> 01:04:37,616
+Built-in style.
+
+776
+01:04:37,838 --> 01:04:41,956
+I think also that that is something people can just get started with very quickly.
+
+777
+01:04:42,350 --> 01:04:43,616
+A user style may be empty.
+
+778
+01:04:43,776 --> 01:04:46,372
+When a project uses an empty style, what does the agent follow?
+
+779
+01:04:46,736 --> 01:04:49,936
+Then the built-in default style.
+
+780
+01:04:50,318 --> 01:04:50,576
+Yeah.
+
+781
+01:04:51,054 --> 01:04:53,696
+Which profile fields does the user have beyond the auth?
+
+782
+01:04:53,856 --> 01:04:55,456
+Identity, ID, and email.
+
+783
+01:04:55,822 --> 01:04:56,736
+Do we need anything else?
+
+784
+01:04:56,896 --> 01:04:58,176
+A verified flag.
+
+785
+01:04:58,542 --> 01:05:01,444
+I mean, this is already what it recommends as part of the none.
+
+786
+01:05:01,936 --> 01:05:04,256
+No social features, so no name or ad.
+
+787
+01:05:04,496 --> 01:05:06,052
+Nah, that's not part of the MVP.
+
+788
+01:05:07,150 --> 01:05:10,276
+Can a user with an unverified email use the app's domain features?
+
+789
+01:05:10,606 --> 01:05:13,616
+Assets, styles, projects with an unverified email.
+
+790
+01:05:13,696 --> 01:05:15,716
+No, they can only log in if they have a verified email.
+
+791
+01:05:16,398 --> 01:05:17,540
+What does account deletion do?
+
+792
+01:05:17,776 --> 01:05:19,140
+Immediate, permanent.
+
+793
+01:05:19,470 --> 01:05:20,740
+Yeah, whatever.
+
+794
+01:05:21,390 --> 01:05:24,016
+If you delete your account, then that's on you.
+
+795
+01:05:24,846 --> 01:05:28,996
+Proposed input limits validated by backend and mobile, shown in UI.
+
+796
+01:05:29,454 --> 01:05:31,056
+Accept or adjust via other.
+
+797
+01:05:31,598 --> 01:05:33,696
+Proposed input limits here.
+
+798
+01:05:33,776 --> 01:05:38,244
+So it suggests an asset name, 1 to 60 characters, a style name, 1 to 60 characters.
+
+799
+01:05:38,798 --> 01:05:44,736
+Here we just need to factor in a little bit that we are on a mobile environment and long names would be cut off anyway.
+
+800
+01:05:44,816 --> 01:05:47,972
+So it's rather good approach to opt for shorter names.
+
+801
+01:05:48,334 --> 01:05:50,016
+Project title can be a bit longer.
+
+802
+01:05:50,176 --> 01:05:51,376
+Names don't have to be unique.
+
+803
+01:05:51,456 --> 01:05:52,420
+We have our IDs.
+
+804
+01:05:53,006 --> 01:05:53,536
+Prompt.
+
+805
+01:05:54,158 --> 01:05:55,348
+Yeah, we should limit the prompt.
+
+806
+01:05:55,822 --> 01:05:59,856
+because ultimately we were pay like the user will kind of pay for that.
+
+807
+01:06:00,016 --> 01:06:04,256
+I'm not yet clear on how they will pay for this, but yeah, we should limit the prompt.
+
+808
+01:06:04,558 --> 01:06:06,256
+A thousand characters, how much is that?
+
+809
+01:06:06,574 --> 01:06:08,004
+I guess we should go with that.
+
+810
+01:06:08,656 --> 01:06:13,060
+These details are something like something we will just find out via testing.
+
+811
+01:06:13,390 --> 01:06:19,536
+How like if this is really a bottleneck, then during testing we will notice, oh, we actually need longer prompts and it's too short.
+
+812
+01:06:20,046 --> 01:06:21,856
+Editing instructions, that's fine.
+
+813
+01:06:22,222 --> 01:06:23,136
+Accept as proposed.
+
+814
+01:06:23,216 --> 01:06:23,844
+Let's go with that.
+
+815
+01:06:24,110 --> 01:06:27,812
+Should there be pure user count limits on assets, styles, and projects in the MVP?
+
+816
+01:06:28,238 --> 01:06:31,936
+Generous caps, 100 assets, 30 styles.
+
+817
+01:06:32,142 --> 01:06:33,856
+I don't see why there should be limits.
+
+818
+01:06:34,126 --> 01:06:37,936
+Protect storage cost but like we could, of course, limit it for free users.
+
+819
+01:06:38,126 --> 01:06:44,016
+I'm not even sure if we want to allow free users to use our like AI infrastructure, which is quite expensive here.
+
+820
+01:06:44,176 --> 01:06:47,396
+Maybe just have one, two, three, free edits.
+
+821
+01:06:47,854 --> 01:06:49,284
+But I would say no caps yet.
+
+822
+01:06:49,806 --> 01:06:51,376
+What source clip orientations are allowed?
+
+823
+01:06:51,536 --> 01:06:53,296
+Output is short form vertical.
+
+824
+01:06:53,550 --> 01:06:55,172
+I also don't want to enforce this.
+
+825
+01:06:55,598 --> 01:07:00,484
+Like, why should we hard code a specific video dimension if the editing framework doesn't need that?
+
+826
+01:07:00,782 --> 01:07:02,256
+Any output is allowed.
+
+827
+01:07:02,446 --> 01:07:05,508
+Output is always in the source aspect ratio.
+
+828
+01:07:06,126 --> 01:07:08,496
+Which platforms does this change target?
+
+829
+01:07:08,976 --> 01:07:12,016
+Store requires at least two.
+
+830
+01:07:12,494 --> 01:07:16,016
+Backend, mobile, app, and editing engine.
+
+831
+01:07:16,526 --> 01:07:18,576
+Yeah, I mean the editing engine will also live in its own repo.
+
+832
+01:07:18,656 --> 01:07:20,388
+So it's technically kind of its own platform.
+
+833
+01:07:20,816 --> 01:07:23,536
+So it will need these domain concepts as well.
+
+834
+01:07:23,982 --> 01:07:26,176
+Not sure how the editing engine will be built.
+
+835
+01:07:26,478 --> 01:07:30,244
+If it's like a part of our backend or its own unit, I don't need to know.
+
+836
+01:07:30,862 --> 01:07:31,616
+Last round.
+
+837
+01:07:31,696 --> 01:07:36,836
+So it's we're already quite long into the video here, but we're getting to the remaining edge cases.
+
+838
+01:07:37,102 --> 01:07:40,804
+Can the user change which style of project uses after it was created?
+
+839
+01:07:41,326 --> 01:07:45,056
+Which stylop project No, let's fix that.
+
+840
+01:07:45,550 --> 01:07:48,736
+Can a project be deleted while an agent run is in progress?
+
+841
+01:07:50,062 --> 01:07:51,204
+Cancels the run?
+
+842
+01:07:51,536 --> 01:07:56,096
+No, let's cancel the at first because otherwise we have the problem.
+
+843
+01:07:56,256 --> 01:08:01,456
+What happens if we delete the project, but the run is in progress and the user doesn't have internet connection?
+
+844
+01:08:01,536 --> 01:08:02,916
+It just makes things more complex.
+
+845
+01:08:03,598 --> 01:08:05,444
+built-in assets and styles are read-only.
+
+846
+01:08:05,582 --> 01:08:08,868
+Can users duplicate one into their own library to customize it?
+
+847
+01:08:09,454 --> 01:08:10,736
+Yes, duplicate.
+
+848
+01:08:10,896 --> 01:08:13,056
+So built-in assets and styles are read only.
+
+849
+01:08:13,326 --> 01:08:15,456
+Copy becomes a normal user round assets.
+
+850
+01:08:15,536 --> 01:08:16,976
+So we have built in assets.
+
+851
+01:08:17,390 --> 01:08:18,884
+Can users duplicate them?
+
+852
+01:08:19,278 --> 01:08:19,616
+Ah, okay.
+
+853
+01:08:19,696 --> 01:08:21,444
+So we have built in assets and styles.
+
+854
+01:08:21,856 --> 01:08:23,940
+No, this is not MVP stuff.
+
+855
+01:08:24,302 --> 01:08:27,536
+Text limits must give the same result and back in an app.
+
+856
+01:08:27,662 --> 01:08:28,896
+How are characters counted?
+
+857
+01:08:29,166 --> 01:08:30,656
+Yeah, that's so that's an interesting challenge.
+
+858
+01:08:30,816 --> 01:08:32,708
+Um most people aren't aware of that.
+
+859
+01:08:33,422 --> 01:08:43,136
+the methods of how texts are counted, so the character, the number of characters in a given string, differ depending on the language and the environment you you run on.
+
+860
+01:08:43,216 --> 01:08:53,604
+So for example, Kotlin may count text lengths differently than Postgres, which is like the same way for a normal plain string like this one here, but it's not the same if you have like emojis.
+
+861
+01:08:53,998 --> 01:08:58,084
+Some languages count emojis as two characters, and some others count it as one character.
+
+862
+01:08:58,606 --> 01:09:00,736
+And technically you need to define that what it means.
+
+863
+01:09:00,816 --> 01:09:04,580
+And a very common format is the Unicode code points.
+
+864
+01:09:05,838 --> 01:09:08,656
+But I kind it kind of just adds more complexity.
+
+865
+01:09:08,816 --> 01:09:14,308
+So normally for like high-quality software, you would want to define this, but we're building an MVP.
+
+866
+01:09:14,656 --> 01:09:17,776
+Um so I don't want to stick to that yet.
+
+867
+01:09:17,856 --> 01:09:21,636
+This is this is over-engineering, in my opinion, for an MVP.
+
+868
+01:09:21,936 --> 01:09:29,136
+Just stick to the native platform counting, and ultimately what the backend says counts, and the backend validates that.
+
+869
+01:09:29,390 --> 01:09:38,336
+The client just validates for the sake of usability, and it's quite an edge case that something doesn't match on the client side, but would match on the backend side, or vice versa.
+
+870
+01:09:38,702 --> 01:09:44,416
+We're building an MVP and not an enterprise software where these details start to matter from version one.
+
+871
+01:09:44,974 --> 01:09:46,656
+When should the living glossary be written?
+
+872
+01:09:46,798 --> 01:09:49,252
+This workflow normally only writes open spec artifacts.
+
+873
+01:09:49,456 --> 01:09:51,108
+Now with the artifacts, that is what I want.
+
+874
+01:09:51,630 --> 01:09:52,416
+And there we go.
+
+875
+01:09:52,496 --> 01:09:54,096
+We are now through this very long dialogue.
+
+876
+01:09:54,176 --> 01:10:02,116
+You can see how many questions have been asked, which are definitely way, way more than you would have normally gotten from the normal OpenSpec workflow.
+
+877
+01:10:02,416 --> 01:10:11,332
+But this gives us a very, very thorough initial structure, initial domain for all of the platforms that we now develop for.
+
+878
+01:10:11,662 --> 01:10:12,816
+So I will say yes, record it.
+
+879
+01:10:12,896 --> 01:10:27,236
+And now OpenSpec will in the end put this into persistent files, so that of course also other agent sessions can read from that in future and ultimately understand what editing instructions are, what an asset is, what a style is, what a project is, what a clip is, and so on.
+
+880
+01:10:27,822 --> 01:10:31,056
+And just how our project really works at its core.
+
+881
+01:10:31,438 --> 01:10:34,176
+So I think for that we really have a pretty good foundation now.
+
+882
+01:10:34,382 --> 01:10:37,536
+And I also have a lot more clarity on how I want things to happen.
+
+883
+01:10:37,616 --> 01:10:52,836
+And you you also see that over time you will stumble over things and decisions that possibly unlock quite quite broader decisions in future, or quite broader things for you to happen, quite broader features that you maybe have to add because of a single decision that you made differently than expected.
+
+884
+01:10:53,070 --> 01:11:01,892
+And that alone can, of course, already change this overall project breakdown graph here, which is why I meant you only need to know the next step.
+
+885
+01:11:02,096 --> 01:11:09,856
+If we make a decision here in the shear domain, which changes a ticket, a chunk of work here towards the end, then that's okay.
+
+886
+01:11:10,062 --> 01:11:11,936
+Then we can change our graph that way.
+
+887
+01:11:12,174 --> 01:11:16,656
+Because if something changes here and we are here at the wave one, that that's not an issue.
+
+888
+01:11:16,974 --> 01:11:25,216
+What's not very good is if we make a decision here, that would actually have an impact on this chunk, because that is the one that we've already built at that point.
+
+889
+01:11:25,390 --> 01:11:26,496
+And then we need to change something.
+
+890
+01:11:26,576 --> 01:11:36,416
+So that is really what we want to limit and minimize to make our decisions in a way that ideally when we implement that, when we have the AI accelerate on those, that we stick with them.
+
+891
+01:11:36,576 --> 01:11:38,564
+That is likely the right path.
+
+892
+01:11:38,926 --> 01:11:42,268
+So OpenSpec has now finished drafting a bunch of MD files.
+
+893
+01:11:42,446 --> 01:11:45,536
+and We can also now take a brief look at this here at our file system.
+
+894
+01:11:45,616 --> 01:11:47,296
+So we now have a so-called open change.
+
+895
+01:11:47,376 --> 01:11:48,656
+That is how this works with OpenSpec.
+
+896
+01:11:48,878 --> 01:11:57,696
+When we've drafted a change that we technically consider ready for implementation, just that in this exotic environment here of shared specifications, there is nothing to implement.
+
+897
+01:11:57,856 --> 01:12:00,176
+The specification here is our goal.
+
+898
+01:12:00,462 --> 01:12:05,696
+So therefore, here in the changes folder, um, we do have this current open change define the core domain model.
+
+899
+01:12:05,776 --> 01:12:09,536
+And if we open that, we have a bunch of files here with all of our decisions.
+
+900
+01:12:09,696 --> 01:12:11,856
+Those are now recorded in markdown format.
+
+901
+01:12:12,014 --> 01:12:13,856
+Those are in the end all the answers that I've made here.
+
+902
+01:12:13,998 --> 01:12:18,468
+So we can also like in future understand why we made certain decisions or which decisions we've made.
+
+903
+01:12:19,086 --> 01:12:24,176
+We have a very brief proposal which just outlines um yeah, whether it's a breaking change.
+
+904
+01:12:24,256 --> 01:12:28,196
+No, it's not, like none of the changes here will be breaking because we built something from scratch.
+
+905
+01:12:28,846 --> 01:12:33,056
+Why we're making this change, what change is just a brief summary and the capabilities.
+
+906
+01:12:33,326 --> 01:12:37,956
+A capability is now one spec file ultimately, so one piece of behavior.
+
+907
+01:12:38,382 --> 01:12:50,724
+These live here in the specs where we have a domain capability and that has some nested capabilities for what an asset is and how that behaves with a bunch of scenarios, requirements, scenarios, and so on.
+
+908
+01:12:50,976 --> 01:13:00,228
+Um, how this now should work in detail for all the different types of um yeah, domain models and rules that we may want to have here.
+
+909
+01:13:00,576 --> 01:13:12,964
+And here we have our glossary where it defines what an aggregate is, the asset types, what is what a project consists of, actions and outputs, how this works, ownership, terms we do not use.
+
+910
+01:13:13,390 --> 01:13:19,216
+So just some yeah, just a brief overview of what kinds of core terms our application consists of.
+
+911
+01:13:19,630 --> 01:13:28,656
+You can see user, asset, style, project, a font, editing instructions, so that we really have this ubiquitous language that everybody agrees to in the central glossary.
+
+912
+01:13:29,198 --> 01:13:38,816
+And now the typical workflow I have when having drafted such a change, yeah, such a piece of specs with open spec is obviously, especially for such a core change, you want to review that.
+
+913
+01:13:39,022 --> 01:13:44,896
+Um, for that, I also have a skill that in the end reviews my specification from multiple different angles.
+
+914
+01:13:45,230 --> 01:13:49,056
+Um, this is something I will do go through off-camera because the video is already quite long.
+
+915
+01:13:49,136 --> 01:13:53,956
+I think you, you got this kind of workflow, um, but the review would, in the end, just give me more such possible, uh.
+
+916
+01:13:54,350 --> 01:13:54,576
+yeah.
+
+917
+01:13:54,830 --> 01:13:58,016
+decisions I could make or possible changes.
+
+918
+01:13:58,016 --> 01:14:07,936
+it suggests to implement, because we really want to be clear that these markdown files and what's in there is super bulletproof and solid, and we want to stick with that.
+
+919
+01:14:08,096 --> 01:14:11,536
+because the core domain is something, everything else will depend.
+
+920
+01:14:11,536 --> 01:14:11,696
+on.
+
+921
+01:14:11,950 --> 01:14:17,696
+But I hope this already helped you a little bit to understand how carefully I'm really planning my changes with AI.
+
+922
+01:14:17,902 --> 01:14:26,576
+And I think this also helped you a lot to understand where the value of a modern developer nowadays comes from, because the implementation with AI Agent is it's free.
+
+923
+01:14:26,656 --> 01:14:28,656
+It's it's no bottleneck anymore.
+
+924
+01:14:28,816 --> 01:14:35,936
+Implementing feature takes 20 minutes nowadays, but only if everything is very carefully specified and thought of ahead of time.
+
+925
+01:14:36,142 --> 01:14:53,092
+And that is our job, to make sure the overall system, the back and our editing engine, our mobile app that all goes in the right direction, and that we have an app that is useful for real people, but also doesn't that that isn't over-engineered, that is extendable, that keeps the long-term vision in mind.
+
+926
+01:14:53,456 --> 01:14:58,500
+This is where we as developers can still shine, and I don't think this will change anytime soon.
+
+927
+01:14:58,830 --> 01:15:08,336
+AI is terrible at thinking about the long-term vision, the long-term picture of possible consequences decisions have that we make right now.
+
+928
+01:15:08,654 --> 01:15:15,296
+So this human intuition where things may matter in future is something we humans still have and the AI doesn't.
+
+929
+01:15:15,566 --> 01:15:20,896
+And if you enjoy this kind of format here and you want to learn about how I built this entire thing, then of course leave a follow if you didn't already.
+
+930
+01:15:21,136 --> 01:15:28,496
+I'm going to work on the project designs that I will also, of course, use AI for in order to generate that because I'm a developer, I am terrible at designing things.
+
+931
+01:15:28,656 --> 01:15:30,016
+Go to recommendation here.
+
+932
+01:15:30,176 --> 01:15:33,696
+If you want something unique, you have to think about how to make it unique.
+
+933
+01:15:33,856 --> 01:15:43,536
+You can't completely rely on AI skills there because the moment you want the AI to do the thinking for you, the result will always be the average result that any AI will give you.
+
+934
+01:15:43,616 --> 01:15:48,336
+Now, and that is something I've been playing around with recently, is this skill called UnSlop UI.
+
+935
+01:15:48,576 --> 01:15:49,456
+This is not my skill.
+
+936
+01:15:49,616 --> 01:15:57,856
+This is in the end a skill that takes these typical patterns AI likes to encode in generated designs, and it removes those patterns.
+
+937
+01:15:58,016 --> 01:16:02,336
+Simplistic and minimalistic, because that's also the kind of thing the app helps with.
+
+938
+01:16:02,416 --> 01:16:10,336
+It should in the end outsource all that that clutter you know from the other video editing apps to our server, to our AI that edits these videos.
+
+939
+01:16:10,496 --> 01:16:20,976
+Okay, I ended up iterating on those designs a little bit now after giving it actually multiple of my pictures, but I still want to share my main decision making here behind going from this round one here.
+
+940
+01:16:21,056 --> 01:16:23,456
+And let's be honest, they all look shit.
+
+941
+01:16:23,616 --> 01:16:27,696
+Definitely not going to be any of those variants that uh that I'm happy with.
+
