@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Stanford CME295 Transformers & LLMs \| Autumn 2026 \| Lecture 4 - Reinforcement Learning with LLMs](medias/JDSSH/) | Stanford Online | 2026-12-23 |
 | [AI and LLM Fundamentals for Java Developers Full Course (5.5 Hours)](medias/H3VD6/) | Java Brains | 2026-12-23 |
 | [The Outages and What They're Hiding…](medias/DVS3H/) | Neal K. Shah | 2026-12-23 |
 | [How I turned my app idea into a dependency graph - Watch me ship an app #2](medias/B162N/) | Philipp Lackner | 2026-12-23 |

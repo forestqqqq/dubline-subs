@@ -1,0 +1,4228 @@
+1
+00:00:06,030 --> 00:00:11,684
+大家好，欢迎来到 CME295 的第四讲。
+Hello everyone and welcome to lecture four of CME295.
+
+2
+00:00:12,814 --> 00:00:25,796
+今天是个非常特别的日子，因为我们要讨论目前非常流行的强化学习训练方法，
+特别是针对 LLM 后训练的领域。
+So today is a very special day because we'll be talking about reinforcement learning based training methods that are actually getting
+quite popular, especially when it comes to post-training LLMs.
+
+3
+00:00:26,702 --> 00:00:39,230
+今天的内容之所以特殊，是因为与之前的课程不同，这里会涉及一些数学内容，
+这也是为什么上次我们说所有基于 RL 的方法都要留到今天讲的原因。
+And the reason why today's session is a little bit special is because, contrary to the previous ones,
+there is going to be a little bit of math involved, which is why last time
+
+4
+00:00:39,230 --> 00:00:44,320
+今天的内容之所以特殊，是因为与之前的课程不同，这里会涉及一些数学内容，
+这也是为什么上次我们说所有基于 RL 的方法都要留到今天讲的原因。
+we said all the RL-based methods, we will just reserve them for today.
+
+5
+00:00:44,462 --> 00:00:45,412
+所以，今天就是那一天。
+So today is the day.
+
+6
+00:00:46,320 --> 00:00:49,092
+是的，我想先做个免责声明。
+And yeah, so I wanted to start with this disclaimer.
+
+7
+00:00:50,080 --> 00:01:02,916
+我想说的第二点是，我们将尝试先从直觉出发，然后再深入到严谨的数学。
+但请不要被那些复杂的公式吓到。
+And the second thing I wanted to say is we will try to start from intuition first and then stay rigorous on the math.
+But please don't be intimidated by the big formulas.
+
+8
+00:01:03,406 --> 00:01:05,123
+是的，我希望这会是一堂很好的课。
+Yeah, I hope it's going to be a good one.
+
+9
+00:01:06,766 --> 00:01:12,036
+接下来，我们将按惯例先回顾上次看到的内容。
+With that, we're going to start as usual by recapping what we saw last time.
+
+10
+00:01:13,102 --> 00:01:23,908
+如果你们还记得，上次我们讨论了 LLM 的训练，而训练 LLM 的第一步叫做预训练。
+So if you remember, last time we were talking about training LLMs, and the first step of training LLMs is called pre-training.
+
+11
+00:01:24,718 --> 00:01:31,332
+这一步旨在教会模型如何理解文本，如何理解代码。
+It is a step that is meant to teach the model how to understand text, how to understand code.
+
+12
+00:01:32,174 --> 00:01:37,860
+这一步通常涉及在海量数据上训练模型。
+And this step typically involves training your model on a lot of data.
+
+13
+00:01:38,350 --> 00:01:41,412
+我说的海量数据是指数万亿个 Token。
+By a lot of data I mean trillions of tokens.
+
+14
+00:01:42,414 --> 00:01:51,492
+因此，有很多工作是在寻找合适的配比，比如网页数据占多少，书籍数据占多少等等。
+So there's a lot of work around finding the right mixtures, how much
+web should it be in there, how much books should be in there, and so on.
+
+15
+00:01:52,558 --> 00:02:03,940
+这一步的损失函数是交叉熵损失，它旨在惩罚任何偏离模型需要预测的 Token 的行为。
+And the loss function for this one is the cross-entropy loss, which tries
+to penalize any deviation from the token that the model needs to predict.
+
+16
+00:02:04,110 --> 00:02:06,052
+所以这就是下一 Token 预测。
+So it's next token prediction.
+
+17
+00:02:06,990 --> 00:02:21,828
+我们还看到了一些新兴阶段，比如中期训练，它涉及更高质量的数据；还有长文本训练，
+它涉及在更长的上下文数据上训练模型。
+And we saw some emerging stages such as mid-training, which involves higher quality data, and also long context training,
+which involves training your model on longer context data as well.
+
+18
+00:02:22,798 --> 00:02:23,716
+所以这是第一步。
+So it's the first step.
+
+19
+00:02:24,590 --> 00:02:30,116
+我们看到的第二步叫做监督微调，也就是 SFT。
+The second step that we saw was called supervised fine-tuning, aka SFT.
+
+20
+00:02:31,118 --> 00:02:40,644
+在这一步中，我们试图让那个已经理解文本和代码的模型变得有用。
+And in this step, we're trying to take our model that understands text, that understands code, and tune it to be useful.
+
+21
+00:02:41,678 --> 00:02:42,880
+我说的“有用”是什么意思呢？
+So what do I mean by useful?
+
+22
+00:02:43,054 --> 00:02:50,052
+例如，如果你想要一个助手，你就会希望你的模型能回答问题。
+For instance, if you want to have an assistant, you would want your model to give answers to questions.
+
+23
+00:02:50,766 --> 00:02:55,332
+这就是人们使用 SFT 的例子之一。
+And that is one of the examples where people would use SFT4.
+
+24
+00:02:56,270 --> 00:03:09,060
+在损失函数方面，我们仍然使用交叉熵，只不过这里我们只尝试惩罚输出端 Token 预测的偏差。
+So in terms of the loss function, we still have the cross entropy, except here we're
+only trying to penalize deviations for token predictions that are on the output side.
+
+25
+00:03:09,838 --> 00:03:11,716
+所以它是针对输出的下一 Token 预测。
+So it's next token prediction, but for output.
+
+26
+00:03:13,614 --> 00:03:24,068
+在这一阶段结束时，我们的模型已经理解了文本，模型变得好用了，
+但在这里我们可能想要注入人类的偏好。
+At the end of this stage, our model, understands text, our model is useful, but here we may want to inject human preferences.
+
+27
+00:03:24,270 --> 00:03:27,972
+我们看到了这个第三步，叫做偏好微调。
+And we saw this third step called preference tuning.
+
+28
+00:03:28,974 --> 00:03:34,308
+这就是涉及我们今天要看到的基于 RL 方法的步骤。
+And this is the step that involves RL-based methods that we're going to see today.
+
+29
+00:03:35,246 --> 00:03:41,316
+我们之前没有看到关于具体损失公式的细节。
+We did not see any specifics about the exact loss formula.
+
+30
+00:03:41,998 --> 00:03:43,204
+所以我们今天就要看看这些内容。
+So we're going to see today.
+
+31
+00:03:44,320 --> 00:03:59,044
+我们看到的另一个方面是提升模型的推理能力，也就是推理，
+而这恰好也是通过这些基于 RL 的技术来实现的。
+And the other piece that we saw was the fact of increasing the model's reasoning capabilities, so reasoning,
+which also happens to be performed with these RL-based techniques.
+
+32
+00:03:59,822 --> 00:04:01,284
+我们今天也会看到这些内容。
+And we're also going to see that today.
+
+33
+00:04:03,086 --> 00:04:06,308
+这就是我们上次讲到的地方。
+And this is where we left off last time.
+
+34
+00:04:06,958 --> 00:04:21,476
+今天我们将重点关注最后这两个阶段，特别是强调我们如何推导出损失函数，
+因为目前我们还不知道损失函数是什么，看看我们该如何利用它。
+And today we're going to focus on these last two stages, and in particular, emphasize how we come up with the loss,
+which right now we don't know what the loss is, and see how we can use that.
+
+35
+00:04:23,982 --> 00:04:24,420
+好的。
+Cool.
+
+36
+00:04:25,934 --> 00:04:38,756
+我想再次声明一下，这些方法通常涉及复杂的数学，不仅是这堂课，
+如果你去读相关的论文也是如此。
+I want to again have a big disclaimer here that these methods they're typically mathematically involved, not just for this lecture,
+but if you were to read papers on that topic.
+
+37
+00:04:39,502 --> 00:04:47,264
+所以如果你觉得内容太多，这里有一些建议的应对步骤。
+And so if you feel like it's too much, here is the proposed steps for remediation.
+
+38
+00:04:47,344 --> 00:04:52,708
+第一，关注为什么需要某些特定内容背后的直觉。
+So first one, focus on the intuition on why a certain thing is needed.
+
+39
+00:04:53,358 --> 00:05:00,932
+第二，如果你不熟悉某些公式或符号，确保去复习一下它们。
+Second one is if there are formulas or symbols that you are not familiar with, just make sure to review them.
+
+40
+00:05:01,358 --> 00:05:05,156
+第三，就是从基本原理出发去解读公式。
+And then the third one is just to interpret the formulas from first principle.
+
+41
+00:05:07,022 --> 00:05:19,268
+我其实还有第二个声明，那就是除了这些，不同论文往往会选择不同的惯例。
+And I actually have a second disclaimer, which is that on top of all of that,
+papers they tend to choose conventions that are different from one paper to another.
+
+42
+00:05:19,662 --> 00:05:21,828
+所以这可能会增加混淆。
+So that may add to the confusion.
+
+43
+00:05:22,510 --> 00:05:26,788
+比如，我们接下来要讨论奖励。
+So we'll see that for instance, we're going to talk about rewards.
+
+44
+00:05:27,374 --> 00:05:35,908
+奖励通常记作 R，但在某些论文中，R 也可能代表比例，即概率的比例。
+Rewards are usually noted R, but sometimes in papers, R could also mean a ratio, ratio of probabilities.
+
+45
+00:05:37,006 --> 00:05:42,852
+所以为了确保我们能正确区分它们，在本课程中我们将把它们记作 rho。
+So here to make sure we distinguish them properly, we will note them row in this class.
+
+46
+00:05:44,014 --> 00:05:48,100
+第二个是策略，我们将看看什么是策略。
+Second one is the policy, and we will see what a policy is.
+
+47
+00:05:49,264 --> 00:05:52,464
+有几种不同类型的策略。
+There are several kinds of policy.
+
+48
+00:05:52,750 --> 00:05:58,244
+是旧策略，还是参考策略，有时这些符号也会混用。
+Is it the old policy, is it the reference policy, and sometimes these notations are also mixed.
+
+49
+00:05:59,502 --> 00:06:10,756
+第三点要提醒的是，到目前为止我们一直专注于最小化损失函数，我们将损失函数记为 L。
+And then the third one to call out is that so far we've been focusing on minimizing a loss function, and we noted the loss function L.
+
+50
+00:06:12,462 --> 00:06:27,744
+嗯，在这里大部分时间我们想要最大化某些量，但问题是有时这些量也被记作 L，
+你通常会认为它是损失，但只要确保你知道你想做什么就行。
+Well, here most of the time we want to maximize quantities, but the problem is sometimes these quantities are also noted L,
+which usually you think of as being a loss, but just make sure that you know you know what you want to do.
+
+51
+00:06:27,984 --> 00:06:29,764
+你是想最小化还是想最大化？
+Do you want to minimize or want to maximize?
+
+52
+00:06:30,158 --> 00:06:31,748
+所以这也是需要记住的另一件事。
+So that's also another thing to keep in mind.
+
+53
+00:06:34,766 --> 00:06:35,236
+好的。
+Cool.
+
+54
+00:06:35,950 --> 00:06:39,140
+好了，既然说到这里，我们开始吧。
+Well, with all of that said, let's start.
+
+55
+00:06:39,598 --> 00:06:44,356
+我想先从强化学习是什么的复习开始。
+And I wanted to first start with the refresher on what reinforcement learning is.
+
+56
+00:06:45,262 --> 00:07:01,584
+我不确定你们中是否有人上过强化学习相关的课程，但从宏观层面来说，它的运作方式是：
+你有一个智能体与处于给定状态的环境进行交互。
+So I'm not sure if any of you has ever taken a reinforcement learning-based class, but at a very high level,
+the way it works is you have an agent that is interacting with an environment that is in a given state.
+
+57
+00:07:01,984 --> 00:07:06,704
+它在思考采取什么动作才能进入另一个状态。
+and that wonders what action to take to go to another state.
+
+58
+00:07:07,950 --> 00:07:17,764
+它尝试决定采取哪个动作的方法是利用策略。
+So the way it tries to decide on which action to take is something that is leveraging a policy.
+
+59
+00:07:18,382 --> 00:07:22,020
+Pi theta 通常是它的表示方法。
+So pi theta is typically how it's denoted.
+
+60
+00:07:23,504 --> 00:07:29,284
+在智能体执行动作后，它会收到奖励。
+And after the agent performs an action, it receives a reward.
+
+61
+00:07:30,606 --> 00:07:37,956
+强化学习问题的目标是最大化智能体收集到的奖励总和。
+And the goal of RL-based problems is to maximize the sum of rewards that your agent is collecting.
+
+62
+00:07:39,630 --> 00:07:45,092
+现在你可能会想，这跟 LLM 有什么关系？
+Now you may be wondering, well, how does that have to do with LLMs?
+
+63
+00:07:45,934 --> 00:07:50,340
+所以这里我们要看看这些概念是如何对应到 LLM 世界的。
+So here we're going to see a little bit how things map to the LLM world.
+
+64
+00:07:50,944 --> 00:08:02,624
+这里的智能体就是 LLM，它把某些输入作为状态，并尝试决定下一步做什么。
+So the agent here is the LLM that takes some input as a state and tries to decide what to do next.
+
+65
+00:08:02,862 --> 00:08:05,024
+也就是决定下一个采样什么 Token。
+So what token to sample next.
+
+66
+00:08:05,294 --> 00:08:06,692
+所以动作就是一个 Token。
+So the action is a token.
+
+67
+00:08:08,624 --> 00:08:20,356
+为了决定下一个 Token 是什么，它所做的是依赖于给定输入时输出的概率分布。
+And in order to decide what token to go next to, what it does is it
+relies on the probability distribution that it outputs given an input.
+
+68
+00:08:20,878 --> 00:08:23,744
+所以这里这个会被记作 Pi theta。
+And so here that one will be noted pi theta.
+
+69
+00:08:24,174 --> 00:08:26,224
+回到我们上次用的符号。
+So back to the notation last last time.
+
+70
+00:08:26,304 --> 00:08:30,116
+这就是 pi 的来源，pi 代表策略。
+So this is where the pi is coming from, pi as in policy.
+
+71
+00:08:31,694 --> 00:08:32,996
+它收集奖励。
+And it collects rewards.
+
+72
+00:08:34,957 --> 00:08:42,308
+这里需要注意的一点是，定义 Token 级别的奖励可能会很有挑战性。
+So one note here is that it can be challenging to define token level rewards.
+
+73
+00:08:43,308 --> 00:08:54,340
+所以很多时候，我们遇到的这种设置不是在 Token 级别，而是在响应级别或完成级别。
+So a lot of the time we will also encounter this setup not at the token level, but at the response level or at the completion level.
+
+74
+00:09:12,686 --> 00:09:15,812
+然后作为结果，你会得到一个奖励。
+And then as a result of that, you will get a reward.
+
+75
+00:09:18,030 --> 00:09:21,156
+所以我们要花几分钟讲讲奖励部分。
+So we're going to spend a few minutes on the rewards part.
+
+76
+00:09:21,902 --> 00:09:28,932
+我知道我们上次花了大概 10 分钟在不同场景下讨论过这个。
+And I know we spent maybe 10 minutes last time talking about this in different settings.
+
+77
+00:09:29,102 --> 00:09:31,652
+所以这里我只想总结一下我们看到的内容。
+So here I just want to summarize what we saw.
+
+78
+00:09:33,568 --> 00:09:45,956
+为了量化一个响应有多好，你通常面临两种不同类别的状况。
+So, in order for you to quantify how good a response is, you actually
+have typically two different categories of situations you can be in.
+
+79
+00:09:47,214 --> 00:09:57,636
+第一类情况是答案没有绝对的地面真值，实际上判断你的答案会稍微主观一些。
+The first one, the first category, is where there is no absolute ground truth to the answer,
+where actually judging your answer is a little bit more subjective.
+
+80
+00:09:58,766 --> 00:10:18,084
+这就是我们在偏好微调案例中看到的，我们可以有人类偏好，
+试图给那些语气更好的响应提高排名，而不是语气较差的响应。
+And this is where we saw in the preference tuning case where we could have human preferences that try to uprank, let's say,
+responses that have, let's say, a better tone compared to ones that have a worse tone.
+
+81
+00:10:19,278 --> 00:10:22,308
+这是你通常会建模的东西。
+And this is something that you would typically model.
+
+82
+00:10:23,310 --> 00:10:40,644
+你会用奖励模型来建模，利用我们上次看到的 Bradley-Terry 公式，
+这是一种以成对的方式表达损失并训练奖励模型的方法。
+You would model with a reward model that leverages what we saw last time, the Bradley-Terry formulation,
+which is a way to express your loss in a pairwise fashion and train a reward model.
+
+83
+00:10:42,062 --> 00:10:55,876
+所以这里，第一类情况是：你没有地面真值，你试图找出一个量化响应好坏的方法，
+例如通过人类偏好，并且你会使用 Bradley-Terry 公式。
+So here, the first category is: you don't have a ground truth, and you try to come up with a way to quantify how good responses are,
+for instance, with human preferences, and you would use the Bradley -Terry formulation.
+
+84
+00:10:56,688 --> 00:11:08,004
+这些方法被称为 RLHF，因为你会使用人类反馈来量化响应的好坏。
+And these methods would be called RLHF, because you would use human feedback as a way to quantify how good the responses are.
+
+85
+00:11:10,542 --> 00:11:23,652
+然后你能面临的第二个大类情况是，你可以通过可验证的方式判断你的答案是否正确。
+And then the second big category of situations you can be into is where
+you can actually verifiably tell if your answer is correct or not.
+
+86
+00:11:24,366 --> 00:11:40,772
+这里的一些例子可以是，如果你想解决一个数学问题，你知道答案是什么；
+或者如果你想写一段软件，你知道你的解决方案是否正确，比如它是否通过了测试用例。
+And so here some examples of situations could be, you know, if you want to solve a math problem, you know what the solution is,
+or if you want to write a piece of software, you know if your solution is correct or not, if let's say it passes the test cases.
+
+87
+00:11:42,350 --> 00:11:48,932
+所以你有一种确定性的方法来检查你的答案是否正确。
+So you have a deterministic way to check whether your answer is correct or not.
+
+88
+00:11:49,870 --> 00:11:58,852
+所以你也会发现这些方法被称为 RLVR，即带有可验证奖励的强化学习。
+And so these methods you will also find them under the name RLVR, reinforcement learning with verifiable rewards.
+
+89
+00:12:00,558 --> 00:12:07,012
+这些通常属于推理领域，比如数学问题和编程问题。
+And these are typically in the field of reasoning, so math problems and coding problems.
+
+90
+00:12:09,422 --> 00:12:17,892
+这就是你可以获得奖励的方式，它更多是在完成级别，而不是 Token 级别，是在完成级别。
+So this is how you can have your rewards, and so it would be more at
+the completion level, not at the token level, at the completion level.
+
+91
+00:12:20,238 --> 00:12:32,452
+基于这个奖励的定义，你可能想要微调模型的参数，以最大化你获得的奖励。
+So given this definition of reward, you may want to tweak the parameters of your model to maximize the rewards that you're getting.
+
+92
+00:12:33,198 --> 00:12:42,128
+回到我们上周看到的例子，在偏好微调的情况下，你的目标是让模型符合人类的偏好。
+So coming back to the examples that we saw last week, in the preference tuning case,
+what you want is to align your model with human preferences.
+
+93
+00:12:42,208 --> 00:12:48,996
+所以你会先给出一个提示词，然后用你的 LLM 生成一个补全。
+So you would start with a prompt, and then you would generate a completion with your LLM.
+
+94
+00:12:50,478 --> 00:13:04,420
+接着，针对你生成的补全，你会把提示词和补全输入到一个冻结的奖励模型中，
+它会告诉你相对于提示词而言，这个答案好不好。
+And then given the completion that you would generate, you would pass in the prompt and the completion into a reward model that is
+frozen that tells you whether the answer is good or not with respect to the prompt.
+
+95
+00:13:05,326 --> 00:13:18,884
+根据奖励模型的反馈，你会调整 LLM 的参数，目的是最大化它生成的奖励，也就是期望奖励。
+And depending on how the reward model responds, you would tweak the parameters of
+your LLM in order to maximize the rewards, the expected rewards that it is generating.
+
+96
+00:13:20,654 --> 00:13:33,460
+这就是偏好微调的情况。推理情况也是类似的，当你有一个可能是推理提示词或代码提示词时，
+这里有一种确定性的方法来评估答案的质量。
+So this is the preference tuning case, and you have similarly for the reasoning case,
+when you have a prompt that is maybe more of a reasoning prompt or a coding prompt,
+
+97
+00:13:33,460 --> 00:13:39,408
+这就是偏好微调的情况。推理情况也是类似的，当你有一个可能是推理提示词或代码提示词时，
+这里有一种确定性的方法来评估答案的质量。
+and here you have a deterministic way to evaluate the quality of your answer.
+
+98
+00:13:39,534 --> 00:13:52,288
+所以在这里你只会看最终答案，并利用它来调整 LLM 的参数，也就是这里的策略。
+And so here you would only look at the final answer, and you would use that
+in order to tweak the parameters of your LLM, which is here your policy.
+
+99
+00:13:55,438 --> 00:13:58,288
+好了，现在我们讲完了设定。
+Okay, so now we talked about the setting.
+
+100
+00:13:58,368 --> 00:14:06,052
+现在让我们进入数学部分。是的，问题是完整响应的概率会不会非常低？
+Now let's go into the math. Yeah, So the question is would the probability of a full response be very low?
+
+101
+00:14:06,350 --> 00:14:07,968
+呃，是的，确实会。
+Uh yes, indeed it would.
+
+102
+00:14:08,128 --> 00:14:12,516
+这就是为什么人们使用对数来获得一定的数值稳定性。
+That is the reason why people use logarithm in order to have some numerical stability.
+
+103
+00:14:12,608 --> 00:14:13,476
+没错，很好的观点。
+But yeah, great point.
+
+104
+00:14:14,894 --> 00:14:15,140
+是的。
+Yep.
+
+105
+00:14:17,008 --> 00:14:20,688
+所以问题是，你每次生成补全时都需要人类参与吗？
+So the question is do you need a human every time you generate a completion?
+
+106
+00:14:20,848 --> 00:14:27,488
+答案是否定的，这就是为什么你实际上要先训练一个奖励模型。
+So the answer is no, which is the reason why you're actually training a reward model firsthand.
+
+107
+00:14:28,526 --> 00:14:30,308
+你是在人类偏好上训练它的。
+You're training it at human preferences.
+
+108
+00:14:31,278 --> 00:14:37,540
+你之所以这样做，是因为你不希望每次生成补全时都有人类在其中参与。
+And the reason why you're doing that is because you don't want to have a human in the loop every time you generate a completion.
+
+109
+00:14:37,998 --> 00:14:48,608
+你会的做法是，对你生成的任何响应都使用那个奖励模型，利用奖励模型来评估响应的好坏。
+And what you would do is to use that reward model for any responses that you're generating,
+and you're using that reward model in order to assess how good the response is.
+
+110
+00:14:48,768 --> 00:14:52,772
+所以没错，你实际上并没有在这一环中利用人类。
+So yeah, you are actually not leveraging humans in this loop.
+
+111
+00:14:55,662 --> 00:14:56,324
+好的，完美。
+Okay, perfect.
+
+112
+00:14:57,262 --> 00:15:10,128
+所以我刚才说，让我们进入数学部分。在这里，我们的目标函数是最大化你获得的期望奖励。
+So I was saying let's go into the math. So here our objective function is to maximize the expected rewards that you're getting.
+
+113
+00:15:10,766 --> 00:15:31,716
+用数学术语来说，你想做的是找到模型的参数 theta，使得目标函数最大化，
+即当你从你的策略中采样轨迹时，奖励的期望值。
+So in mathematical terms, what you want to do is to find parameters theta of your model that maximize the objective function,
+which is the expectation of rewards, as you're sampling trajectories from your policy.
+
+114
+00:15:31,728 --> 00:15:34,020
+Pi theta，也就是你的模型。
+pi theta, which is your model.
+
+115
+00:15:36,174 --> 00:15:38,884
+我知道你们在想什么。
+And so I know what you're thinking.
+
+116
+00:15:41,102 --> 00:15:50,084
+在机器学习中，当你想要优化一个目标函数时，通常你想要得到的是梯度，因为你想进行更新。
+In machine learning, when you want to optimize an objective function, typically
+what you want to get is the gradient, because you want to perform your updates.
+
+117
+00:15:50,608 --> 00:15:57,568
+所以我们要解决的第一个问题是，如何获取这个目标函数的梯度？
+So the first question that we want to tackle here is how do you get the gradients of this objective?
+
+118
+00:15:58,830 --> 00:16:04,836
+我知道我们很多人来自不同的背景，我想确保我们使用的是相同的语言。
+And so I know a lot of us are coming from different backgrounds, and I want to make sure we're speaking the same language.
+
+119
+00:16:05,678 --> 00:16:08,836
+所以简单回顾一下梯度。
+So a little refresher on gradients.
+
+120
+00:16:10,606 --> 00:16:20,996
+你可以把梯度看作是获取最陡峭上升方向和大小的一种方式。
+You can think of gradients as a way for you to get the direction and the magnitude of the steepest increase.
+
+121
+00:16:22,734 --> 00:16:34,596
+在 1D 情况下，如果你的函数输入 x 只是一个数字，你们都知道导数。
+So in the 1D case where your function has an input x that is just one number, you all know the derivative.
+
+122
+00:16:35,182 --> 00:16:43,236
+所以如果导数是正的，这意味着随着 x 的增加，你的函
+数也会增加；如果是负的，则随着 x 的减少，函数增加。
+So if the derivative is positive, what that means is your function
+increases as x increases, if it's negative, it increases as x decreases.
+
+123
+00:16:45,582 --> 00:16:51,652
+那么，针对 n 维情况的推广就是梯度。
+So the generalization of that for the n-dimensional case is the gradient.
+
+124
+00:16:52,462 --> 00:17:05,124
+在这种情况下，f 的梯度就是该函数相对于输入 x 所有维度的偏导数，而 x 是在 Rn 中的。
+And the gradient of f in this case is the partial derivative of that
+function with respect to all the dimensions of your input x, which is in Rn.
+
+125
+00:17:08,781 --> 00:17:09,892
+大家对这个都清楚了吗？
+Are we all good on this?
+
+126
+00:17:10,733 --> 00:17:11,008
+好的。
+Okay.
+
+127
+00:17:11,598 --> 00:17:23,044
+既然如此，让我们回到最初的问题，也就是我们要
+最大化一个目标函数，而我们要做的就是计算梯度。
+So with that being said, let's go back in to our original problem, which is we have an objective function to maximize,
+and what we want to do is to compute the gradient.
+
+128
+00:17:23,950 --> 00:17:27,328
+那我就直接把它算出来。
+And so I will just do that.
+
+129
+00:17:28,782 --> 00:17:37,156
+所以我们想要最大化的是期望奖励。
+So what we want is for us to maximize the expected rewards.
+
+130
+00:17:37,902 --> 00:17:45,892
+用数学术语来说，这意味着我们要最大化奖励
+and so in mathematical terms, what that means is we want to maximize the rewards
+
+131
+00:17:51,598 --> 00:17:54,980
+使得轨迹是从你的策略中采样的。
+such that the trajectory is sampled from your policy.
+
+132
+00:17:55,854 --> 00:17:58,564
+所以这正是幻灯片上表达的意思。
+So this is exactly what uh what is on the slide means.
+
+133
+00:18:00,302 --> 00:18:13,568
+如果你想对它求梯度，那么你只需要计算积分符号中间的内容。
+And so if you want to take the gradient of that, well you would just compute what is in between the integral.
+
+134
+00:18:13,728 --> 00:18:15,172
+所以你要做的就是
+So what you would do is
+
+135
+00:18:18,542 --> 00:18:21,296
+先思考一下，什么是 theta 的函数。
+Just wonder for a second what is a function of theta.
+
+136
+00:18:21,536 --> 00:18:22,896
+那么 r 是 theta 的函数吗？
+So is r a function of theta?
+
+137
+00:18:23,056 --> 00:18:24,036
+不，它是冻结的。
+No, it is frozen.
+
+138
+00:18:24,656 --> 00:18:27,456
+Pi theta 是 theta 的函数吗？
+Is pi theta a function of theta?
+
+139
+00:18:28,046 --> 00:18:28,484
+是的。
+Yes.
+
+140
+00:18:29,486 --> 00:18:34,180
+所以你要做的其实是把梯度放进去。
+So what you would do is actually go and put the gradient in there.
+
+141
+00:18:35,246 --> 00:18:42,096
+当然，你假设了一些正则性条件成立。
+And of course, you have like some regularity that you assume is in place.
+
+142
+00:18:44,430 --> 00:18:45,444
+好的，数学技巧。
+Okay, mathematical trick.
+
+143
+00:18:46,190 --> 00:18:49,296
+Pi theta 的梯度是什么？
+What is the gradient of pi of theta?
+
+144
+00:18:49,856 --> 00:18:59,620
+你可能知道，一个函数的对数的梯度是该函数梯度除以该函数。
+So you may know that the gradient of log of a function is the gradient of that function over that function.
+
+145
+00:19:01,070 --> 00:19:02,336
+这是一个数学结果。
+So that's a mathematical result.
+
+146
+00:19:03,470 --> 00:19:13,284
+这意味着一个函数的梯度等于该函数对数梯度乘以该函数。
+So what that means is that the gradient of a function is equal to the gradient of the log of that function times that function.
+
+147
+00:19:14,990 --> 00:19:25,284
+所以这里等于 Pi theta 的对数梯度乘以 Pi theta。
+So here this is equal to the gradient of the log of pi theta times pi theta.
+
+148
+00:19:28,878 --> 00:19:30,656
+那这意味着什么呢？
+And so what does that mean?
+
+149
+00:19:32,334 --> 00:19:35,620
+我把所有内容重写一遍，好让大家思路清晰。
+I'm going to just rewrite everything so that we're all clear.
+
+150
+00:19:38,606 --> 00:19:55,136
+所以它是 r tau 乘以 Pi theta 的对数梯度乘以 Pi theta，然后对 d tau 积分。
+So it's integral of r tau, gradient of log of pi theta pi theta of tau and d tau.
+
+151
+00:19:57,038 --> 00:19:59,556
+所以这其实就是
+So this is nothing else.
+
+152
+00:20:03,086 --> 00:20:31,136
+这就是你的奖励的期望值，乘以 Pi theta 的对数梯
+度，其中 tau 是从参数为 theta 的策略中采样的。
+This is nothing else than the expected value of your rewards, times the gradient of the logarithm of pi theta,
+where tau is sampled from your policy of parameters.
+
+153
+00:20:31,136 --> 00:20:31,456
+theta。
+theta.
+
+154
+00:20:35,694 --> 00:20:37,136
+大家对这个数学推导没意见吧？
+Does everyone agree with the math?
+
+155
+00:20:37,296 --> 00:20:37,696
+是的。
+Yes.
+
+156
+00:20:39,056 --> 00:20:41,456
+那么问题是，你是怎么引入对数的？
+So the question is how did you introduce the log?
+
+157
+00:20:41,696 --> 00:21:00,736
+我只是利用了这样一个事实：一个函数（假设是 theta）对数的梯度，
+等于该函数的梯度除以该函数本身。
+So I just used the fact that the gradient of the log of a function, let's say a theta,
+is equal to the gradient of that function over that function.
+
+158
+00:21:01,134 --> 00:21:03,108
+所以这只是一个数学恒等式。
+So it's just a mathematical identity.
+
+159
+00:21:07,086 --> 00:21:07,776
+是的，没错。
+Yes, exactly.
+
+160
+00:21:08,016 --> 00:21:11,396
+所以我们做的就是把它放这里。
+So what we did is we just put that here.
+
+161
+00:21:14,382 --> 00:21:15,204
+是的，没错。
+Yes, exactly.
+
+162
+00:21:17,856 --> 00:21:18,256
+太棒了。
+Great.
+
+163
+00:21:18,446 --> 00:21:19,748
+大家对这个数学推导没意见吧？
+Does everyone agree with the math?
+
+164
+00:21:23,662 --> 00:21:24,452
+好的，没问题。
+Okay, cool.
+
+165
+00:21:25,678 --> 00:21:34,724
+我之所以在黑板上推导数学公式，并不是因为我喜欢在黑板上写字，虽然我确实喜欢，
+但在这里你们会经常看到这个公式。
+So the reason why I'm doing the math on the blackboard is not because I like writing on the blackboard, but I mean I do,
+but here you will see this formula quite a lot.
+
+166
+00:21:35,470 --> 00:21:38,564
+而且了解这个公式的来源非常重要。
+And it's just important to know where this comes from.
+
+167
+00:21:40,174 --> 00:22:01,348
+这意味着，目标函数的梯度会激励你的模型增加那些获得正奖励的动作的概率，
+并降低那些获得负奖励的动作的概率。
+And so, what that means is that the gradient of your objective function is incentivizing your model to increase probabilities of
+actions that have a positive reward and decrease the probability of actions that have a negative reward.
+
+168
+00:22:05,838 --> 00:22:11,684
+那么问题是，tau tilde pi theta 中的波浪号是什么意思？
+So a question is what does the tilde in the tau tilde pi of theta mean?
+
+169
+00:22:11,982 --> 00:22:21,380
+这意味着你是从由参数 theta 的策略给出的概率分布中采样轨迹。
+So that means that you're sampling your trajectory from the probability distribution given by your policy of parameters theta.
+
+170
+00:22:21,902 --> 00:22:23,844
+所以波浪号的意思就是“从……中采样”。
+So tilde means sampled from.
+
+171
+00:22:28,942 --> 00:22:32,832
+我再重复一遍直观理解。
+So again, I will just repeat the intuition.
+
+172
+00:22:32,992 --> 00:22:49,072
+从这个公式中你可以得出结论：如果奖励是正的，梯度就会激励你的模型增加这类动作的概率。
+So, what you can take away from this formula is that if the reward is positive, the
+gradient will incentivize your model to increase the probability of such actions.
+
+173
+00:22:49,230 --> 00:22:57,092
+并且它会激励你的模型降低那些获得负奖励的动作的概率。
+and it will incentivize your model to decrease the probability of actions that have a negative reward.
+
+174
+00:23:00,046 --> 00:23:09,380
+好，基于此，有一件小事我想告诉你们，那就是我们是按照轨迹来讨论的。
+Okay, so based on that, there's one little thing that I want to tell you about, which is that we talked in terms of trajectories.
+
+175
+00:23:10,606 --> 00:23:28,068
+在 LLM 的情况下，我们通常的做法是，首先有一组提示词 X，
+然后根据这些提示词从我们模型的策略中采样出响应。
+And in the LLM case, what we typically do is we first have a set of prompts, the X's,
+and then we sample the responses from the policy of our model given these prompts.
+
+176
+00:23:30,254 --> 00:23:47,952
+之所以我们只做了从 pi theta 采样 tau，只是因为我不想让黑板上的内容变得更混乱，
+但请把期望理解为对提示词的期望，然后再对给定这些提示词的响应求期望。
+So the reason why we only did the tau sample from pi theta is just because I didn't want to make it more confusing on the blackboard,
+but just think of expectations as being over prompts and then over responses given these prompts.
+
+177
+00:23:50,542 --> 00:23:57,988
+好，现在你们可能会想，根据我们看到的这些，该如何更新模型的权重？
+Okay, so now you may wonder when how can you update the weights of your model given what we saw?
+
+178
+00:23:58,990 --> 00:24:13,156
+在这里，我们会有一个提示词 X，并根据输入 X 从我们的 LLM 中采样出一个补全 Y。
+So here what we would do is we would have a prompt X and we would generate a completion Y sampled from our LLM given the input X.
+
+179
+00:24:14,862 --> 00:24:31,232
+我们会评估与提示词和响应相关的奖励，然后计算
+梯度，也就是我们看到的 r 乘以 pi 对数的梯度。
+What we would do is we would evaluate the reward that is associated with the prompt and the response,
+and then we would compute the gradient, which we saw is r times the gradient of the log of pi.
+
+180
+00:24:31,726 --> 00:24:33,700
+这就是幻灯片上显示的准确内容。
+And so here's exactly what's on the slide.
+
+181
+00:24:36,078 --> 00:24:37,764
+然后你就会更新你的参数。
+And then you would update your parameters.
+
+182
+00:24:38,766 --> 00:24:51,392
+你们可能熟悉梯度下降，即 theta 减去……但在这里，我们想要最大化目标函数，
+我们希望我们的模型能生成高奖励。
+So you may be familiar with gradient descent, so it's theta minus, but here we want to maximize the objective,
+we want to maximize our model, generating high rewards.
+
+183
+00:24:51,472 --> 00:24:57,636
+所以这里实际上是 theta 加 alpha 乘以梯度，因为这是梯度上升。
+So here it's actually theta plus alpha times the gradient, because it's gradient ascent.
+
+184
+00:25:00,590 --> 00:25:16,832
+我想说的一点是，与预训练和 SFT 不同，这里我们
+需要始终生成回复，因为我们处于同策略设置中；
+So, one thing that I want to say is that, contrary to pre-training, contrary to SFT,
+here we need to always generate the response because here we're in an on-policy setting;
+
+185
+00:25:16,912 --> 00:25:22,500
+我们生成回复，然后对模型生成的回复进行更新。
+we're generating the response and then performing the update on the response generated by the model.
+
+186
+00:25:22,740 --> 00:25:25,444
+它不是固定的回复，而是由模型生成的。
+It is not a fixed response, it is generated by the model.
+
+187
+00:25:26,542 --> 00:25:33,312
+所以问题在于，每次你想进行更新时，都要让模型生成回复。
+So the problem with that is you're asking your model to generate responses every time you want to make an update.
+
+188
+00:25:34,734 --> 00:25:37,156
+而这一步的开销非常大。
+And that step is very expensive.
+
+189
+00:25:38,222 --> 00:25:48,708
+你无法并行化它，因为你需要问模型，好，下一个 token 是什么，
+然后你拿到那个 token 再问下一个 token 是什么，你得一个接一个地生成这些回复。
+You cannot parallelize it because you need to ask your model, okay, what is the next token,
+and then you take that token and you ask what is the next token, and one at a time you're generating these responses.
+
+190
+00:25:50,830 --> 00:26:05,636
+所以，我想告诉你们一个人们可以用来限制生成补全次数的方法。
+And so, one thing that I want to tell you is a method that people can use
+in order to limit the number of times they need to generate completions.
+
+191
+00:26:09,070 --> 00:26:10,532
+我想把它写下来。
+And I want to write that down.
+
+192
+00:26:14,158 --> 00:26:25,412
+所以这里我们所说的，是当轨迹从当前策略采样时，我们希望最大化期望奖励。
+So here, what we're saying is that we want to maximize the expected rewards when the trajectory is sampled from the current policy.
+
+193
+00:26:26,702 --> 00:26:28,068
+所以我们想最大化这个。
+So we want to maximize this.
+
+194
+00:26:32,814 --> 00:26:51,936
+所以我们想最大化当 tau 从当前策略采样时 R 的 tau 的期望值，
+也就是 R 的 tau pi theta 的 tau d tau 的积分。
+So we want to maximize the expectation of R of tau when R, sorry, when tau is sampled from the current policy,
+which is equal to the integral of R of tau pi.
+
+195
+00:26:52,256 --> 00:26:56,176
+theta 的 tau d tau。
+theta of tau d tau.
+
+196
+00:26:57,696 --> 00:27:23,616
+但另一种写法可以是说，如果我们有一个，假设是另一个固定的策略 tau fixed，
+我们可以通过让这个变成 pi theta fixed 的函数来表示这个量。
+But another way of writing this could be to say, if we have, let's say, another policy tau fixed,
+we could express this quantity as a function of tau fixed by letting this be popped.
+
+197
+00:27:23,616 --> 00:27:23,776
+向上。
+up.
+
+198
+00:27:23,936 --> 00:27:37,732
+所以这里我们做 pi theta 的 tau 除以 pi theta fixed 的 tau 乘以 pi theta fixed
+So here we do pi theta of $\tau$ over pi theta fixed }}$ of $\tau$ times pi theta fixed
+
+199
+00:27:42,062 --> 00:28:13,028
+的 tau d tau，这等于 R 的 tau 乘以 pi theta 的 tau 除以 pi theta fixed 的 tau 的期望
+值，其中 tau 是从 pi theta fixed 采样出来的。
+}}$ of $\tau$ d tau, which is equal to the expectation of $r$ of $\tau$ times pi theta of
+$\tau$ over pi theta fixed }}$ of $\tau $, where $\tau$ is sampled from pi theta fixed.
+
+200
+00:28:15,310 --> 00:28:16,772
+所以我想强调一下。
+So I want to just highlight.
+
+201
+00:28:19,630 --> 00:28:40,836
+所以我们从最大化当 tau 从 pi theta 采样时某个量的期望值，转变为最大化一个量，
+该量从具有固定参数的策略中采样轨迹。
+So we went from maximizing the expected value, when tau is sampled from pi theta of a quantity, over to a quantity,
+which samples the trajectory from a policy of fixed, like, given parameters.
+
+202
+00:28:43,310 --> 00:28:44,996
+那我为什么要这样做呢？
+So why did I do that?
+
+203
+00:28:46,510 --> 00:28:53,444
+让我们假设一下，我们厌倦了每次想进行更新时都要生成补全。
+So let's imagine for a second that we're tired of always generating completions every time we want to perform an update.
+
+204
+00:28:54,574 --> 00:28:59,012
+假设我们只生成一次补全。
+Let's assume we generate completions, let's say once.
+
+205
+00:29:01,038 --> 00:29:08,676
+然后我们利用那一次生成的补全来进行更新。
+and then we perform updates using the completions of that one time.
+
+206
+00:29:10,030 --> 00:29:23,908
+但是通过用当前策略的概率除以固定策略的概率这一比例，来重新加权给定轨迹的奖励。
+but by re-weighting the rewards for a given trajectory with the ratio
+of the probability of your current policy over your fixed policy.
+
+207
+00:29:26,254 --> 00:29:30,780
+我之所以这样写，是因为有时我们不想总是这样做。
+So the reason why I wrote that is because sometimes we don't want to always do that.
+
+208
+00:29:30,896 --> 00:29:42,468
+我们希望有一个固定的策略只做一次，然后通过重新加权
+各项来使其在数学上依然有效，因为这才是我们关心的。
+We want to have a fixed policy that does that once, and then just reweight the terms
+in a way that makes it still mathematically valid because this is what we care about.
+
+209
+00:29:46,606 --> 00:29:57,408
+所以，我想补充一点，这个项被称为重要性采样比例。
+So, one thing that I want to add is this term is called importance sampling ratio.
+
+210
+00:29:58,734 --> 00:29:58,948
+是的。
+Yes.
+
+211
+00:30:00,462 --> 00:30:02,596
+所以问题是，我不明白它的好处。
+So the question is, I don't get the benefits.
+
+212
+00:30:03,022 --> 00:30:04,928
+我们仍然在计算 pi theta 的 tau。
+We're still computing pi theta of tau.
+
+213
+00:30:05,102 --> 00:30:06,084
+那好处是什么？
+Like what is the benefit?
+
+214
+00:30:06,382 --> 00:30:14,820
+所以诀窍在于，评估策略与生成展开是不同的。
+So the the trick is evaluating the policy is different with generating a rollout.
+
+215
+00:30:15,758 --> 00:30:23,168
+因为在评估策略时，你是并行输入所有内容并计算所有概率。
+Because evaluating the policy, you're taking everything as input in parallel and computing everything, all the probabilities.
+
+216
+00:30:23,248 --> 00:30:36,452
+但在这种情况下，当你进行展开，也就是生成回复时，你需要先输入第一个 token 来生成下一个
+token，然后不断重复这个过程。
+But here, when you do the rollout, as in when you generate a response, you need to take the first token to generate the token and then
+take that token and generate the next token over and over.
+
+217
+00:30:37,934 --> 00:30:39,780
+所以这是昂贵的，这是廉价的。
+So this is expensive, this is cheap.
+
+218
+00:30:42,958 --> 00:30:43,268
+没错。
+Yep.
+
+219
+00:30:44,558 --> 00:30:48,356
+所以问题是，请再详细解释一下你说的“廉价”是什么意思。
+So the question is please explain a bit more what you mean by this is cheap.
+
+220
+00:30:48,688 --> 00:30:50,532
+所以这里你知道完整的回复。
+So here you know the full response.
+
+221
+00:30:51,278 --> 00:30:52,100
+你知道完整的回复。
+You know the full response.
+
+222
+00:30:52,782 --> 00:30:54,884
+所以你把整个回复都作为输入。
+So you're putting all the response as input.
+
+223
+00:30:57,518 --> 00:30:58,208
+全部并行。
+All in parallel.
+
+224
+00:30:58,288 --> 00:31:00,996
+所以它是以一种很好的并行方式被计算出来的。
+So it's all being computed in a nice parallel fashion.
+
+225
+00:31:04,398 --> 00:31:10,928
+所以也许我可以做点别的，可能更有帮助。
+So maybe I can I can do something else that could be more helpful.
+
+226
+00:31:18,798 --> 00:31:19,460
+是的，没错。
+Yeah, exactly.
+
+227
+00:31:20,208 --> 00:31:24,208
+所以，嗯，在这里。
+So, um, so here.
+
+228
+00:31:25,518 --> 00:31:26,528
+所以生成时，
+so generation,
+
+229
+00:31:32,014 --> 00:31:34,768
+你所做的是输入。
+what you're doing is you're putting.
+
+230
+00:31:35,022 --> 00:31:41,252
+这就是你的模型，输入一个 token，输出一个 token。
+so this is your model, putting a token in, token out.
+
+231
+00:31:43,150 --> 00:31:46,288
+输入那个 token，
+That token in,
+
+232
+00:31:51,118 --> 00:31:52,548
+输出那个 token，以此类推。
+token out, and so on.
+
+233
+00:31:53,198 --> 00:31:54,628
+但对于评估，
+But for evaluation,
+
+234
+00:32:00,302 --> 00:32:04,164
+你所做的是你已经知道完整的补全，你已经知道了。
+what you're doing is you already know the full completion, you already know it.
+
+235
+00:32:04,654 --> 00:32:06,372
+你知道所有的 token。
+You know all the tokens.
+
+236
+00:32:09,102 --> 00:32:24,608
+所以你一次性把所有内容作为输入，而且你知道你的 LLM 是仅解码器大语言模型，
+所以它有掩码自注意力，因此它能够很好地只关注自身和之前的 token。
+So you're putting everything as input all at once, and you know, like your LLM is a decoder-only LLM,
+so it has the masked self-attention, so it's able to nicely only attend to itself and the ones before.
+
+237
+00:32:24,688 --> 00:32:31,204
+所有这些都是高度并行的，你可以得到相应的概率作为输出。
+All that is very parallel, and you can get the corresponding probabilities as outputs.
+
+238
+00:32:34,448 --> 00:32:37,252
+这是昂贵的，这是廉价的。
+This is expensive, this is cheap.
+
+239
+00:32:40,686 --> 00:32:41,604
+好的，很好的问题。
+Okay, great question.
+
+240
+00:32:42,094 --> 00:32:42,404
+没错。
+Yep.
+
+241
+00:32:43,534 --> 00:32:47,248
+所以问题是，我们仍然在 theta 固定时进行昂贵的计算吗？
+So the question is we're still doing the expensive calculation with theta fixed?
+
+242
+00:32:47,408 --> 00:32:50,660
+是的，但你可以计算一次然后重复使用好几次。
+Yes, but you can do it once and reuse that several times.
+
+243
+00:32:51,214 --> 00:32:53,220
+你不需要每次都这样做。
+You don't need to do that every time.
+
+244
+00:32:54,638 --> 00:32:56,608
+呃，问题是针对多个训练步骤吗？
+Uh question is for multiple training steps?
+
+245
+00:32:56,688 --> 00:32:57,168
+是的。
+Yes.
+
+246
+00:32:57,710 --> 00:32:59,168
+所以我们稍后会更详细地讨论这一点。
+So we will see that more in detail.
+
+247
+00:32:59,248 --> 00:33:01,348
+我只是不想让这个内容突然冒出来。
+I just didn't want this to come out of the blue.
+
+248
+00:33:01,678 --> 00:33:02,564
+这就是原因。
+This is the reason.
+
+249
+00:33:05,168 --> 00:33:15,236
+所以现在我想做的是，回顾一下这种基础方法可能会遇到的挑战。
+So now what I want to do is to go through some challenges that such a vanilla approach can exhibit.
+
+250
+00:33:15,630 --> 00:33:22,128
+所以这不是唯一的挑战，这只是一个小小的提示。
+So this is not one challenge, this is just a like a small FYI.
+
+251
+00:33:23,982 --> 00:33:44,356
+我想提到的第一个挑战是，如果我们使用的奖励函数没有
+相对于某个基准的概念，我们可能会得到高方差的梯度。
+The first challenge that I want to mention is that if we use a reward function that does not have a concept of relative compared to
+some baseline, we may get gradients that are of high variance.
+
+252
+00:33:45,102 --> 00:33:46,212
+所以我给你们举个例子。
+So I'll give you an example.
+
+253
+00:33:47,150 --> 00:33:51,076
+假设我们有一个提示词和两个答案。
+Let's assume we have a prompt and we have two answers.
+
+254
+00:33:51,534 --> 00:33:53,668
+假设其中一个很好，另一个很差。
+Let's say one is good and the other one is bad.
+
+255
+00:33:55,310 --> 00:34:03,652
+在第一种情况下，好的答案奖励是 101，坏的答案奖励是 100。
+In the first case, the good answer has a reward of 101, and the bad answer has a reward of 100.
+
+256
+00:34:05,518 --> 00:34:15,588
+所以你知道 101 大于 100，但两者都很高，你并没有准确得到它们之间的相对差异。
+So you know that 101 is greater than 100, but both are very high, and you don't exactly get the difference relative to one another.
+
+257
+00:34:17,966 --> 00:34:35,012
+问题在于，这会导致噪声梯度，因为你知道模型会根据 R 和策略对数梯度来更新参数。
+The problem is that this will lead to noisy gradients because you know that your model
+will update parameters as a function of R and the gradient of the log of the policy.
+
+258
+00:34:36,270 --> 00:34:40,292
+所以如果 R 总是很大，它就会导致很大的更新。
+So if R is always big, it will make big updates.
+
+259
+00:34:42,350 --> 00:34:48,159
+它会产生很大的更新，让好的答案出现得更频繁。
+It will make big updates to get good answers pop up more.
+
+260
+00:34:48,398 --> 00:34:57,828
+它也会产生很大的更新，让坏的答案出现得更频繁，但幅度较小，因为它的奖励比好的答案低。
+It will make big updates to make the bad answer pop up more, but in a lower magnitude,
+because the reward is lower than the one for the than for the good one.
+
+261
+00:34:59,502 --> 00:35:14,660
+所以说，如果你这样做足够多次，你最终会得到想要的参数，但你会得到非常高方差的梯度，
+也就是说，你会对好的答案进行大幅更新，然后对坏的答案也进行大幅更新，以此类推。
+So at the end of the day, if you do that enough times, you will get the parameters that you want to get,
+but you will have very high variance gradients, as in you will have big updates for good, then big updates for bad, and so on.
+
+262
+00:35:17,102 --> 00:35:33,604
+所以你真正想要的是，弄清楚对于给定的状态，你应该获得的预期奖励是多少，
+然后将每个动作的奖励与此进行对比。
+So what you want is to actually get a sense of what is the expected reward that you should receive for a given state,
+and then contrast the reward of each action with respect to that.
+
+263
+00:35:36,174 --> 00:35:49,360
+所以如果你说，好吧，平均 100.5 大概是可以的，那么如果你得到 +0.5，你就知道它是好的。
+So if you say that, okay, on average 100.5 is you know roughly okay, then if you have point plus 0.5, then you know it's good.
+
+264
+00:35:49,518 --> 00:35:52,036
+而如果你得到 -0.5，你就知道它不好。
+And if you have minus 0.5, then you know it's not good.
+
+265
+00:35:54,190 --> 00:36:11,428
+你可以通过一个简单的例子展示，当你有了那个基准，当你
+有了相对于某些东西的概念时，你得到的梯度方差会低得多。
+And you can show on a toy example that the gradients that you get as a result of that are of much lower variance when you do have that
+baseline, when you do have that sense of relative to something.
+
+266
+00:36:13,646 --> 00:36:14,724
+这就是第一个挑战。
+So that's the first challenge.
+
+267
+00:36:16,302 --> 00:36:23,460
+第二个挑战是，我们看到的两种奖励类型都是在完成级别上的。
+The second challenge is that the two types of reward that we saw are at the completion level.
+
+268
+00:36:24,558 --> 00:36:33,508
+这意味着你要么知道一切都是好的，要么知道一切都是坏
+的，你要么知道一切都是正确的，要么知道一切都不正确。
+Meaning that you either know that everything is good or either know that everything is bad,
+you either know that everything is correct, or you know that everything is not correct.
+
+269
+00:36:34,510 --> 00:36:36,240
+好吧，我给你们讲这个例子。
+Well, I'll tell you this example.
+
+270
+00:36:36,400 --> 00:36:45,924
+假设你的提示词是关于 Teddy 在一个密封箱子里，你实
+际上正把箱子移到厨房，现在你问自己，Teddy 在哪？
+So let's assume your prompt is about Teddy who's in a sealed box and you want to, you're actually moving the box to the kitchen,
+and now you're asking yourself, where is Teddy?
+
+271
+00:36:47,374 --> 00:36:55,940
+假设你的模型说，好，第一步，Teddy 从箱子里爬出
+来，第二步，Teddy 走到厨房，第三步，回答厨房。
+And let's assume your model says, okay, step one, Teddy climbs out of the
+box, step two, Teddy walks to the kitchen, and step three, answer kitchen.
+
+272
+00:36:57,646 --> 00:37:10,404
+所以你知道答案是正确的，因为你把箱子移到了厨房，但
+不对的是 Teddy 在走路，因为 Teddy 一直都在箱子里。
+So you know that the answer is correct because you move the box to the kitchen, but
+what is not correct is Teddy who's walking, because Teddy is in the box the whole time.
+
+273
+00:37:12,880 --> 00:37:23,684
+而在基础情况下，你会激励这个回答的所有 token 出现频率更高，但这并不是你想要的效果。
+And in the vanilla case, you would incentivize all tokens of this
+response to happen more frequently, and this is not what you want to do.
+
+274
+00:37:24,974 --> 00:37:30,084
+所以你缺少明确的 Token级信用分配。
+So you're lacking an explicit token level credit assignment.
+
+275
+00:37:30,830 --> 00:37:32,452
+这是我们需要解决的问题。
+That is something that we need to work on.
+
+276
+00:37:34,318 --> 00:37:35,300
+然后是第三个。
+And then the third one.
+
+277
+00:37:36,110 --> 00:37:38,628
+我想我们上次简要提到了它。
+I think we briefly mentioned it last time.
+
+278
+00:37:40,014 --> 00:37:46,020
+你在这个训练阶段开始时已经拥有的策略，本身就已经处于一个很好的状态了。
+The policy that you already have at the beginning of this training stage is already at a good state.
+
+279
+00:37:46,800 --> 00:37:51,268
+你已经完成了预训练，也完成了 SFT，你的模型已经是很有用的了。
+You already did pre training, you already did your SFT, your model is useful.
+
+280
+00:37:52,014 --> 00:38:00,580
+你不希望训练后的模型偏离太多，因为原来的模型已经很好了。
+And you don't want your trained model to deviate too much from the model that you trained because it's already good.
+
+281
+00:38:02,286 --> 00:38:09,732
+除此之外，有时你获得的奖励并不完全符合你的最终目标。
+And on top of that, sometimes the rewards that you have, they're not exactly aligned to your end goal.
+
+282
+00:38:10,958 --> 00:38:12,420
+所以我给你们举个例子。
+So I'll give you the following example.
+
+283
+00:38:13,198 --> 00:38:29,700
+假设我来到这里，为了知道我讲这堂课讲得好不好，我会依靠你们在讲座结束时鼓掌的激烈程度。
+So let's assume me, I come here and in order to know if I did a good job at giving this lecture,
+I would rely on the intensity of the claps that you would make at the end of the lecture.
+
+284
+00:38:30,574 --> 00:38:41,840
+如果我只为了优化这一点，那就不理想了，因为我可能会花一两个小时讲一些与课程无关的笑话。
+So if I were to only optimize for that, then that would not be ideal because maybe I would just spend an hour,
+or two hours making jokes that are not related to the class.
+
+285
+00:38:42,062 --> 00:38:47,268
+我可能还是会得到掌声，但这并不符合我的目标。
+I would still receive claps, maybe, but it would not be aligned with my objective.
+
+286
+00:38:48,654 --> 00:39:02,788
+所以存在奖励作弊的风险，你的奖励模型可能并不完美，你的
+模型可能会试图钻奖励模型的空子，而你并不想要这种情况。
+And so there is this risk of reward hacking where your reward model may actually be imperfect,
+and you may have your model who's just trying to game the reward model, and you don't want that.
+
+287
+00:39:04,590 --> 00:39:13,988
+所以我希望我已经说服了你们，我们不希望策略，也就是模型，偏离太远。
+So I hope I convinced you that we don't want the policy, we don't want the model to be too far from the model that you already have.
+
+288
+00:39:14,702 --> 00:39:20,228
+所以我们希望在其中加入一些约束。
+So we want to have some sense of constraints in there.
+
+289
+00:39:21,358 --> 00:39:24,388
+我们将看到如何量化分布之间的差异。
+And we'll see how we can quantify the difference between distribution.
+
+290
+00:39:24,814 --> 00:39:25,060
+是的。
+Yeah.
+
+291
+00:39:27,086 --> 00:39:30,720
+所以问题是，我们所谓的“不想在之前的任务上退步”是什么意思？
+So the question is what do we mean by don't want to regress on previous tasks?
+
+292
+00:39:30,880 --> 00:39:37,316
+你的模型是为特定任务训练的，而你现在要求它在其他方面表现更好。
+So your model was trained for specific things, and you're now asking it to be better at something else.
+
+293
+00:39:38,126 --> 00:39:55,044
+它已经获得的某些能力，如果你过于强调当前的兴趣任务，可能会丢失这些能力，
+所以你也希望模型不要因此偏离太多。
+And so the capabilities that it has acquired can be something that it loses if you emphasize too much on the task of interest here,
+and so you also want your model to not deviate too much because of that.
+
+294
+00:40:00,078 --> 00:40:01,668
+好的，总结得很好。
+Okay, cool summary.
+
+295
+00:40:02,606 --> 00:40:03,520
+那三个挑战是什么？
+What are the three challenges?
+
+296
+00:40:03,680 --> 00:40:13,956
+第一个是梯度可能存在噪声，第二个是我们没有现成的明确的 Token级信用分配。
+The first one is gradients can be noisy, second one is we don't have out of the box an explicit token level credit assignment.
+
+297
+00:40:15,406 --> 00:40:25,316
+第三个是我们没有明确的约束，来限制策略相对于初始策略能偏离多远。
+And the third one is we don't have any explicit constraints on how far
+the policy can go with respect to the policy that we're starting from.
+
+298
+00:40:27,438 --> 00:40:39,620
+考虑到这三个挑战，我们将讨论目前最常见的 RL 算法，我相信你们肯定听过。
+So with these three challenges in mind, what we will do is talk about the
+most common RL algorithms that are out there, which I'm sure you've heard of.
+
+299
+00:40:40,846 --> 00:40:43,844
+我们从第一个开始，也就是 PPO。
+We will start with the first one, PPO.
+
+300
+00:40:45,646 --> 00:40:50,692
+PPO 代表近端策略优化。
+So PPO stands for proximal policy optimization.
+
+301
+00:40:51,918 --> 00:41:01,252
+它试图做的是最大化你的目标函数，但与第一个相比有两个不同点。
+And what it tries to do is it tries to maximize your objective function, but with two differences compared to the first one.
+
+302
+00:41:03,630 --> 00:41:17,280
+第一个不同点是它试图最大化优势而不是奖励，第二个不同点是它试图不偏离太多之前的策略。
+The first difference is it tries to maximize advantages and not rewards, and the second
+difference is it tries to not deviate too much from the policy that you had before.
+
+303
+00:41:18,094 --> 00:41:21,220
+接下来我们将看到这两个项具体是如何获得的。
+And we will see exactly how these two terms are obtained.
+
+304
+00:41:22,254 --> 00:41:27,460
+但有一点要注意，PPO 中的 P 就是为了第二个项。
+But just one note PPO, the P in PPO is for that second term.
+
+305
+00:41:28,110 --> 00:41:33,892
+你并不希望偏离太多，而是希望与参考策略保持一定的接近程度。
+You don't want you want a bit of proximity to that policy of reference.
+
+306
+00:41:35,790 --> 00:41:42,148
+好，既然说到这里，让我们来看看第一个项，也就是优势项。
+Okay, so with that being said, let's go into the first term, which is the advantage term.
+
+307
+00:41:43,662 --> 00:41:50,820
+你现有的奖励函数是在思考，相对于提示词，这个回答有多好。
+So the reward function that you have is wondering how good is this answer with respect to the prompt.
+
+308
+00:41:52,078 --> 00:42:00,196
+但我们真正想问的是，与我们对这个提示词的预期相比，这个回答有多好？
+But what we really want to ask is compared to what we would expect for this prompt, how good is this response?
+
+309
+00:42:02,094 --> 00:42:10,404
+所以我们希望有一种相对于基准的衡量方式，这就是优势项的目标。
+So we want to have some form of relative to a baseline, and that is what advantages are aiming for.
+
+310
+00:42:12,480 --> 00:42:16,452
+为了说明这一点，让我们来看一个例子。
+And in order to illustrate that, let's go through an example.
+
+311
+00:42:17,390 --> 00:42:20,004
+假设我们有以下提示词。
+So let's assume that we have the following prompts.
+
+312
+00:42:20,640 --> 00:42:22,532
+泰迪在盒子里，泰迪在哪里？
+Teddy's in a box, where is Teddy?
+
+313
+00:42:23,310 --> 00:42:25,732
+然后你在盒子里得到了你的回答。
+And then you have your response in the box.
+
+314
+00:42:27,662 --> 00:42:31,600
+假设这个回答是正确的，那么它的奖励就是……
+So the reward for that one, let's assume it's a correct response.
+
+315
+00:42:31,680 --> 00:42:36,292
+也就是说，相对于那个提示词，整个补全的奖励是，比如说，加 1。
+So the reward for the whole completion relative to that prompt is let's say plus one.
+
+316
+00:42:38,062 --> 00:42:49,220
+但你想知道，相对于预期，这些不同的 Token 实际上获得了多少贡献。
+But you want to know how these different tokens are actually receiving the credits relative to what they are expecting.
+
+317
+00:42:50,830 --> 00:43:08,932
+所以我们要问自己的问题是：给定一个部分完成的内容，如果
+你继续从策略中采样剩余的 Token，预期的最终奖励是多少？
+So the question that we want to ask ourselves is given a partial completion, what is the expected final reward if you were to continue
+sampling from the policy for the rest of the tokens?
+
+318
+00:43:10,446 --> 00:43:11,920
+我给你们举个例子。
+So I'll give you an example.
+
+319
+00:43:12,590 --> 00:43:17,572
+假设你有了完整的输入，然后你在解码，比如，在……
+So let's assume you have the whole input, and then you're decoding, let's say, in.
+
+320
+00:43:19,246 --> 00:43:26,980
+这里你要问自己：如果我继续这样下去，平均而言，预期的最终奖励是多少？
+Here you want to ask yourself, okay, if I were to continue like this on average, what would be the expected final rewards?
+
+321
+00:43:28,078 --> 00:43:30,052
+假设这里是 0.6。
+And here, let's suppose it's 0.6.
+
+322
+00:43:31,054 --> 00:43:34,628
+然后你解码，到了“好，0.7”。
+Then you decode, you go to the okay, 0.7.
+
+323
+00:43:36,270 --> 00:43:39,520
+“盒子”，这是正确答案，所以它应该有一个很大的跳跃。
+Box, it's the correct answer, so it should have a big bump.
+
+324
+00:43:39,600 --> 00:43:42,884
+比如变成 0.95 和 1。
+So let's say 0.95 and 1.
+
+325
+00:43:44,526 --> 00:43:45,508
+那我们刚才做了什么？
+So what did we do here?
+
+326
+00:43:47,182 --> 00:43:56,868
+我们尝试做的是问自己：给定一个部分完成的内容，预期的最终奖励是多少。
+What we tried to do is to ask ourselves, given a partial completion, what the expected final reward would be.
+
+327
+00:43:58,158 --> 00:44:14,564
+这种方法的优点是，我们有了基准的概念，这里的基准是与如果你采样策略时的补全方式相比。
+And the nice thing with this approach is we have a sense of a baseline, and the baseline
+here is compared to how we would have completed if you were to sample the policy.
+
+328
+00:44:15,854 --> 00:44:22,596
+当你这样做时，你可以精确地找出给定 Token 的贡献。
+And you can exactly pinpoint the contribution of a given token when you do that.
+
+329
+00:44:23,822 --> 00:44:42,276
+在这个例子中，如果你计算“盒子”这个 Token 的简化版优势，
+你会用包含“盒子”的数值减去不包含“盒子”的数值。
+So in this example, if you were to compute the very simple version of the advantage for the token box,
+you would take the value with box and subtract the value without box.
+
+330
+00:44:42,862 --> 00:44:46,948
+所以是 0.95 减去 0.7，等于 0.25。
+So it's 0.95 minus 7, so plus 25.
+
+331
+00:44:50,062 --> 00:45:01,892
+我希望这个例子能说明我们引入了一个新函数，这里我们称之为价值函数。
+So I hope this example motivates the fact that we're introducing a new function, which here we call the value function.
+
+332
+00:45:03,438 --> 00:45:05,988
+这是一个在 Token 级别定义的函数。
+That is a function that is defined at the token level.
+
+333
+00:45:07,790 --> 00:45:19,710
+所以这个函数的作用，也就是幻灯片上的数学公式，它所表达的意思是，
+它试图确定预期未来奖励是多少。
+So what that function does, so the math formula on the slide, what
+it says is it tries to determine what is the expected future rewards.
+
+334
+00:45:20,558 --> 00:45:36,580
+如果你从输入和部分完成的内容开始，并继续通过从你的 LLM、
+也就是从策略中采样来进行解码，那么预期的价值是多少？
+if you were to start from the input and the partial completion, and if you were to continue decoding by sampling from your LLM,
+by sampling from the policy, what would be the expected value of that?
+
+335
+00:45:38,446 --> 00:45:39,364
+这就是你的基准。
+That is your baseline.
+
+336
+00:45:40,462 --> 00:45:54,724
+所以在这种情况下，模型实际上是与策略一起训练的，因为
+你需要问自己，如果从策略中采样，预期的奖励会是多少。
+So in this case, The model is actually trained along with the policy because you need to ask yourself what would be the expected
+reward if you were to sample from the policy.
+
+337
+00:45:55,214 --> 00:46:00,004
+所以你需要利用你正在训练的策略的参数。
+So you need to leverage the parameters of the policy that you're training.
+
+338
+00:46:02,094 --> 00:46:13,860
+在这里，训练这样一个模型的方法是，在给定提示词和
+部分完成的内容的情况下，尝试预测补全结束时的奖励。
+Here, the way you would train such a model is you would try to predict the reward
+at the end of the completion given a partial completion along with the prompt.
+
+339
+00:46:16,174 --> 00:46:18,916
+而且这个量是在 Token 级别定义的。
+And this quantity would be defined at the token level.
+
+340
+00:46:19,726 --> 00:46:23,556
+所以对于输出的每个 Token，你都会有一个价值。
+So for each token of the output, you would have a value.
+
+341
+00:46:25,710 --> 00:46:27,908
+这就是价值函数。
+So this is the value function.
+
+342
+00:46:29,038 --> 00:46:42,404
+而计算优势的方法是，用到那个 Token 的价值减去到它前一个 Token 的价值。
+And the way you would compute the advantage is by taking the value
+up to that token and do minus the value up to the token right before.
+
+343
+00:46:44,526 --> 00:46:50,884
+这样你就能把那个 Token 本身的影响提取出来。
+And here you're able to tease out the impact of that token itself.
+
+344
+00:46:53,038 --> 00:46:58,656
+我想说的一点是，实际上情况比这更复杂一点。
+So one thing that I want to say is it is actually more complicated than that.
+
+345
+00:46:59,374 --> 00:47:03,236
+所以这个，这就是为什么我加了引号，它是所谓的……
+So this, that's why it's in quotes, so it's uh quote unquote.
+
+346
+00:47:04,078 --> 00:47:07,012
+之所以比这稍微复杂一点的原因是：
+The reason why it's a little bit more complicated than that is.
+
+347
+00:47:07,790 --> 00:47:24,932
+如果你生成一个 Token，你可能会增加获得高奖励的概率，但你也可能让自己处于一种位置，
+即未来的 Token 会受益于你生成的那个 Token。
+if you were to generate a token, you may increase the likelihood of you getting a high reward, let's say,
+but you may also put yourself in a position where future tokens would benefit from the token that you generated.
+
+348
+00:47:26,158 --> 00:47:27,300
+让我举个例子。
+So let me give you an example.
+
+349
+00:47:29,966 --> 00:47:35,460
+假设你正在教某人一个概念，比如一些数学概念。
+let's assume you're teaching a concept to someone, you're teaching it some math concepts.
+
+350
+00:47:38,158 --> 00:47:44,868
+你教这些概念可能会让你的朋友在数学考试中拿高分。
+You teaching the concepts may lead to your friend acing the math exam.
+
+351
+00:47:45,518 --> 00:47:47,536
+这就是你的短期奖励。
+So that's your short-term reward.
+
+352
+00:47:48,654 --> 00:48:08,644
+但你也可以假设，他们通过考试这一事实，也让他们走上了未来通过后续考试、
+甚至在工作中取得成功、创业、当 CEO、成为亿万富翁的良好道路。
+But you can also assume that the fact of them succeeding the exam is also placing them on a good path for succeeding later exams,
+and maybe being successful at work, and then starting a company, being a CEO, being a billionaire.
+
+353
+00:48:08,816 --> 00:48:20,548
+所以你不能完全把他们未来的成功归功于你教给他们的概念，但其中有一部分确实应该归功于此。
+So you cannot completely attribute you teaching the concept to your friend as being the sole reason for them being successful in the
+future, but there is some part of it that should be attributed to that.
+
+354
+00:48:22,318 --> 00:48:31,936
+这就是 GAE 论文背后的思想，它不属于考试内容，也不在本课程的范围内。
+And that is the idea behind the generalized advantage estimation paper,
+which is not part of the exam, it's not part of the scope of this class.
+
+355
+00:48:32,622 --> 00:48:35,908
+但如果你感兴趣的话，可以去看看。
+But in case you're interested, feel free to look at it.
+
+356
+00:48:36,974 --> 00:48:45,540
+这个想法是还要看未来的价值表现如何，并将这些关联到给定的 Token 上。
+The idea is to also look at how future values also perform and link that back to a given token.
+
+357
+00:48:50,126 --> 00:48:50,656
+酷。
+Cool.
+
+358
+00:48:51,342 --> 00:48:52,896
+到目前为止，大家明白了吗？
+So so far, does that make sense?
+
+359
+00:48:52,976 --> 00:49:10,510
+所以在这里，我们看到了一种计算优势的方法，这是一个告诉你给定的、
+预测的 Token 是如何影响你获得高奖励这一目标的量。
+So here, what we saw was a way to compute advantages, which are a quantity that tells you how a given token, predicted token,
+is impacting your purpose of getting, let's say, high rewards.
+
+360
+00:49:10,896 --> 00:49:22,084
+所以你得到了 Token 级别的信号，而且通过将你的价值与没
+有那个给定 Token 时的价值进行比较，你也能获得基准感。
+So you're getting token level signal, and you also have a sense of a
+baseline by comparing your value with the value without that given token.
+
+361
+00:49:22,766 --> 00:49:23,044
+是的。
+Yes.
+
+362
+00:49:25,294 --> 00:49:29,936
+所以问题是，价值函数和策略之间是否存在任何交互？
+So the question is is there any interaction between the value function and the policy?
+
+363
+00:49:30,096 --> 00:49:32,548
+所以这两个实际上是两个模型。
+So these two are actually two models.
+
+364
+00:49:33,550 --> 00:49:36,516
+在实践中，你会联合训练它们。
+In practice, you train them jointly.
+
+365
+00:49:37,136 --> 00:49:47,140
+也就是说，你会有一个损失函数，包含对价值的惩罚和对实际策略的惩罚。
+So you would have one loss function and have a penalization for the value and the penalization for the actual policy.
+
+366
+00:49:47,776 --> 00:49:50,656
+但在这种情况下，这两个是完全独立的。
+But in this case, these two are completely disjoint.
+
+367
+00:49:50,816 --> 00:49:53,124
+价值函数并没有作为输入被喂给任何地方。
+The value function is not being fed as input anywhere.
+
+368
+00:49:58,830 --> 00:50:02,976
+所以问题是，奖励模型和价值模型都是被训练的。
+So the question is the reward model and the value model are both trained.
+
+369
+00:50:03,056 --> 00:50:09,860
+也就是说，奖励模型是预先训练好的，而价值模型是在你训练策略的同时进行训练的。
+So the reward model is trained beforehand, and the value model is trained at the same time as when you're training your policy.
+
+370
+00:50:10,446 --> 00:50:25,376
+而之所以想用这种方式，主要原因是价值模型的定义是：
+如果你按照正在训练的策略继续下去，它将决定期望奖励。
+And the main reason why you want to do that this way is because the definition of your value model is to determine the expected
+rewards if you were to continue according to the policies that you're training.
+
+371
+00:50:30,382 --> 00:50:30,724
+酷。
+Cool.
+
+372
+00:50:32,300 --> 00:50:37,680
+是的，所以问题是价值函数是 theta 的函数。
+Yeah, So the question is value function is a function of theta.
+
+373
+00:50:37,760 --> 00:50:50,244
+所以没错，它们共享一个骨干网络，梯度由你的损失函数决定，其中包含价值损失函数，
+以及策略，也就是实际的 LLM 损失函数。
+So yes, there's a backbone that is shared, and the gradients are determined by your loss function,
+which contains a value loss function and then like a policy, the actual LLM loss function.
+
+374
+00:50:52,846 --> 00:50:58,660
+如果你对细节感兴趣的话，实际上 PPO 论文里确实有一些技术细节。
+So in case you're interested in the details, actually the PPO paper does have some technical details there.
+
+375
+00:51:00,174 --> 00:51:01,316
+值得一看。
+Interesting to look at.
+
+376
+00:51:04,494 --> 00:51:14,212
+所以现在我们要说的是，我们不是在尝试优化奖励的期望值，我们是在尝试优化优势的期望值。
+So now what we're saying is we're not trying to optimize the expected value of the rewards,
+we're trying to optimize the expected value of the advantages.
+
+377
+00:51:15,200 --> 00:51:17,124
+嗯，不完全是。
+Well, not exactly.
+
+378
+00:51:18,862 --> 00:51:32,868
+如果你还记得，假设你们都能看到上面的黑板，我们说过生成补全是很耗时的。
+So if you remember this, so assuming you can all see the blackboard at the top, we said that generating completions were expensive.
+
+379
+00:51:35,438 --> 00:51:37,540
+那我们是每次都要生成补全吗？
+So do we want to generate completions every time?
+
+380
+00:51:38,480 --> 00:51:38,800
+不是。
+No.
+
+381
+00:51:39,726 --> 00:51:46,884
+所以你想做的是利用补全来进行多次更新。
+So what you want to do is to leverage completions for multiple updates.
+
+382
+00:51:47,598 --> 00:51:59,760
+在这里，你可以通过使用 Pi theta 生成一个批次，
+然后在同一个批次上更新 Pi theta 来实现这一点。
+and here you can do that by generating a batch using Pi theta and then update pi theta on that same batch.
+
+383
+00:51:59,840 --> 00:52:04,420
+而 Pi theta 就会变成 Pi old，因为它不再是当前的策略了。
+And the Pi theta would become pi old because you it's not the current policy anymore.
+
+384
+00:52:06,542 --> 00:52:12,164
+这就是为什么你在论文中会看到比例出现的理由。
+And so that is the reason why you would see in papers that ratio pop up.
+
+385
+00:52:13,262 --> 00:52:21,252
+所以你不是在优化优势的期望，你是在优化比例乘以优势的期望。
+So you're not optimizing for expectation of the advantage, you're optimizing for the expectation of the ratio times the advantage.
+
+386
+00:52:21,840 --> 00:52:32,772
+这是因为你想修正这样一个事实：你实际上是从旧策略中采样的，
+但你想确保这与当前策略相对应。
+And this is because you want to adjust for the fact that you're actually sampling from the old policy,
+but you want to make sure that this is corresponding to the current policy.
+
+387
+00:52:33,262 --> 00:52:39,780
+所以你有一个修正项，也就是当前策略和旧策略之间的比例。
+So you have this corrective term, which is the ratio between the current and the old policy.
+
+388
+00:52:43,086 --> 00:52:45,760
+这里我想先说明一下。
+And this is where I want to you know give a disclaimer.
+
+389
+00:52:45,840 --> 00:52:51,280
+有些论文标注这个比例为 R，这可能会与奖励产生混淆。
+So some papers they note this ratio R, so this can be confusing with respect to the rewards.
+
+390
+00:52:51,438 --> 00:52:58,244
+所以这里我们会标注这个 rho，它被称为重要性采样比例。
+So here we'll note this row, and it is called importance sampling ratio.
+
+391
+00:52:59,918 --> 00:53:00,452
+你有问题吗？
+You have a question?
+
+392
+00:53:01,326 --> 00:53:01,600
+没有？
+No?
+
+393
+00:53:02,702 --> 00:53:03,460
+好的，太棒了。
+Okay, great.
+
+394
+00:53:04,240 --> 00:53:09,284
+那么，如果按这种方式去做，会发生什么？
+So what can happen if you do things this way?
+
+395
+00:53:09,760 --> 00:53:25,060
+嗯，你可能会遇到我们之前讨论过的问题，即你更新 theta 时，
+可能会导致它与之前的策略偏差过大。
+Well, you can run into the issue that we discussed previously, where you may run into a situation where you're updating your theta
+such that it deviates too much from previous policies.
+
+396
+00:53:25,838 --> 00:53:36,484
+所以，你真正想做的是对那个比例进行某种形式的控制，你不希望那个比例离 1 太远。
+So, what you actually want to do is to have some form of a control over that
+ratio, and you don't want that ratio to be, let's say, too far from one.
+
+397
+00:53:39,150 --> 00:53:43,652
+所以为此有一个公式，但我现在不想让你们去看那个公式。
+So there is a formula for that, and I don't want you to look at the formula right now.
+
+398
+00:53:44,174 --> 00:53:49,600
+我希望我们只是从直观的角度来看看它。
+I want us to just take a look at it from an intuitive perspective.
+
+399
+00:53:50,766 --> 00:53:52,932
+所以这就是我想让我们做的。
+So here is what I want us to do.
+
+400
+00:53:54,894 --> 00:54:04,228
+假设我们关注模型更新策略的程度。
+So let's assume that we're interested in how much your model is updating the policy.
+
+401
+00:54:05,486 --> 00:54:12,676
+所以这里我们说，它就像是比例乘以优势。
+So here we said it's something like you know the ratio times the advantage.
+
+402
+00:54:14,030 --> 00:54:16,420
+所以它是优势的线性函数。
+So it's linear as a function of the advantage.
+
+403
+00:54:18,126 --> 00:54:33,860
+所以如果你要画图，我将只是复制我们这里的图，即这个目标函数（我标注为 J）随比例的变化。
+So if you were to draw, I'm going to just replicate what we have here, the evolution
+of this objective function, which I will note j, as a function of the ratio.
+
+404
+00:54:36,206 --> 00:54:47,652
+所以如果 A 是正数，也就是说如果你的优势是正的，意味着你希
+望模型增加特定动作发生的概率，那么你会得到类似这样的图。
+So if A is positive, so if your advantage is positive, meaning you want your model to increase the probability of a given action from
+occurring, then you will have something like this.
+
+405
+00:54:49,710 --> 00:54:51,012
+就像 A 是正数一样。
+Like A is positive.
+
+406
+00:54:53,326 --> 00:54:54,276
+大家同意我的观点吗？
+Does everyone agree with me?
+
+407
+00:54:56,302 --> 00:54:59,076
+所以假设我们这里有一个 1。
+So let's assume here we have one.
+
+408
+00:55:01,038 --> 00:55:03,168
+所以是 1，我只是简单回顾一下。
+So one, so I'm just going to recap.
+
+409
+00:55:03,248 --> 00:55:08,128
+所以 rho 是 Pi theta 除以 Pi old。
+So rho is pi theta over pi old.
+
+410
+00:55:09,454 --> 00:55:17,248
+所以 1 意味着你的当前策略和旧策略表达的是同样的内容。
+So one means that your current policy and the old policy are saying the same thing.
+
+411
+00:55:18,158 --> 00:55:27,108
+如果你在这里，那么为了执行更新，你想做的是最大化 J。
+And so if you're here, then what you want to do in order to perform your updates is to maximize J.
+
+412
+00:55:27,886 --> 00:55:29,008
+那你要怎么最大化 J 呢？
+So how do you maximize J?
+
+413
+00:55:29,198 --> 00:55:36,928
+你通过增加策略执行该动作的概率来最大化 J。
+You maximize J by increasing the probability of your policy performing that action.
+
+414
+00:55:37,038 --> 00:55:40,128
+所以你会向那边移动更多。
+So you would go more somewhere there.
+
+415
+00:55:41,582 --> 00:55:45,188
+你的新策略将被更新并对应到这里。
+You would have your new policy be updated and correspond here.
+
+416
+00:55:46,830 --> 00:56:04,292
+问题是，如果你不对那个表达式做任何处理，梯度始终是非零的，并且会激励你增加 rho，
+即不断增加策略生成该动作的概率。
+The problem is if you don't do anything to that expression, the gradient is always non-zero and incentivizing you to increase raw,
+to increase the probability of your policy generating that action more and more.
+
+417
+00:56:06,190 --> 00:56:25,540
+所以你想做的是打破那种激励并裁剪那个函数，以便你有一个
+零梯度区域，如果你，比如说，更新你的策略，使其变成这里。
+So what you want to do is to break that incentive and clip that function, in order for you to have a zero gradient region where if you
+were to, let's say, perform an update to your policy and it would become here.
+
+418
+00:56:26,990 --> 00:56:30,308
+你就不会有增加 rho 的动力了。
+you would have no incentive to increase row.
+
+419
+00:56:32,686 --> 00:56:36,388
+而这正是幻灯片上显示的内容。
+And this is exactly what is on the slide.
+
+420
+00:56:36,974 --> 00:56:56,548
+我们想做的是裁剪那个函数，以消除增加动作生成概率的更新激励，
+并且你想避免你的策略进一步增加那个概率。
+What we want to do is to clip that function to remove the incentive from the updates to increase the probability of an action being
+generated, and you want to avoid your policy from increasing that probability even more.
+
+421
+00:56:57,454 --> 00:57:01,860
+换句话说，你不希望你的策略与旧策略偏差过大。
+So, in other words, you don't want your policy to deviate too much from the old policy.
+
+422
+00:57:02,766 --> 00:57:05,188
+这就是当优势为正数的情况。
+So this is when the advantage is positive.
+
+423
+00:57:05,806 --> 00:57:08,932
+同样地，当它是负数时，情况也非常相似。
+Similarly, very similar fashion when it's negative.
+
+424
+00:57:09,998 --> 00:57:25,808
+在这里，目标函数会激励你的模型降低比例，即降低模型生成导致负优势动作的概率。
+Here, the objective function will incentivize your model to decrease your ratio, to decrease the probability that your model has from
+generating an action that leads to negative advantage.
+
+425
+00:57:26,126 --> 00:57:27,364
+所以你会得到类似这样的结果。
+So you will have something like this.
+
+426
+00:57:28,494 --> 00:57:31,716
+所以如果你回到公式，这就是公式在做的事情。
+So if you come back to the formula, this is what the formula is doing.
+
+427
+00:57:33,326 --> 00:57:33,604
+是的。
+Yes.
+
+428
+00:57:36,910 --> 00:57:41,568
+那么问题是，既然你引入了 KL 散度，为什么不用它呢？
+So the question is you had introduced the k-divergence, why don't you use that?
+
+429
+00:57:41,728 --> 00:57:43,044
+嗯，那是我的下一页幻灯片。
+Well, it's my next slides.
+
+430
+00:57:43,662 --> 00:57:53,568
+所以我会稍微讲一下它是如何工作的，但这是限制模型更新过多的方法之一。
+So I will I will say a little bit about how that works, but this is one way of constraining your model from being updated too much.
+
+431
+00:57:53,728 --> 00:57:55,648
+针对你的观点，让我们来看看 KL 散度。
+So to your point, let's go to the K divergence.
+
+432
+00:57:55,728 --> 00:57:57,540
+那么 KL 散度在做什么呢？
+So what is the K-divergence doing?
+
+433
+00:57:58,894 --> 00:58:05,252
+它是一个接收两个概率分布的算子，假设是 P 和 Q。
+So it is an operator that is taking in two probability distributions, let's assume P and Q.
+
+434
+00:58:06,414 --> 00:58:17,220
+在这里，这个算子假设 P 是真实的，并用 log 的 pi 除以 QI 来加权。
+So here, this operator is assuming that P is true, and it is weighing that by log of pi over QI.
+
+435
+00:58:19,374 --> 00:58:23,332
+你还有连续版本，也就是直接求积分。
+You have also the continuous version, which is just take the integral.
+
+436
+00:58:26,126 --> 00:58:44,196
+所以这是量化模型偏差的第二种方法，即你实际上希望在
+损失函数中加入一个惩罚项，来比较当前策略和其它策略。
+So you have a second way of quantifying deviations of your model by saying you actually want a penalization term in your loss function
+that compares the current policy and some other policy.
+
+437
+00:58:46,030 --> 00:58:58,928
+通常人们的做法是，惩罚当前策略与你的 SFT 策略、基础策略或参考策略相差太远。
+So here, typically what people do is they actually penalize your current policy from being too different from your SFT policy,
+from your base policy, your reference policy.
+
+438
+00:58:59,470 --> 00:59:04,848
+这就是为什么我要你们注意每一个 pi 的下标。
+Which is why I want you to pay attention to the subscripts of every pi that you see out there.
+
+439
+00:59:05,134 --> 00:59:07,833
+所以这里是相对于 pi ref 的 pi theta。
+So here it's pi theta with respect to pi ref.
+
+440
+00:59:08,573 --> 00:59:20,196
+Pi ref 是参考策略，也就是基础策略，这与用于生成补全的 pi old 不同。
+Pi ref is reference, as in the base policy, and this contrasts with
+pi old, which is the policy that you use to generate the completions.
+
+441
+00:59:22,158 --> 00:59:24,068
+那我就给你们讲个完整的故事。
+So I'll give you a full story.
+
+442
+00:59:24,910 --> 00:59:39,172
+你从 Pyref 开始，训练你的模型，生成一个批次，这变成了 PyOld，进行几次更新，
+然后生成另一个批次，这变成了你的 PyOld，再进行几次更新。
+You start with your Pyref, you train your model, so you generate a batch, this becomes Pyold, you perform several updates,
+and then you generate another batch, this becomes your PyOld, several updates.
+
+443
+00:59:39,886 --> 00:59:41,316
+Pyref 保持不变。
+Pyref stays fixed.
+
+444
+00:59:43,150 --> 00:59:59,088
+这就是你拿当前策略进行比较的对象。我想快速提一下我
+们上周看到的一个可怕的公式，就是 DPO 的那个公式。
+And this is what you're comparing your current policy to, and so I want to very
+quickly mention a scary formula we saw last week, which was the one from DPO.
+
+445
+01:00:00,768 --> 01:00:17,060
+我不确定你们是否记得，但我们说过，可以通过使用
+Bradley 理论公式来用监督学习的方式表达 RL 目标。
+And I'm not sure if you remember, but we had said that there was a supervised
+way to express the RL objective by using the Bradley Theory formulation.
+
+446
+01:00:18,766 --> 01:00:28,740
+我们说目标函数遵循的逻辑与 Bradley 理论非常一致，就像这样。
+And what we said was that the objective function was following something that was
+very much into the line of what Bradley Theory was saying, which is something like so.
+
+447
+01:00:29,408 --> 01:00:39,556
+这个是 L 减去 sigma 的对数期望。
+this one is like L minus expectation of log of sigma.
+
+448
+01:00:39,886 --> 01:00:43,728
+sigma 是你的 Sigmoid 函数，即 sigma 的。
+and sigma is your sigmoid, which is sigma of.
+
+449
+01:00:44,366 --> 01:00:46,788
+假设是 Rw 减去 RL。
+let's say, Rw minus, RL.
+
+450
+01:00:48,142 --> 01:01:02,528
+我们说过 R 被定义为你的策略与其它策略相比的 beta 对数。
+And we had said that R was defined as beta log of your policy compared to some other policy.
+
+451
+01:01:03,150 --> 01:01:04,836
+这里假设它是参考策略。
+And here let's say it's a reference.
+
+452
+01:01:05,806 --> 01:01:10,116
+我们说过 beta 是一个量，某种量。
+And we had said that beta was a quantity, some quantity.
+
+453
+01:01:11,566 --> 01:01:26,148
+所以我想在这里建立一个联系，也就是你在 KL 散度中看到的 beta，
+那个实际上在惩罚模型与参考模型差异过大的 beta，其实就是同一个 beta。
+So I just want to draw a connection here that the beta that you're seeing in the KL divergence,
+the beta that is actually penalizing for your model being too different from your reference model, is actually the same beta.
+
+454
+01:01:27,438 --> 01:01:35,972
+所以 beta 越高，你就越会尽量避免偏离参考策略太远。
+So the higher the beta, the more you will try to not deviate too much from your reference policy.
+
+455
+01:01:36,718 --> 01:01:40,324
+我只是想从数学上直观地向你们展示为什么是这样。
+And I just want to show you mathematically why that is the case intuitively.
+
+456
+01:01:41,568 --> 01:01:49,060
+所以 sigma，如果你把函数画出来，它大概是这样的。
+So sigma, if you were to draw the function, is something like this.
+
+457
+01:01:50,288 --> 01:01:51,620
+喔，就像这样。
+Whoop, like this.
+
+458
+01:01:52,846 --> 01:01:54,468
+它就像是 1 和 0。
+It's like one and zero.
+
+459
+01:01:55,808 --> 01:02:04,036
+所以 sigma(x) 是 1 除以 1 加 e 的负 x 次方。
+So sigma of x is one over one plus exponential of minus x.
+
+460
+01:02:04,128 --> 01:02:07,153
+所以当 x 是 0 时，结果是 0.5。
+So when x is zero, it's 0.5.
+
+461
+01:02:08,398 --> 01:02:14,564
+如果 x 趋向正无穷，这个值趋向 1；当 x 趋向负无穷时，这个值趋向 0。
+If x goes to plus infinity, this goes to one, and when x goes to minus infinity, this goes to zero.
+
+462
+01:02:17,166 --> 01:02:22,724
+所以 Sigmoid 函数变化非常迅速的区域就在这里。
+So there is a region where the sigmoid evolves very quickly.
+
+463
+01:02:25,230 --> 01:02:35,396
+我们之前说过，你的损失函数的激励是让这个差异尽可能大。
+And so we had said that the incentive of your loss is for this difference to be as big as possible.
+
+464
+01:02:37,518 --> 01:02:38,692
+那你怎么做到这一点呢？
+And how do you do that?
+
+465
+01:02:39,534 --> 01:02:43,236
+你想让 RW 尽可能大，那该怎么做呢？
+You want to do RW as big as possible, and how do you do that?
+
+466
+01:02:43,566 --> 01:02:48,740
+你通过增加你的策略生成获胜答案的概率来实现。
+You do that by increasing the probability of your policy, generating the winning answer.
+
+467
+01:02:51,408 --> 01:03:08,772
+但如果你这里的 beta 是一个很大的值，那就意味着即使
+与参考策略有轻微的偏差，也会让这个整体数值变得很大。
+But if the beta that you have is a big beta, then that means that even a
+slight deviation from the reference policy will make this whole value big.
+
+468
+01:03:10,222 --> 01:03:14,468
+而且你已经处于一个非常接近 1 的区域了。
+And you will already be in a region where you're already close to one.
+
+469
+01:03:17,934 --> 01:03:27,588
+换句话说，如果你有一个很大的 beta，你的策略就没那么强的动力去偏离参考策略。
+So, in other words, if you have a big beta, your policy will have a lower incentive to be far from the reference policy.
+
+470
+01:03:29,550 --> 01:03:31,856
+这与较小的 beta 情况形成对比。
+And this contrasts with the lower beta.
+
+471
+01:03:32,270 --> 01:03:40,068
+所以如果你有一个较低的 beta，那么为了让这个值变大，这个量就需要比那个量高得多。
+So if you have a low beta, then you need this quantity to be much higher than this quantity for this to be big.
+
+472
+01:03:43,278 --> 01:03:59,296
+我不确定这是否有帮助，但总之我想说，beta 实际
+上与你是否想要让模型靠近参考策略的动力有关。
+So I'm not sure if that helps, but all that to say that beta is actually linked
+to your incentive to want to make this close to the reference policy or not.
+
+473
+01:03:59,376 --> 01:04:01,700
+而且这就是 PPO 中出现的同一个 beta。
+And this is the same beta that is in the DPOLS.
+
+474
+01:04:02,256 --> 01:04:02,816
+是的。
+Yes.
+
+475
+01:04:04,976 --> 01:04:07,616
+所以问题是，rho(T) 是在用 PyOld 吗？
+So the question is Row T is it using Pyold?
+
+476
+01:04:07,856 --> 01:04:08,548
+通常情况下，是的。
+Typically, yes.
+
+477
+01:04:09,550 --> 01:04:11,524
+而这里是 PyRef，是的。
+And here is PyRef, yes.
+
+478
+01:04:12,750 --> 01:04:14,416
+所以确认一下，这里有三个策略。
+So just to confirm, there are three policies.
+
+479
+01:04:14,496 --> 01:04:15,536
+是的，这里有三个策略。
+Yes, there are three policies.
+
+480
+01:04:15,982 --> 01:04:24,260
+PyTheta 是你正在更新的当前策略，PyOld 是你用
+来生成批次的策略，然后 PyRef 是你的基础模型。
+So PyTheta is the current policy that you're updating, PyOld is the one
+that you use to generate the batch, and then Pyref is your base model.
+
+481
+01:04:25,550 --> 01:04:26,564
+是的，是同一个问题吗？
+Yes, was it the same question?
+
+482
+01:04:28,462 --> 01:04:38,016
+是的，所以问题是，如果你只关心策略如何偏离它的旧值，你如何确保它不会偏离参考策略太远？
+Yeah, so the question is if you only care about how a policy deviates from its old value,
+how do you make sure that it doesn't deviate too much from the reference one?
+
+483
+01:04:38,350 --> 01:04:42,692
+通常情况下，人们会同时考虑这两个约束。
+Typically, what people do is they have these two constraints simultaneously.
+
+484
+01:04:43,470 --> 01:04:56,292
+他们既有相对于旧策略的比例裁剪，也就是迭代约束，也有相对于参考策略的绝对约束。
+They have the clipping of the ratio with respect to the old policy, so the iteration constraints,
+along with the absolute with respect to the reference policy one.
+
+485
+01:04:57,934 --> 01:05:05,540
+也就是说，他们既在惩罚与旧策略的偏差，也在惩罚与基础策略的偏差。
+So they're both penalizing for deviation with the old policy, but also with respect to the absolute base policy.
+
+486
+01:05:08,718 --> 01:05:08,964
+是的。
+Yeah.
+
+487
+01:05:10,656 --> 01:05:12,576
+问题是，你该如何计算 KL？
+The the question is how do you compute KL?
+
+488
+01:05:12,656 --> 01:05:15,936
+这是一个很好的问题，因为 KL 的计算成本很高，因为它涵盖了整个词表。
+So it's a great question because KL is expensive because it's over the whole vocabulary.
+
+489
+01:05:16,176 --> 01:05:17,284
+所以你会有一些估计方法。
+you have some estimator for that.
+
+490
+01:05:20,462 --> 01:05:21,056
+你刚才提问了？
+You had a question?
+
+491
+01:05:21,216 --> 01:05:21,376
+没有。
+No.
+
+492
+01:05:22,286 --> 01:05:23,172
+好的，太棒了。
+Okay, great.
+
+493
+01:05:23,886 --> 01:05:24,996
+让我们继续往下看。
+Let's move on.
+
+494
+01:05:26,190 --> 01:05:37,412
+如果我来回顾一下我们看到的内容，我们看到了一种最大化某个数量的方法，
+这个数量实际上是关于基准的函数，被称为优势。
+So if I were to recap what we saw, we saw a way to maximize a quantity that is
+actually as a function of, let's say, a baseline, which is called advantage.
+
+495
+01:05:37,616 --> 01:05:40,548
+在这里，我们使用了价值函数来实现这一点。
+And here we used the value function to do that.
+
+496
+01:05:41,486 --> 01:05:50,084
+我们还提到了一些机制，目的是为了确保我们不会偏离之前的模型太远。
+And we also mentioned that we had some things in place in order for us to not deviate too much from what we had before.
+
+497
+01:05:50,542 --> 01:05:55,332
+所以我们看到了相对于旧策略的裁剪机制。
+So we saw the clipping mechanism with respect to the old policy.
+
+498
+01:05:55,854 --> 01:06:02,256
+但我们也看到了当前策略与参考策略之间的 KL 惩罚项。
+But we also saw the KL penalty term between the current policy and the reference policy.
+
+499
+01:06:02,766 --> 01:06:10,852
+这些都是一些思路，有些方法同时混合两者，有些方法只用其中一个，有些方法则是混合使用的。
+So these are ideas, but some methods they mix both, some methods they use one but not the other, some methods mix them.
+
+500
+01:06:12,430 --> 01:06:21,220
+虽然有很多种变体，但我认为你记住重点的是为了实现这些目标，你可以使用哪些不同的方法。
+There are multiple flavors of it, but I think what is important for you to
+remember is the different methods that you can use in order to achieve these goals.
+
+501
+01:06:23,758 --> 01:06:30,820
+我想专门用一页幻灯片来说，如果你去读 PPO 论文，请务必小心。
+And I wanted to have a dedicated slide to say if you were to read the PPO paper, please be careful.
+
+502
+01:06:31,246 --> 01:06:34,016
+L 不是损失函数，它是目标函数。
+L is not a loss, it is an objective function.
+
+503
+01:06:34,096 --> 01:06:38,116
+你想最大化这个数量，而不是最小化它。
+You want to maximize that quantity, you don't want to minimize.
+
+504
+01:06:38,510 --> 01:06:41,776
+第二个是你会看到 R 代表比例。
+And the second one is you will see R for the ratio.
+
+505
+01:06:41,936 --> 01:06:44,740
+小心点，它不是奖励，而是比例。
+Be careful, it is not a reward, it is a ratio.
+
+506
+01:06:45,806 --> 01:06:51,428
+有了这些，我将简要回顾一下我们提到的挑战。
+And with that, I will just recap what we saw with respect to the challenges that we mentioned.
+
+507
+01:06:52,302 --> 01:07:03,204
+梯度是带噪声的，嗯，我们有一种计算基准的方法，这也被证明可以实现 Token 级信用分配。
+Gradients being noisy, well, we have a way to compute a baseline, which also turns out to give token level credit assignments.
+
+508
+01:07:04,014 --> 01:07:14,756
+我们还说过，我们可以使用裁剪或 KL 散度方法，来确保策略不会偏离我们之前的模型太远。
+And we said we could also use either clipping or the Kyle divergence methods
+in order to ensure that the policy is not deviating too much from what we had.
+
+509
+01:07:16,686 --> 01:07:23,716
+但这种方法的一个大问题是，你需要训练一个价值函数。
+But the big problem with this approach is that you need to train a value function.
+
+510
+01:07:26,030 --> 01:07:27,236
+这非常麻烦。
+That is a lot of hassle.
+
+511
+01:07:28,750 --> 01:07:34,020
+这就是为什么这是我们本讲课中看到的唯一方法的原因。
+And so this is the reason why this is not the only method we're seeing in this lecture.
+
+512
+01:07:34,574 --> 01:07:41,476
+还有第二种方法，在过去几年中变得非常重要，它被称为 GRPO。
+There's a second method which has gained a lot of importance in the past couple of years, which is called GRPO.
+
+513
+01:07:42,862 --> 01:07:47,780
+所以 GRPO 代表群体相对策略优化。
+So GRPO stands for group relative policy optimization.
+
+514
+01:07:48,718 --> 01:07:56,580
+它的作用是尝试最大化优势，但不需要价值函数。
+And what it does is it tries to maximize advantages, but without a value function.
+
+515
+01:07:58,670 --> 01:08:01,568
+这就是它的核心价值所在。
+That is the big added value.
+
+516
+01:08:02,286 --> 01:08:08,688
+但是 GRPO 不需要价值函数也能正常工作。
+But without the value function of GRPO is it doesn't need a value function in order to work.
+
+517
+01:08:09,870 --> 01:08:12,356
+接下来我们将看到它具体是怎么做的。
+And we're going to see exactly what it does instead.
+
+518
+01:08:13,742 --> 01:08:22,148
+回到我们之前提到的直觉，即需要一个参照来对比奖励。
+So back to the intuition that we had around having something to compare a reward to.
+
+519
+01:08:23,725 --> 01:08:28,036
+GRPO 背后的直觉是，给定一个提示词。
+The intuition behind gRPO is given a prompt.
+
+520
+01:08:28,782 --> 01:08:34,162
+你会采样多个响应，以此来获取期望值。
+You're going to sample multiple responses in order to get that expected value.
+
+521
+01:08:36,363 --> 01:08:46,763
+所以你输入一个提示词，使用正温度，当你生成多个响应时，希望它们都是不同的，
+并且你会得到一些比其他响应更好的结果。
+So you take some prompt, you take a positive temperature, and when you generate several responses, they hopefully are all different,
+and you will get some responses that are better than others.
+
+522
+01:08:47,854 --> 01:09:06,710
+如果你这样做，并计算每个输出相对于提示词的奖励，然后将其与奖励的平均值进行比较并标准
+化，你就能感知到哪个响应比其他响应更好，而且这不需要价值函数。
+And if you do that, and if you compute the reward for each of these outputs with respect to the prompt,
+then if you compare that to the mean of reward and you standardize them, you can get a sense of which response is better with respect
+
+523
+01:09:06,710 --> 01:09:11,555
+如果你这样做，并计算每个输出相对于提示词的奖励，然后将其与奖励的平均值进行比较并标准
+化，你就能感知到哪个响应比其他响应更好，而且这不需要价值函数。
+to other ones, and you don't need a value function for that.
+
+524
+01:09:13,808 --> 01:09:19,939
+当然，你也不希望偏离之前的模型太远。
+And of course, you also want to not deviate too much from what you had before.
+
+525
+01:09:20,301 --> 01:09:21,808
+所以同样的技巧也适用。
+So the same tricks apply.
+
+526
+01:09:21,968 --> 01:09:31,939
+也就是裁剪机制，确保如果你离旧策略太远，就不会产生非零梯度。
+So you have the clipping mechanism, which is making sure that you don't have non-zero gradients if you're too far from the old policy.
+
+527
+01:09:32,718 --> 01:09:39,684
+你还有那个 KL 散度项，它允许你惩罚任何偏离参考模型的重大偏差。
+And you also have that KL divergence term, which allows you to penalize any big deviations from the reference model.
+
+528
+01:09:42,094 --> 01:09:50,435
+这里涉及很多数学和公式，所以让我们放松一下，一起过一遍那个图示。
+So it's a lot of math, a lot of formula, so let's relax for a second and just walk through that illustration together.
+
+529
+01:09:51,725 --> 01:10:00,453
+如果我们遵循 GRPO，该如何更新我们 LLM 的权重呢？
+So how would we go about updating the weights of our LLM if we were to follow GRPO.
+
+530
+01:10:01,998 --> 01:10:11,812
+首先，我们输入一个提示词，让我们的 LLM（即策略模型）生成响应。
+So first we take a prompt and ask our LLM, which is the policy model, to generate responses.
+
+531
+01:10:13,070 --> 01:10:17,220
+它会生成一个输出，生成两个输出，实际上是生成 G 个输出。
+So it would generate one output, it would generate two outputs, actually G outputs.
+
+532
+01:10:19,502 --> 01:10:23,684
+你想要知道这些输出的表现如何。
+And what you want is to know how good these outputs are.
+
+533
+01:10:24,878 --> 01:10:34,916
+因此，每个输出相对于输入的表现都会由你的奖励模型进行评估，
+这个奖励模型可以是一个模型，也可以是某种确定性的东西。
+So each of these outputs with respect to the input would be evaluated with respect to your reward model,
+which can be a model or something deterministic.
+
+534
+01:10:37,454 --> 01:10:50,608
+然后，你会通过减去该组奖励的平均值，并除以奖励的标准差，来计算优势值。
+And then you would compute advantage values by subtracting the reward with the mean of
+the rewards of that group and dividing this with the standard deviation of the rewards.
+
+535
+01:10:51,694 --> 01:10:59,492
+这样你就能得到每个输出相对于该组表现的相对感。
+So here you get a relative sense of how each output performs with respect to the group.
+
+536
+01:11:01,358 --> 01:11:10,820
+接下来，你会使用这些优势值来计算梯度。
+And what you would do is you would use these advantages in order to compute your gradient.
+
+537
+01:11:11,886 --> 01:11:16,772
+但你也要确保惩罚任何相对于参考模型的偏差。
+But you would also make sure to penalize for any deviations with respect to your reference model.
+
+538
+01:11:17,646 --> 01:11:20,996
+所以除了裁剪，你还会有一个 KL 散度项。
+So you would also have a KL divergence term along with the clipping.
+
+539
+01:11:23,406 --> 01:11:25,348
+而且你不需要任何价值函数。
+And you would not have any value function.
+
+540
+01:11:26,254 --> 01:11:32,036
+不需要价值函数，你只需要策略模型、奖励模型和一个参考模型。
+No value function needed, you only need your policy model, you need the reward model, and a reference model.
+
+541
+01:11:33,262 --> 01:11:41,956
+顺便说一下，奖励模型也是可选的，因为如果你在做推理、数学或编程，你可以利用可验证奖励。
+And by the way, the reward model is optional too because if you're doing,
+let's say, reasoning or math or coding, you can leverage verifiable rewards.
+
+542
+01:11:44,302 --> 01:11:47,524
+好，那这和 PPO 相比怎么样呢？
+Okay, so how does that compare with PPU?
+
+543
+01:11:48,910 --> 01:12:05,892
+在 PPO 中，你输入一些内容到策略模型中，生成一个响应，
+然后你把这个提示词和响应输入到奖励模型中，它会告诉你你的表现如何。
+So PPU, you took some input, you put that into your policy model, you generate one response,
+and what you do is you input that prompt and response into a reward model, tells you how good how well you're doing.
+
+544
+01:12:07,790 --> 01:12:19,524
+加入 KL 惩罚的方法有很多种，其中一种变体是将其作为奖励的一部分加入进去。
+There are many variations of how to incorporate the KL penalty, but one of the variations is to incorporate as part of the reward.
+
+545
+01:12:22,094 --> 01:12:22,980
+所以你会这样做。
+So you would do that.
+
+546
+01:12:24,462 --> 01:12:37,956
+与此同时，你会使用价值模型来获取 Token 级别的预
+测，即如果你遵循该策略，预期的最终奖励是多少。
+And in parallel to that, you would use your value model in order to get a token level
+prediction of what is the expected final reward if you were to follow that policy.
+
+547
+01:12:39,694 --> 01:12:53,904
+然后你会计算一个优势量，正如我们看到的，如果我们想要最基础的处理方式，
+它可以是价值函数之间的差值，但实际上比这要复杂些。
+And you would compute an advantage quantity, which we saw is if we want to be extremely vanilla,
+it can be the difference between the value functions, but it's actually more complicated than that.
+
+548
+01:12:53,984 --> 01:13:01,188
+有一种专门处理这个的方法，叫做广义优势估计，也就是 GAE。
+And you have a method that does that that is called the generalized advantage estimation that is called GAE.
+
+549
+01:13:02,446 --> 01:13:03,204
+所以你可以这样做。
+So you can do that.
+
+550
+01:13:04,558 --> 01:13:13,504
+然后获取你的优势，并用它来计算更新策略的梯度。
+And then take your advantage and use that in order to compute the gradient that will update your policy.
+
+551
+01:13:15,214 --> 01:13:16,624
+所以我想让我们……
+So I want us to.
+
+552
+01:13:17,424 --> 01:13:19,108
+顺便问一下，到目前为止讲清楚了吗？
+By the way, does that make sense so far?
+
+553
+01:13:22,894 --> 01:13:23,332
+对吗？
+Yeah?
+
+554
+01:13:23,950 --> 01:13:24,224
+好的。
+Okay.
+
+555
+01:13:25,134 --> 01:13:33,508
+嗯，既然说到这里，我只想回顾一下涉及的模型有哪些，哪些是我们要训练的，哪些不是。
+Um so with that being said, I just want to do a recap of what are the models
+that are involved and which ones are the ones that we're training versus not.
+
+556
+01:13:34,926 --> 01:13:47,460
+所以如果你还记得，参考模型是固定的，也就是你开始时的那个模型；
+你还可以选择性地使用奖励模型，那是你预先训练好并在这里使用的。
+So if you remember, the reference model is fixed, so it's the one that you started from, and you have optionally a reward model,
+which you train beforehand, and that you're leveraging here.
+
+557
+01:13:47,950 --> 01:13:49,700
+你不是在训练奖励模型。
+You're not training your reward model.
+
+558
+01:13:50,958 --> 01:14:00,292
+但你显然在训练策略模型，而在 PPO 的情况下，你还在训练一个价值模型。
+But what you're training is obviously your policy model, and in the case of PPO, you're also training a value model.
+
+559
+01:14:01,902 --> 01:14:14,850
+而且你是与策略模型联合训练它的，因为正如我们看到的，
+价值模型试图估计如果你遵循策略时的期望奖励，而你实际上在训练策略，
+And you're training it jointly with the policy model, because as we saw, the value model tries to estimate the expected rewards if you
+were to follow the policy, and you're actually training the policy, so you need to make sure that these two are in sync.
+
+560
+01:14:14,850 --> 01:14:18,148
+所以你需要确保这两者保持同步。
+And you're training it jointly with the policy model, because as we saw, the value model tries to estimate the expected rewards if you
+were to follow the policy, and you're actually training the policy, so you need to make sure that these two are in sync.
+
+561
+01:14:19,438 --> 01:14:29,892
+这就是 PPO 麻烦的核心原因，因为你需要足够的算力来支撑价值模型的训练。
+And that is the core reason why PPU is a hassle, because you need to have all the bandwidth to host the value model training.
+
+562
+01:14:32,974 --> 01:14:39,940
+最后，你会得到这些公式，我知道，我很庆幸我们没
+有从这些公式开始讲，因为它们可能看起来有点吓人。
+And at the end, you obtain these formulas, and you know, I'm glad we didn't
+start from these formulas because they can be a little bit intimidating.
+
+563
+01:14:41,390 --> 01:14:45,252
+所以，这两个公式中相似的地方是比例。
+So, something that is similar between the two formulas, the ratios.
+
+564
+01:14:46,478 --> 01:14:58,372
+这里我们有正在训练的策略给出的概率，与生成该
+批次数据的策略（也就是旧策略）给出的概率之比。
+So here we have the ratio between the probability given by the policy that we're training over the probability of the policy that is
+the one that generated the batch, so the old policy.
+
+565
+01:14:59,406 --> 01:15:03,716
+这个量是你在两个公式中都能看到的。
+That one is the quantity that you see across both formulas.
+
+566
+01:15:05,422 --> 01:15:17,380
+你还能看到裁剪，正如我们看到的，裁剪是为了确保我们的策略不会偏离旧策略太远。
+You also see the clipping, and here we saw that the clipping was meant for
+us to make sure that our policy is not going too far from the old policy.
+
+567
+01:15:20,270 --> 01:15:23,204
+然后我们还有一个 KL 散度项。
+And then we also have a KL divergence term.
+
+568
+01:15:23,504 --> 01:15:25,924
+所以我提到过有很多变体。
+So I mentioned that there are many variations.
+
+569
+01:15:26,190 --> 01:15:31,780
+在这里，GRPO 实际上是在损失函数中表达 KL 散度。
+In here, GRPO actually expresses the KL divergence in the loss function.
+
+570
+01:15:32,718 --> 01:15:39,493
+但你完全也可以把它作为你计算的优势的一部分来表达，这就是 PPO 的情况。
+But you can very well express it as part of the advantage that you're computing, which is the case of PPO.
+
+571
+01:15:43,406 --> 01:15:49,156
+关于区别，顺便说一下，我们之前看到的就有一个区别。
+In terms of the differences, so the previous thing that we saw was one difference, by the way.
+
+572
+01:15:49,584 --> 01:15:54,788
+所以你把 KL 惩罚放在哪里，是不同方法之间可以变化的地方。
+So where you put the KL penalty is something that can vary from method to method.
+
+573
+01:15:55,918 --> 01:16:00,676
+第二个区别是你计算优势的方式。
+The second difference is the way you compute the advantage.
+
+574
+01:16:01,838 --> 01:16:12,740
+所以在 GRPO 的情况下，你做的操作是计算完成级别的优势，并将其与其他输出进行比较。
+So in the GRPO case, what you do is you compute the advantage at the completion level, and you compare that with the other outputs.
+
+575
+01:16:13,966 --> 01:16:27,264
+顺便说一下，如果你看 GRPO 公式，你会看到 T 代表 Token，
+而且你会看到优势是输出 i 和 Token t 的函数。
+And so, by the way, if you look at the GRPO formula, you will see that T denotes the token,
+and you see that the advantage is a function of the output i and the token t.
+
+576
+01:16:27,344 --> 01:16:30,436
+你可能会纳闷，既然是在完成级别，为什么还要有 t 呢？
+And you may wonder, well, why is there a t if it's at the completion level?
+
+577
+01:16:31,406 --> 01:16:43,904
+你可以定义完成级别的优势，也可以定义 Token 级别的优势，这就是为什么有这个更通用的公式，
+但人们通常使用完成级别的，因为这样更容易。
+You can define the advantage either at the completion level or the token level, which is why there is this more generic formula,
+but people typically use the completion level one just because it's easier.
+
+578
+01:16:44,302 --> 01:16:52,004
+因为如果是 Token 级别，你需要某种方法来区分 Token 级别的贡献，而这通常不是你做的。
+Because the token level one, you need to have some way of distinguishing token level contributions, which you're typically not doing.
+
+579
+01:16:53,934 --> 01:16:59,680
+所以，回到刚才，你看到 A、I 和 T，但对于 GRPO 来说，它实际上是 I 的函数。
+So, anyways, going back, you see A, I and T, but it's actually a function of I for GRPO.
+
+580
+01:16:59,840 --> 01:17:08,880
+所以你是通过将你的奖励与你所在组的奖励平均值进行比较，然后除以标准差来计算它的。
+So you compute that by comparing your reward with respect to the mean of the rewards of your group,
+and you divide that by the standard deviation.
+
+581
+01:17:09,040 --> 01:17:17,348
+但对于 PPO，你是在 Token 级别计算优势，并且为此使用了价值函数。
+But for PPO, you're computing the advantage at the token level, and you're using the value function for that.
+
+582
+01:17:18,030 --> 01:17:24,676
+提醒一下，价值函数也是在 Token 级别，并且它与策略一起进行联合训练。
+And as a reminder, the value function is also at the token level and it's trained jointly with the policy.
+
+583
+01:17:28,334 --> 01:17:29,060
+这内容很多。
+And that's a lot.
+
+584
+01:17:29,454 --> 01:17:35,780
+所以我会停一下，大概一分钟，看看这两个大公式有没有什么问题。
+So I'll just pause for maybe one minute to see if there is any questions on these two big formulas.
+
+585
+01:17:37,454 --> 01:17:40,000
+现在，如果你看到这张幻灯片，能理解吗？
+Now, if you see this slide, does that make sense?
+
+586
+01:17:43,790 --> 01:17:44,260
+可以吗？
+Yeah?
+
+587
+01:17:45,806 --> 01:17:46,080
+是的。
+Yep.
+
+588
+01:17:48,110 --> 01:17:52,160
+那么问题是，你在上一张幻灯片中为 PPO 添加了 KL 散度。
+So the question is you added in your previous slide the K divergence for PPO.
+
+589
+01:17:52,320 --> 01:17:52,868
+是的，我加了。
+Yes, I did.
+
+590
+01:17:54,080 --> 01:18:07,204
+但这些更多是旨在说明两种惩罚策略，但在通用的 PPO 实现中，
+你实际上会将其作为优势的一部分包含进去。
+but these were more meant to illustrate two types of strategies to penalize, but in the general PPO implementation,
+you would actually incorporate that as part of the advantage.
+
+591
+01:18:11,054 --> 01:18:19,204
+顺便说一下，这是很常见的情况，每篇论文都有不同的实现方式，所以不要感到惊讶。
+And by the way, it's a common thing, every paper has a different way of implementing this, so don't be surprised.
+
+592
+01:18:21,838 --> 01:18:22,660
+好的，太棒了。
+Okay, cool.
+
+593
+01:18:23,374 --> 01:18:26,080
+好吧，大家都掌握了这些大公式，很好。
+Well, everyone is good with these big formulas, great.
+
+594
+01:18:26,286 --> 01:18:28,400
+那么假设你对 GRPO 也这样做。
+So let's assume you do that for GRPO.
+
+595
+01:18:28,782 --> 01:18:35,460
+实际上这是作者在数学问题、在推理问题上进行的实验。
+It was actually something that the authors performed on math problems, on reasoning problems.
+
+596
+01:18:36,366 --> 01:18:50,756
+他们看到的情况是，如果你还记得上周我们说过，这是为了激
+励模型在给出答案之前生成推理链，并且它让性能得到了提升。
+And what they saw was so if you remember last week we said that this was used to incentivize the model to produce chains of reasoning
+before producing an answer, and it allowed the performance to increase.
+
+597
+01:18:51,534 --> 01:19:11,780
+作者看到的另一件事是，随着训练的进行，回答的长度往往会增加，
+甚至在模型的性能达到平台期时，长度依然有增加的趋势。
+And one thing that is also something that the authors saw was that the length of the response tended to increase as you were
+performing the training, and it even tended to increase even when the performance of the model was reaching a plateau.
+
+598
+01:19:12,782 --> 01:19:22,532
+所以左侧的 Y 轴是模型在数学问题上的性能，而右侧是平均回答长度。
+So on the left side, the y-axis is the performance of the model for a math problem,
+and then on the right side it is the average response length.
+
+599
+01:19:25,102 --> 01:19:28,004
+你可能会纳闷，为什么会这样？
+And so you may wonder well, why is that happening?
+
+600
+01:19:28,560 --> 01:19:37,892
+为什么模型会激励回答变得越来越长，甚至在性能达到平台期的时候也是如此？
+Why would the model incentivize the response from getting longer and longer, even when the performance is reaching a plateau?
+
+601
+01:19:40,078 --> 01:19:47,204
+这又和这个大公式以及你如何进行归一化有关。
+So this has to do with again this big formula and how you are performing your normalization.
+
+602
+01:19:48,814 --> 01:19:54,084
+所以这里我想让你们关注幻灯片上的一个部分。
+So here I want you to focus on just one piece of the slide.
+
+603
+01:19:55,406 --> 01:19:58,756
+你们看到输出回答长度的倒数了吗？
+So do you see the one over the response of the outputs?
+
+604
+01:19:58,960 --> 01:19:59,716
+你们看到这个项了吗？
+Do you see this term?
+
+605
+01:20:02,094 --> 01:20:09,060
+那么当回复很短时，这个项是变大还是变小？
+So when responses are short, this term is it big or small?
+
+606
+01:20:13,040 --> 01:20:13,828
+变大，是的。
+Big, yes.
+
+607
+01:20:14,320 --> 01:20:17,604
+所以当 O 很小时，1 除以 O 就很大。
+So when O is small, one over O is big.
+
+608
+01:20:19,342 --> 01:20:20,676
+那当 O 很大时呢？
+How about when O is big?
+
+609
+01:20:21,614 --> 01:20:22,148
+它就很小。
+It's small.
+
+610
+01:20:22,720 --> 01:20:31,364
+所以这个系数实际上是与 token 对目标函数的贡献相乘的。
+So this coefficient is actually something that is multiplied with the contribution of a token to the objective function.
+
+611
+01:20:32,814 --> 01:20:45,508
+这里我们是在说，如果你有一个 token 恰好出现在短回复中，
+那么它的贡献会比出现在长回复中时更大。
+And here we're saying that if you have a token that happens to be in a short response,
+then the contribution will be bigger than if it's in a long response.
+
+612
+01:20:48,750 --> 01:20:50,468
+好，到目前为止没什么特别惊人的。
+Okay, so far nothing incredible.
+
+613
+01:20:50,944 --> 01:20:57,636
+但现在让我们假设从优势为正还是优势为负的角度来思考。
+But now let's assume you are thinking of it in terms of when the advantage is positive versus the advantage is negative.
+
+614
+01:20:59,438 --> 01:21:12,292
+所以如果你在短输出中，如果你的优势是正的，它将是一个巨大的向上贡献。
+So if you are in a short output, then if your advantage is positive, it will be a big contribution upwards.
+
+615
+01:21:13,264 --> 01:21:19,812
+如果你在优势为负的情况下，它将是一个巨大的向下贡献。
+If you're in an in a case where it's negative, it will be a big contribution downwards.
+
+616
+01:21:21,326 --> 01:21:27,588
+而如果你在长输出中，如果优势是正的，那它只是微小的向上增加。
+And if you're in a long output, if it's advantage positive, then it's a slight upward increase.
+
+617
+01:21:28,334 --> 01:21:33,424
+如果你在负优势输出中，它只是微小的向下贡献。
+And if you're in a negative advantage output, it's a slight downward contribution.
+
+618
+01:21:33,678 --> 01:21:34,436
+那这意味着什么呢？
+So what does that mean?
+
+619
+01:21:35,438 --> 01:21:53,668
+所以如果你看那些模型实际上输出错误答案的情况，相对而言，
+模型会更倾向于选择比短错误答案更长的错误答案。
+So if you look at the cases where you're actually outputting bad answers, relatively speaking,
+the model will prefer a bad answer that is longer compared to a bad answer that is shorter.
+
+620
+01:21:56,270 --> 01:22:15,264
+所以回到这里，这意味着当模型陷入无法处理错误答案的情况，只能生成错误答案时，
+它会更倾向于生成比短错误答案更长的错误答案。
+So if we go back here, what that means is when the model comes to a situation where okay, it cannot do anything about the bad answers,
+it just generates bad answers, it will then prefer generating longer bad answers compared to shorter bad answers.
+
+621
+01:22:16,654 --> 01:22:31,492
+这就是为什么在这个图表中，你会看到性能进入平台期，但长度却在增加，
+因为模型更倾向于生成长错误回复而不是短的。
+And that is the reason why in this graph you are seeing a plateau of performance,
+but the length that is increasing because the model prefers longer bad responses compared to shorter, shorter ones.
+
+622
+01:22:34,606 --> 01:22:36,356
+大家同意这个观点吗？
+Does everyone agree with this?
+
+623
+01:22:37,710 --> 01:22:38,864
+那么为什么这是一个问题呢？
+And so why is this a problem?
+
+624
+01:22:39,024 --> 01:22:48,740
+嗯，这是一个问题，因为你并不想要这种情况，这也是一
+些紧随 GRPO 之后的论文试图微调一些小部分的动机之一。
+Well, it's a problem because you don't want that, and that is one of the motivations
+where there are some papers that follow GRPO that try to tweak some little parts.
+
+625
+01:22:49,390 --> 01:22:51,364
+这包括了归一化项。
+This included the normalization term.
+
+626
+01:22:51,854 --> 01:22:57,904
+所以在 DAPO 的情况下，它希望所有 token 的贡献都是一样的。
+So here in the case of DAPO, it wanted to have the same contribution for all tokens.
+
+627
+01:22:58,094 --> 01:23:11,044
+所以归一化是相对于输出的总和，还有另一个，是正确的 GRPO 或者叫 Dr. GRPO，
+我不知道该怎么读，但他们就直接放弃了那个归一化项。
+So the normalization is with respect to the sum of the outputs, and another one, GRPO done right or Dr. GRPO,
+I don't know how you would pronounce it, but they would just forego of that normalization term.
+
+628
+01:23:12,846 --> 01:23:16,304
+我还想谈谈可能出现的其他问题。
+And I want to talk about other problems that can occur.
+
+629
+01:23:16,464 --> 01:23:22,020
+我想提到的另一个问题是优势的计算方式。
+So the one other that I want to mention is the way the advantages are computed.
+
+630
+01:23:22,542 --> 01:23:25,924
+它们被奖励的标准差除掉了。
+They're divided by the standard deviation of the rewards.
+
+631
+01:23:26,224 --> 01:23:35,492
+根据输入复杂程度的不同，标准差会变化，这可能会引入偏差，而且这并不好。
+You will have varying standard deviations depending on how complex your input is, and that may introduce a bias, and that's not good.
+
+632
+01:23:36,174 --> 01:23:38,404
+所以你可能想去掉标准差。
+So you may want to remove the standard deviation.
+
+633
+01:23:40,110 --> 01:24:00,190
+第二个我想提到的点是关于 epsilon 的问题，即如果你有一个概率非常小的动作，
+而且你对下限和上限使用相同的 epsilon，实际上你并
+And the second one, which I wanted to come back to, the point around epsilon, is that if you have an action,
+that is of a very small probability, and if you use the same epsilon for both the lower bound and the upper bound,
+
+634
+01:24:00,190 --> 01:24:01,930
+第二个我想提到的点是关于 epsilon 的问题，即如果你有一个概率非常小的动作，
+而且你对下限和上限使用相同的 epsilon，实际上你并
+you're actually not giving a chance for smaller probability outputs to be generated, even like significantly more.
+
+635
+01:24:01,930 --> 01:24:11,184
+没有给低概率输出生成的机会，甚至是显著增加的机会。
+you're actually not giving a chance for smaller probability outputs to be generated, even like significantly more.
+
+636
+01:24:11,264 --> 01:24:17,604
+假设你的概率是 0.001，而你的 epsilon 是，我不知道，0.2。
+So let's assume your probability is like let's say 0.001, and your epsilon is I don't know, 0.2.
+
+637
+01:24:18,798 --> 01:24:26,784
+你只给出了很小的余量来让它被更多地发现，所以这并不能鼓励多样性。
+You only are giving a small amount of margin for this to be actually more discovered, and so it is not encouraging diversity.
+
+638
+01:24:26,864 --> 01:24:32,356
+所以你可能需要为下限和上限选择不同的 epsilon。
+So you may want to choose epsilon that are different for the lower bound and the upper bound.
+
+639
+01:24:35,246 --> 01:24:35,472
+好的。
+Cool.
+
+640
+01:24:35,726 --> 01:24:35,952
+好的。
+Okay.
+
+641
+01:24:36,238 --> 01:24:37,220
+想再回顾一下。
+Wanted to recap.
+
+642
+01:24:37,710 --> 01:24:47,236
+关于 GRPO，我们看到梯度噪声更小，因为相对于组平均值，它计算出了优势。
+GRPO, we saw that the gradients are less noisy because there are computing advantages with respect to the group average.
+
+643
+01:24:47,918 --> 01:24:58,436
+我们也看到，在方法上，策略更新的幅度也是由 regular steps 处理的，也就是裁剪和 KL 惩罚。
+And we saw that the magnitude of policy updates are also handled by the
+regular suspects when it comes to the methods, so clipping and kale penalty.
+
+644
+01:24:59,952 --> 01:25:06,404
+但我们看到，我们并没有显式的 Token 级信用分配。
+But we saw that we didn't have explicit token level credits assignments.
+
+645
+01:25:07,632 --> 01:25:08,932
+那不太好。
+And that's not good.
+
+646
+01:25:09,390 --> 01:25:14,340
+我们不再有价值函数了，但我们也没有 Token 级信用分配。
+We don't have a value function anymore, but we don't have token level credit assignments.
+
+647
+01:25:14,766 --> 01:25:15,876
+我们想解决这个问题。
+And we want to solve that.
+
+648
+01:25:16,592 --> 01:25:19,172
+有了这些，我会交给谢尔文。
+And with that, I'll get it to Shervin.
+
+649
+01:25:20,846 --> 01:25:21,476
+谢谢你，阿夫申。
+Thank you, Afshin.
+
+650
+01:25:22,574 --> 01:25:33,060
+为了说明这一点，我们要回到我们之前在讲座中看到的那个最喜欢的例子，
+就是关于一个在密封盒子内移动的泰迪熊。
+So to illustrate this point, we're going to go back to our favorite example that we
+saw earlier in the lecture regarding a teddy bear that moves within a sealed box.
+
+651
+01:25:33,742 --> 01:25:39,620
+我们要回顾一下 GRPO 和可验证奖励在激励什么。
+And we're going to recap what GRPO and verifiable rewards incentivize.
+
+652
+01:25:40,206 --> 01:25:46,148
+所以在这里，无论推理步骤如何，唯一重要的是答案。
+So here, regardless of the reasoning steps, what matters was only the answer.
+
+653
+01:25:47,918 --> 01:25:48,912
+那为什么这是一个问题呢？
+So why is it a problem?
+
+654
+01:25:48,992 --> 01:25:55,108
+正如阿夫申提到的，你会错过中间步骤。
+As Afshin mentioned, you are going to miss on the intermediary steps.
+
+655
+01:25:55,310 --> 01:26:01,152
+所以这里我展示了 G 个补全在中间步骤方面能提供什么。
+So here I showed what G completions could give in terms of intermediary steps.
+
+656
+01:26:01,232 --> 01:26:07,940
+所以你可能会有一组步骤，有些做得很好，有些做得完全错误，或者只是其中一种。
+So you could have a combination of steps that go both well, steps that go both wrong, or just one of the two.
+
+657
+01:26:09,952 --> 01:26:20,272
+正如你看到的，当你看公式时，每个 Token 都会与相同的最终奖励相关联。
+And as you can see, every token, when you look at the formula, is going to be associated to the same end reward.
+
+658
+01:26:20,814 --> 01:26:27,556
+所以你会把同样的优势归功于结尾，即使该步骤是错误的，这就是一个缺点。
+So you're going to attribute the same advantage as the end, even though the step is wrong, which is one downside.
+
+659
+01:26:28,272 --> 01:26:39,908
+而且从长远来看，你可能会争辩说，好吧，你可能会有
+一些补全的中间步骤不合理，但平均而言它们是合理的。
+And in the longer run, so you might argue, okay, you might have completions
+for which the intermediary steps don't make sense, but on average they will.
+
+660
+01:26:40,352 --> 01:26:44,740
+而且平均而言，模型会学会哪些是正确的。
+And on average, the model will learn exactly which ones are good.
+
+661
+01:26:46,126 --> 01:26:53,988
+但问题是，这效率非常低，因为你可以看到你没有利用每个步骤中可以利用的部分。
+But the thing is, it's highly inefficient because you see you're not leveraging what you can leverage at each step.
+
+662
+01:26:54,272 --> 01:27:03,460
+所以你损失函数中的每个项可能都没有正确奖励正确的东西，因此局部上是充满噪声的。
+So each of your terms of your loss functions might not be correctly rewarding the right things, so it's noisy locally.
+
+663
+01:27:04,192 --> 01:27:10,404
+然后，这种学习正确行为的现象是基于长期的。
+And then this phenomenon of learning the correct behavior is one that is based on the long term.
+
+664
+01:27:11,232 --> 01:27:13,284
+所以这并不理想。
+So this is not great.
+
+665
+01:27:15,566 --> 01:27:25,604
+阿夫申几分钟前刚刚提到，在 GRPO 公式中，你有一个优势，实际上是写成 T 的函数。
+And Avshin just mentioned a few minutes ago that in the GRPO formula
+you had an advantage that was actually written out as a function of T.
+
+666
+01:27:26,478 --> 01:27:32,992
+所以让我们假设我们不遵循基于结果监督的常见做法。
+So let's just suppose that we're not following the common practice of being based on outcome supervision.
+
+667
+01:27:33,072 --> 01:27:47,140
+假设你采用过程监督方法并遵循那条路径，正如我们提到的，
+你需要专门的标注来让这些 Token 级别的优势变得有意义。
+Let's say you're on the process supervision methodology and you do follow that path, then as we mentioned,
+you need dedicated labeling for these token level advantage to make sense.
+
+668
+01:27:47,312 --> 01:27:54,752
+如果你看论文，他们是在步骤级别进行切分，这才是真正合理的做法。
+And if you look at the paper, they're slicing it at the step level, which is here what truly makes sense.
+
+669
+01:27:54,832 --> 01:27:57,796
+所以你需要分别给每一个步骤打标签。
+So you need to label each of them separately.
+
+670
+01:27:59,712 --> 01:28:10,532
+你可能会反驳说，如果回到每一个步骤，你可能依然
+会面临关于该步骤具体出了什么问题存在歧义的情况。
+And you might argue, if you go back to each step, that you could similarly have an ambiguity of exactly what goes wrong in that step.
+
+671
+01:28:11,630 --> 01:28:15,792
+比如，我们说 Teddy 走进厨房。
+So let's say you talk about Teddy who walks in the kitchen.
+
+672
+01:28:16,032 --> 01:28:20,132
+问题是 Teddy 在走路，还是他走向厨房？
+Is the issue that Teddy walks or that he walks to the kitchen?
+
+673
+01:28:21,326 --> 01:28:26,912
+所以这可能是一个递归问题，一直细化到 Token 级别。
+So it could be a recursive problem down to the token level.
+
+674
+01:28:27,072 --> 01:28:35,012
+所以你会被迫给末端的 Token 打标签，而给每个 Token 都给奖励可能是一个很难训练的模型。
+So you would be bound to label token at the ends, and a reward on each token might be a hard model to train.
+
+675
+01:28:36,942 --> 01:28:46,692
+正如我们在这里提到的，我们最初放弃 PPO 的原因
+之一就是为了避免维护多个模型的权重来进行训练。
+And as we mentioned here, one of the reasons why we moved away from PPO in the
+first place is to avoid maintaining the weights of multiple models to train.
+
+676
+01:28:47,438 --> 01:28:48,644
+所以这不是我们想要做的。
+So this is not what we want to do.
+
+677
+01:28:51,214 --> 01:28:58,624
+所以，如果我要总结我们想要保留的这些强化学习阶段的优点。
+So, if I had to recap the benefits that we have in these reinforcement learning stages that we want to keep.
+
+678
+01:28:58,704 --> 01:29:01,796
+我们希望保留在策略（在策略）的部分。
+So, we want the on policy part to stay.
+
+679
+01:29:02,384 --> 01:29:06,980
+也就是说，我们喜欢基于当前模型的输出来进行训练。
+So, we like to train off of the outputs of the model at stake.
+
+680
+01:29:08,206 --> 01:29:19,908
+那么 GRPO 的缺点就是它不会单独给每个 Token 评
+分，而是看整体结果，并寄希望于从中学到的东西。
+Then GRPO had this downside of not crediting each token individually, but rather
+the overall outcome and hoping for the best on the things that we learn out of it.
+
+681
+01:29:20,878 --> 01:29:26,276
+我们刚才提到，我们不想为了解决这个问题而训练任何额外的模型。
+And we mentioned just now that we do not want to train any additional model to remedy that.
+
+682
+01:29:27,264 --> 01:29:32,580
+所以我写下了一个关于我们可以做什么来解决这个问题的提议。
+So I wrote down a proposal of what we could do to remedy it.
+
+683
+01:29:33,294 --> 01:29:40,384
+在策略训练中，我们通常对模型自身的生成内容感兴趣。
+So on policy training is typically us interested in the model's own generation.
+
+684
+01:29:40,464 --> 01:29:41,220
+所以这一点已经确定了。
+So that is set.
+
+685
+01:29:42,030 --> 01:29:47,460
+一个提议是针对损失函数来训练下一 Token 预测。
+One proposal is to train next token prediction regarding the loss.
+
+686
+01:29:48,704 --> 01:30:01,220
+考虑到不增加额外训练作为约束，也许我们可以看看
+周围任何强大的模型，看看我们可以从中学习到什么。
+And for the lack of additional training as a constraint, maybe we could look
+around at any strong models around there and then see what we could learn from it.
+
+687
+01:30:03,534 --> 01:30:05,284
+所以我想问你们一个问题。
+So I want to ask you a question.
+
+688
+01:30:06,062 --> 01:30:11,972
+我提到了下一 Token 预测，以及一个比当前模型更强的模型。
+I talked about next token prediction and a model that is stronger than the one at stake.
+
+689
+01:30:12,430 --> 01:30:17,092
+那么这里有没有什么概念是让人觉得很有吸引力的？
+So is there a concept that comes to mind as potentially attractive here?
+
+690
+01:30:22,062 --> 01:30:22,436
+没错。
+Yep.
+
+691
+01:30:23,664 --> 01:30:23,824
+是的。
+Yeah.
+
+692
+01:30:23,904 --> 01:30:26,544
+所以没错，评论是蒸馏，没错，正是如此。
+So yeah, the comment is distillation, yeah, exactly.
+
+693
+01:30:26,894 --> 01:30:34,084
+因为蒸馏就是关于下一 Token 预测，是信息从一个模型到另一个模型的转移，没错，完全正确。
+Because distillation is about next token prediction, transfer of information from one model to the other, yeah, spot on.
+
+694
+01:30:34,958 --> 01:30:37,220
+但不是你可能知道的那种。
+But not the kind that maybe you know.
+
+695
+01:30:37,486 --> 01:30:38,660
+这是一个新的。
+It's a new one.
+
+696
+01:30:39,824 --> 01:30:51,044
+所以在我们做那个之前，我将快速回顾一下我们用来比较下
+一 Token 预测分布的损失函数，也就是我们感兴趣的那个。
+so before we do that, I'm going to do a quick recap on the loss that we use to compare distributions of next token predictions,
+which is the one that we're going to be interested in.
+
+697
+01:30:51,566 --> 01:30:56,292
+所以关于尺度差异，我想用非常简单的术语来表述它。
+So the scale divergence, and I wanted to frame it in very simple terms.
+
+698
+01:30:57,424 --> 01:31:01,988
+如你们所知，这个损失函数不是对称的。
+So as you know, this loss function is not symmetric.
+
+699
+01:31:02,542 --> 01:31:08,484
+所以 P 和 Q 之间的 KL 散度，并不等于 Q 和 P 之间的 KL 散度。
+So KL divergence between P and Q is not the same as the one between Q and P.
+
+700
+01:31:09,262 --> 01:31:24,004
+如果你想直观地了解它的含义，你看这个求和式，你会
+发现它是基于第一个参数的概率分布权重进行求和的。
+And if you want a way to know instinctively what it means, so you look at the sum and you see that you sum based on weights of the
+probability distribution of the first argument.
+
+701
+01:31:24,878 --> 01:31:43,908
+也就是说，你在这里假设世界是由那个概率分布主导的，然后你对比率取对数求和，
+当两个分布的概率权重不同时，就会产生惩罚。
+So you're supposing here that the world is governed by that probability distribution,
+and then you have the sum of logs of ratios that will translate in penalization when the probability weights of the two differ.
+
+702
+01:31:45,454 --> 01:31:52,704
+所以我建议的解释是，P 和 Q 的 KL 散度是在由 P 主导的世界中。
+So the way I propose we interpret this, so KL of P and Q is in a world governed by P.
+
+703
+01:31:53,184 --> 01:31:55,236
+用 Q 去近似这个世界有多糟糕？
+How bad is it to approximate with Q?
+
+704
+01:31:57,198 --> 01:32:08,388
+通常当你做蒸馏时，你会用教师模型来主导世界，所以 T 是第一个参数，学生模型是第二个参数。
+So typically when you do distillation, you would govern the world with the teacher model,
+so T would be the first argument and the student would be the second argument.
+
+705
+01:32:09,326 --> 01:32:14,020
+但在这里我说，我们想针对学生模型来进行策略优化。
+But here I said we want to do it on policy with respect to the students.
+
+706
+01:32:15,406 --> 01:32:26,692
+所以一种自然的公式化方法不是计算 T 和 S 的 KL 散度，而是相反的，这被称为反向 KL 散度。
+So one natural way to formulate this is not to do KL divergence of T and S, but rather the opposite,
+and this is called the reverse KL divergence.
+
+707
+01:32:29,166 --> 01:32:33,732
+它有一些有趣的特性。
+And it has some interesting properties attached to it.
+
+708
+01:32:34,560 --> 01:32:50,750
+所以，当你观察求和式以及学生和教师的分布时，你会看到当 T 不等于零，
+且如果 S 接近于零时，这些项对求和的贡献并不大。
+So, when you look at the sum and you look at the distribution of the student and the teacher,
+you see that when T is not equal to zero, and if S is close to zero,
+
+709
+01:32:50,750 --> 01:32:57,636
+所以，当你观察求和式以及学生和教师的分布时，你会看到当 T 不等于零，
+且如果 S 接近于零时，这些项对求和的贡献并不大。
+then the contributions of these terms to the sum are not that big.
+
+710
+01:32:58,606 --> 01:33:04,196
+所以我们说它们对这两个分布之间的这些不匹配比较宽容。
+So we say they are forgiving to these mismatches between these two distributions.
+
+711
+01:33:06,414 --> 01:33:20,964
+但另一方面，如果给定项的 Ti 很小，但 Si 是非零的，那么你会得到一个非常大的比率。
+But on the other hand, if Ti for a given term is small, but SI is non-zero,
+then you're going to have this ratio that is going to be very big.
+
+712
+01:33:21,710 --> 01:33:24,733
+而且这个比率对应的是一个非零的权重。
+and that is associated to a weight that is non-zero.
+
+713
+01:33:24,814 --> 01:33:26,788
+所以你会得到一个巨大的项。
+so you're going to get a huge term.
+
+714
+01:33:29,120 --> 01:33:44,440
+而最后一点结合典型的学生模型架构——即它不像教师模型拥有那么多自由度——使得它变成模式寻
+求，这意味着教师分布中的峰值将是学生模型学习到的内容。
+And this latter point combines with a typical student model's architecture to not have as many degrees of freedom as the teacher,
+one to make it be mode-seeking, meaning that the peaks in the distribution
+
+715
+01:33:44,440 --> 01:33:49,316
+而最后一点结合典型的学生模型架构——即它不像教师模型拥有那么多自由度——使得它变成模式寻
+求，这意味着教师分布中的峰值将是学生模型学习到的内容。
+of the teacher will be those that will be learned by the students.
+
+716
+01:34:08,000 --> 01:34:12,900
+所以我觉得这并不是显然是更好的选择，但是……
+So I think it's not obvious that this is obviously the better one, but.
+
+717
+01:35:36,174 --> 01:35:36,452
+是的。
+Yeah.
+
+718
+01:35:37,006 --> 01:35:38,240
+所以建议是 WAX。
+So the suggestion is WAX.
+
+719
+01:35:38,400 --> 01:35:42,880
+那么在 O2 中，为什么 WAX 也没有受到惩罚呢？
+So in O2, why is WAX not penalized either?
+
+720
+01:35:43,040 --> 01:35:44,836
+所以你对此有解释吗？
+So do you have an explanation for it?
+
+721
+01:35:45,102 --> 01:35:47,460
+或者说，它不被惩罚是有道理的吗？
+Or does it make sense that it's not penalized?
+
+722
+01:35:48,750 --> 01:35:49,124
+是的。
+Yep.
+
+723
+01:35:51,280 --> 01:35:51,520
+没错。
+Yeah.
+
+724
+01:35:51,680 --> 01:35:53,520
+所以没错，这个直觉很棒。
+So yeah, the intuition is great.
+
+725
+01:35:53,760 --> 01:35:59,360
+所以答案可能是教师模型把泰迪熊理解成了人类。
+So the answer was maybe the teacher interprets the Teddy bear as being a human.
+
+726
+01:35:59,534 --> 01:36:07,332
+正如我们所说，一旦你生成了下一个 token，之前生成的所有 token 都会进入上下文。
+So as we said, once you generate the next token, all the tokens generated before come into the context.
+
+727
+01:36:07,726 --> 01:36:09,348
+假设你是一个教师模型。
+So let's say you are a teacher model.
+
+728
+01:36:10,222 --> 01:36:18,240
+现在你知道在你的上下文中，泰迪可以做攀爬之类的动作，那么行走可能就在可能的范围之内。
+Now you know in your context that Teddy can do things like climbing, then walking might be in the span of possibilities.
+
+729
+01:36:18,320 --> 01:36:21,348
+所以这并不是什么特别令人惊讶的事情。
+So it's not something that is super surprising.
+
+730
+01:36:22,638 --> 01:36:25,060
+所以这是一个很有意思的特性。
+So that is one property that is interesting.
+
+731
+01:36:26,926 --> 01:36:30,244
+是的，这就是我这里要说的全部内容。
+And yeah, that's all I had to say here.
+
+732
+01:36:31,182 --> 01:36:45,092
+所以当我们看在策略分布、在策略蒸馏时，我们看到这种监督信号是稠密的，
+因为它是在 Token 级别而非结果级别提供的。
+So when we look at on policy distribution, on policy distillation, we see that we have this supervision signal that is dense because
+it comes at the token level instead of the outcome level.
+
+733
+01:36:46,144 --> 01:36:59,108
+而且与 SFT 相反，正如其名字所示，它是“在策略”的，
+这意味着你是在训练模型使其相对于自身的补全表现更好。
+And contrary to SFT, it's as the name suggests, on policy, meaning that
+you're training the model to be better at with respect to its own completions.
+
+734
+01:37:00,366 --> 01:37:02,788
+而且在实践中，你可以看到它带来了很好的结果。
+And you see in practice great results coming from it.
+
+735
+01:37:03,822 --> 01:37:12,996
+而且当你进一步深入时，你会发现用同样的算力，这种方法能带来更高的性价比。
+And when you go even further than that, with the same amount of compute,
+you see that you get more bang out of your buck from this method.
+
+736
+01:37:13,824 --> 01:37:20,388
+而且它对参数受限的情况也更友好。
+And also it is more friendly to parameter-constrained situations.
+
+737
+01:37:21,038 --> 01:37:27,460
+所以 Thinking Machine 有一篇很棒的博客文章，做了一些玩具级别的消融实验。
+So there is this great blog post by Thinking Machine that did some toy ablation studies.
+
+738
+01:37:28,384 --> 01:37:48,420
+例如，如果你调整想要微调的权重的秩，先做 SFT 再做在策略蒸馏，
+你会看到在应用在策略蒸馏后，SFT 后的性能差距大大缩小，
+And for example, if you play with the rank of the weights that you want to tune, and you do SFT first and on policy distillation,
+next, you see that the delta between the performance that you get after SFT is shortened greatly after you apply on policy
+
+739
+01:37:48,420 --> 01:37:48,600
+这表明该方法非常擅长在算力受限的情况下运行。
+And for example, if you play with the rank of the weights that you want to tune, and you do SFT first and on policy distillation,
+next, you see that the delta between the performance that you get after SFT is shortened greatly after you apply on policy
+
+740
+01:37:48,600 --> 01:37:56,304
+这表明该方法非常擅长在算力受限的情况下运行。
+distillation, which shows that the method is great at operating under compute constraints.
+
+741
+01:37:59,950 --> 01:38:00,548
+好的，太棒了。
+Okay, great.
+
+742
+01:38:01,870 --> 01:38:05,892
+而且由于没有奖励模型，所以没有什么可以被破解的。
+And also, since there is no reward model, there is nothing to hack.
+
+743
+01:38:06,286 --> 01:38:18,500
+如果有什么可以破解的，我们非常乐意去破解，因为如果“在策略”决策想要把损失降到零，
+那么你就会与教师分布对齐，这是一个很好的极端情况。
+And if there were something to hack, we would be more than happy to, because if on policy decision wants to bring the loss down to
+zero, then you would align with the teacher distribution, which is a good edge case.
+
+744
+01:38:19,566 --> 01:38:20,356
+那太棒了。
+That is great.
+
+745
+01:38:21,614 --> 01:38:28,228
+但当我提到我们需要一个教师模型时，你首先需要拥有那个模型。
+But then when I mentioned we need a teacher model, then you need to have that in the first place.
+
+746
+01:38:28,814 --> 01:38:39,268
+假设你正在训练一个模型，那么你就需要拥有它；如果你在训
+练一个前沿模型，也许你是最强的，那么就没有人能教你了。
+Let's say you're you're you're training uh like a model, then you need to have that, and you're training a frontier model,
+maybe you're the best, so there is no one that could teach you.
+
+747
+01:38:40,942 --> 01:38:51,556
+第二点是，与 GRPO 不同，GRPO 基于真实标签来更新信号。
+And then the second thing is that, contrary to GRPO, where the signal that you're basing your updates on is true labels.
+
+748
+01:38:52,384 --> 01:39:04,860
+现在你是在与教师模型的输出分布进行比较，它可能并不完美，
+或者在你感兴趣的领域覆盖上并不完整，这就是它可能存在的局限性。
+now you're comparing yourself to a teacher, models, output distribution, and it might not be perfect,
+nor might it be complete in terms of coverage on the domains that you're
+
+749
+01:39:04,860 --> 01:39:09,764
+现在你是在与教师模型的输出分布进行比较，它可能并不完美，
+或者在你感兴趣的领域覆盖上并不完整，这就是它可能存在的局限性。
+interested in, which is why it's, it might also come as a limitation.
+
+750
+01:39:11,534 --> 01:39:12,944
+这讲得通吗？
+Does that make sense?
+
+751
+01:39:15,470 --> 01:39:16,224
+好的，太棒了。
+Okay, great.
+
+752
+01:39:16,558 --> 01:39:19,908
+现在我将更详细地查看每一个局限性。
+So now I'm going to see each of these limitations more in detail.
+
+753
+01:39:20,270 --> 01:39:25,796
+那么，你看到有什么办法可以避免对教师模型的依赖吗？
+So do you see a way where we could avoid the need for a teacher?
+
+754
+01:39:27,406 --> 01:39:31,364
+好的，我知道这并不明显，但一旦我们看到它，听起来就像魔法一样。
+Okay, I know it's it's not obvious, but once we're going to see it, it sounds magical.
+
+755
+01:39:31,664 --> 01:39:42,404
+你只需要记住，为了获得输出分布，你输入的所有内容都是通过教师强制方式完成的。
+So you just need to recall that everything that you're inputting for
+you to obtain the output distributions is done by teacher forcing way.
+
+756
+01:39:43,104 --> 01:40:00,880
+所以 Avchid 这里的图，在生成和训练之间，你会处于右侧，一旦你从学生模型生成了 Token，
+你就把所有的提示词加上学生模型的 Token 作为教师的输入，然后查看输出。
+So the figure that Avchid had, I think here, between generation and training, you would be on the right side,
+where once you generate the tokens from your student model, you put all of them, the prompts, plus the tokens from the student model,
+
+757
+01:40:00,880 --> 01:40:04,708
+所以 Avchid 这里的图，在生成和训练之间，你会处于右侧，一旦你从学生模型生成了 Token，
+你就把所有的提示词加上学生模型的 Token 作为教师的输入，然后查看输出。
+as input of your teacher, and you look at the output.
+
+758
+01:40:05,024 --> 01:40:07,908
+也就是教师模型的下一 Token 预测。
+next token prediction of your teacher model.
+
+759
+01:40:08,974 --> 01:40:21,220
+所以没有任何东西能阻止你在提示词中注入可能帮助潜在教师的内容，
+包括答案以及所有通往答案的内容。
+So nothing prevents you from injecting things that could help a potential teacher as part of the prompt,
+including the answer and everything that leads up to the answer.
+
+760
+01:40:21,806 --> 01:40:24,516
+这就是无策略自蒸馏论文所做的。
+So this is what the unpolicy self-distillation paper does.
+
+761
+01:40:25,262 --> 01:40:35,012
+所以你有一个提示词，然后有一个完整的答案，然后你要求模型再次给出一个答案。
+So you have a prompt, then you have the complete answer, and you ask the model to come back with an answer once again.
+
+762
+01:40:35,758 --> 01:40:42,244
+这只是你为了获得这些漂亮的概率分布，以便与学生模型进行比较而使用的一个技巧。
+And this is just a trick for you to get these nice probability distributions ready to compare with a student.
+
+763
+01:40:42,990 --> 01:40:46,212
+这里很棒的一点是，你可以用同一个模型来做这件事。
+And a nice thing here is that you can do that with the same model.
+
+764
+01:40:49,390 --> 01:40:50,500
+这看起来像魔法一样吗？
+Does that look magical?
+
+765
+01:40:51,726 --> 01:40:52,004
+对吧？
+Yeah?
+
+766
+01:40:52,942 --> 01:40:53,636
+是的，我知道。
+Yeah, I know.
+
+767
+01:40:54,382 --> 01:40:54,884
+看起来很棒。
+It looks great.
+
+768
+01:40:55,534 --> 01:40:59,972
+好，那我们提到的第二件事是，哦对，刚才有个问题。
+So okay, so the second thing that we mentioned is the oh yeah, there was a question.
+
+769
+01:41:01,838 --> 01:41:08,336
+所以问题是，如果我要总结一下，什么时候最能从在策略蒸馏中获益？
+So the question is if I had to summarize, is when would you benefit most from on policy distillation?
+
+770
+01:41:08,416 --> 01:41:22,244
+没错，如果你已经是目前最强的模型，那么你可能从这个方法中获得的收益较小，
+而且你可能会为了其他需求而使用在策略蒸馏。
+So yeah, you're right that let's say you're the best model out there, maybe you will have a lesser benefit from this uh from this
+method, and maybe you would use on-policy distillation for other needs.
+
+771
+01:41:23,296 --> 01:41:33,936
+我们上周看到的 GLM5 论文就是一个例子，你会用它来校准，确保你不会丢失过去学到的知识。
+The like GLM5 paper that we saw last week is one example where you would use it to
+calibrate the fact that you do not lose knowledge that you have learned in the past.
+
+772
+01:41:34,190 --> 01:41:46,256
+也就是说，你会针对之前获得的知识进行自我蒸馏，但你是对的，
+你通常会把它用在你系列中更快的模型上。
+So you would distill yourself on previously gained knowledge, but you're
+right, you would typically use it on faster models of your of your series.
+
+773
+01:41:46,478 --> 01:41:50,656
+比如，假设你有 Frontier 系列，有 Pro 模型和 Flash 模型。
+So let's say you have like your Frontier lab, you have a pro and a flash model.
+
+774
+01:41:50,926 --> 01:42:01,690
+也许在策略蒸馏是你用在 Flash 系列上的，而你的 Pro 系列可能更多是基础性的，用 GRPO，
+以及那些可能需要更多算力、但基于硬核标签的核心技术。
+Maybe on -policy distillation would be what you use on your flash series, and then um,
+and then your pro series might be more foundational, GRPO, and then like these core
+
+775
+01:42:01,690 --> 01:42:07,236
+也许在策略蒸馏是你用在 Flash 系列上的，而你的 Pro 系列可能更多是基础性的，用 GRPO，
+以及那些可能需要更多算力、但基于硬核标签的核心技术。
+techniques that might need more compute, but that are based off like hardcore labels.
+
+776
+01:42:11,054 --> 01:42:11,396
+太棒了。
+Awesome.
+
+777
+01:42:12,206 --> 01:42:18,436
+最后我想提到的一点是，你可能会受到教师能力的限制。
+So the last thing that I wanted to mention is on the fact that you might be bounded by the teachers' abilities.
+
+778
+01:42:19,216 --> 01:42:32,164
+所以一种方法是拿出一个模型，然后在各个领域使用这些可验证奖励，并为每个领域配备专家。
+So one approach is to take a model and then use these verifiable rewards across domains and then have experts for each domain.
+
+779
+01:42:33,134 --> 01:42:39,684
+然后当你想要进行在策略蒸馏时，就针对那个领域的专家来做。
+And then when you want to do this on policy distillation, do it against the experts of that domain.
+
+780
+01:42:41,774 --> 01:42:47,056
+这就是为什么多教师在策略蒸馏会出现在这里的缘由。
+So this is why there is a multi-teacher on policy distillation that comes in the picture.
+
+781
+01:42:47,136 --> 01:42:52,036
+那么，现在有人感到惊讶吗，我们这里需要多个教师而不是只有一个？
+So now is it a surprise to anyone that we need multiple teachers here and not just one?
+
+782
+01:42:53,774 --> 01:43:07,524
+嗯，从经验上看，如果你只针对单个模型进行这种后训练 RL，可能会出现遗忘等问题，
+而且你可能会用一组给定的参数去实现多个目标。
+Well, empirically, if you do this post-training RL on just a single one, you might have things like forgetting that happens,
+and you might use a given set of parameters towards multiple objectives.
+
+783
+01:43:08,256 --> 01:43:14,052
+所以这是一个已被证明更高效的方法。
+So this is a method that is that that has shown to be more efficient.
+
+784
+01:43:16,206 --> 01:43:16,804
+好的，太棒了。
+Okay, awesome.
+
+785
+01:43:17,038 --> 01:43:18,980
+到此为止，希望大家度过一个愉快的周末。
+And with that, I hope you have a great weekend.
+
