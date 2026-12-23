@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How I turned my app idea into a dependency graph - Watch me ship an app #2](medias/B162N/) | Philipp Lackner | 2026-12-23 |
 | [What Does "Breaking Encryption" Actually Mean?](medias/69Y61/) | Syntax | 2026-12-23 |
 | [How to Build a 1-Person Business with AI Agents](medias/68VB1/) | Dan Martell | 2026-12-23 |
 | [Anthropic Researcher Explains How LLMs Are Built and Trained](medias/KB04K/) | Matthew Berman | 2026-12-20 |
