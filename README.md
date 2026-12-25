@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [How Anthropic builds software in 2026 with Katelyn Lesse](medias/17HWA/) | The Pragmatic Engineer | 2026-12-25 |
 | [Google Maps is unreasonably fast. Let me explain](medias/0M26N/) | Veritasium | 2026-12-25 |
 | [Kotlin Crash Course in 20 Minutes](medias/WG2Y5/) | Cloud X Berry | 2026-12-23 |
 | [Why DDD is the missing piece in your AI workflow - Watch me ship an app #3](medias/RCT5Q/) | Philipp Lackner | 2026-12-23 |
