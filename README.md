@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [FREE 284B Open-Source AI Agent Model Just Dropped! Prime Intellect INTELLECT-4 Explained](medias/61N6H/) | Sep Vej | 2026-12-25 |
 | [The Future of Agentic Workflows: A Panel Discussion with AI Experts](medias/5M8YP/) | Auth0 | 2026-12-25 |
 | [INTELLECT-4: Technical Report (Dec 2026)](medias/5JGRR/) | AI Paper Slop | 2026-12-25 |
 | [Andrew Ng on Building AI Agents \| Stanford CS329Z Fireside Chat with Andrew Ng & Diyi Yang](medias/498Y4/) | Stanford Online | 2026-12-25 |
