@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Andrew Ng on Building AI Agents \| Stanford CS329Z Fireside Chat with Andrew Ng & Diyi Yang](medias/498Y4/) | Stanford Online | 2026-12-25 |
 | [Give AI a Job, Not the Keys](medias/44Y97/) | Everything MSP | 2026-12-25 |
 | [Gemini’s Post-Training VP and API Lead on How Google Accelerated Its AI Breakthroughs](medias/2WK0M/) | a16z | 2026-12-25 |
 | [SMAT (Microsoft Research): Self-Managing Agent Teams Beat Fixed Swarms](medias/2F19C/) | daily paper study | 2026-12-25 |
