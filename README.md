@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Self-Managing Agent Teams](medias/8ZX8E/) | Research Paper Review | 2026-12-26 |
 | [Introducing Gemini Titanium, a new cybersecurity model for defenders](medias/83QQA/) | Google for Developers | 2026-12-26 |
 | [HiDream Video: Advancing Physical and Causal Intelligence](medias/7X363/) | AI Papers Podcast Daily | 2026-12-26 |
 | [Musk's Neuralink Turned Him Into A Cyborg](medias/6VPQ0/) | Core Memory | 2026-12-26 |
