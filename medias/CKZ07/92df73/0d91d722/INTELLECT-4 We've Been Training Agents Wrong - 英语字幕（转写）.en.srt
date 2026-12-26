@@ -1,0 +1,452 @@
+1
+00:00:00,270 --> 00:00:07,640
+Okay, so Prime Intellect just released Intellect 4, which is an open-root model, which is trained inside the agent harness called Prime Agent.
+
+2
+00:00:08,046 --> 00:00:14,040
+Now, I covered this harness back in August because it's a very interesting take on how to build agent harnesses.
+
+3
+00:00:14,478 --> 00:00:24,620
+The idea is that instead of just giving your agent or model a menu of tools, you can replace all of that with a single Python session where the agent can work in.
+
+4
+00:00:25,240 --> 00:00:27,100
+And they reported some incredible results.
+
+5
+00:00:27,662 --> 00:00:32,260
+Now, back then, none of the models that ran inside this agent were trained for it.
+
+6
+00:00:33,038 --> 00:00:41,180
+But this has changed, because they just released a fine-tuned version of DeepSeek v4 Flash that runs inside the prime agent.
+
+7
+00:00:41,500 --> 00:00:52,220
+In fact, it's trained inside the new agent harness, and it beats DeepSeek's version of the same model on 13 out of 14 agent benchmarks, which is kind of incredible.
+
+8
+00:00:52,220 --> 00:00:59,940
+So this brings up the question of how much an agent score comes from the model and how much from the harness that runs it.
+
+9
+00:01:00,942 --> 00:01:03,460
+And the answer is more interesting than it may seem.
+
+10
+00:01:04,718 --> 00:01:13,920
+So in this video I want to look at how they built this new model inside their prime agent and what exactly does it mean for you if you're building the agent yourself.
+
+11
+00:01:14,414 --> 00:01:17,400
+Because I think the lesson here is bigger than this one model.
+
+12
+00:01:18,670 --> 00:01:20,440
+So let's start with the story of a base model.
+
+13
+00:01:21,160 --> 00:01:25,280
+Labs today when they build these humongous models, they do it in two different stages.
+
+14
+00:01:25,806 --> 00:01:31,240
+The first one is pre-training where the model reads a huge amount of text and learns to predict the next token.
+
+15
+00:01:31,758 --> 00:01:38,260
+What comes out is called base model which knows a lot about the world but it cannot really follow instructions or use tools.
+
+16
+00:01:39,150 --> 00:01:40,560
+The second stage is post-training.
+
+17
+00:01:40,960 --> 00:01:47,684
+This is where you teach the base model how to chat, how to call tools and how to work through a long task.
+
+18
+00:01:48,526 --> 00:01:57,300
+Now when DeepSeq released v4 flash, they released both the base model and Instruct fine-tuned version, which is very unusual today.
+
+19
+00:01:57,934 --> 00:02:02,280
+Companies today usually just release the Instruct tuned version and not the base version.
+
+20
+00:02:03,182 --> 00:02:09,500
+So, Prime Intellect took the base and did a second stage of post-training their own way.
+
+21
+00:02:10,446 --> 00:02:25,860
+So, it's exactly the same architecture, but a different recipe for post-training, which also gives us a controlled experiment to see how further you can push the exactly same existing architecture with a new training recipe and the short answer is of lot.
+
+22
+00:02:26,720 --> 00:02:29,980
+Now let's talk about the model because it's a very interesting choice.
+
+23
+00:02:30,180 --> 00:02:36,180
+It's not the latest v4.1 flash but it's an earlier generation.
+
+24
+00:02:36,686 --> 00:02:41,660
+The model has a total of 284 billion parameter but it's a mixture of expert.
+
+25
+00:02:41,880 --> 00:02:51,320
+About 13 billion are active for a given token and it has a context window of 1 million tokens but it's taxed only no multimodal inputs or outputs.
+
+26
+00:02:52,420 --> 00:02:57,140
+Now the official weights are in 8 bits but it takes about 300 gigabytes.
+
+27
+00:02:58,040 --> 00:03:03,380
+So for most of us this means we're going to be accessing through an API like OpenRouter.
+
+28
+00:03:04,200 --> 00:03:16,900
+Now Prime Intellect made their own version Intellect 4 available for free inside their Prime Agent but their own launch post says that the traces from the free tier will be used for training the next version.
+
+29
+00:03:17,580 --> 00:03:22,140
+So if you're using the free tier, you probably want to keep the private code out of it.
+
+30
+00:03:22,926 --> 00:03:30,060
+OK, next we're going to talk about what exactly is so special about Prime Agent that is different than the existing agent harnesses that we have seen.
+
+31
+00:03:30,510 --> 00:03:31,940
+But before that, a quick ask.
+
+32
+00:03:32,462 --> 00:03:34,660
+Most of you who are watching these videos are not subscribed.
+
+33
+00:03:35,118 --> 00:03:39,860
+If you're finding these videos helpful, please consider subscribing and turn the bell notification.
+
+34
+00:03:40,460 --> 00:03:41,880
+It is a huge help.
+
+35
+00:03:42,958 --> 00:03:48,720
+Now, let's talk about why a new agent harness and a completely different take on it.
+
+36
+00:03:49,518 --> 00:03:52,120
+For this, let's look at a quick example.
+
+37
+00:03:52,420 --> 00:03:58,020
+Let's say you have got 400 PDF invoices in a folder and you want the total for each vendor.
+
+38
+00:03:58,734 --> 00:04:02,740
+With a normal agent loop, the model calls a tool to read each file.
+
+39
+00:04:03,320 --> 00:04:07,240
+The whole text of every file is going to be dumped into the context window.
+
+40
+00:04:07,240 --> 00:04:17,700
+So, after a few dozen files in the context, the context is probably going to get full and the harness is going to be forced to summarize it.
+
+41
+00:04:18,702 --> 00:04:21,840
+And during summarization, you lose a lot of information.
+
+42
+00:04:22,580 --> 00:04:26,560
+So the model might just be doing all the math and it's sad.
+
+43
+00:04:27,790 --> 00:04:31,160
+In contrast, in prime agent, the model gets only one tool.
+
+44
+00:04:31,598 --> 00:04:35,460
+And that is a Python session that stays alive for the whole job.
+
+45
+00:04:35,918 --> 00:04:41,480
+So it writes the loop that reads each file and appends the vendor and the amount to a list.
+
+46
+00:04:42,670 --> 00:04:50,200
+In this case, it could write a Python function that is going to come up with some regular expression to extract the information that you need.
+
+47
+00:04:51,054 --> 00:04:56,600
+But there might be cases where the data in the file is just way too messy for regular expression.
+
+48
+00:04:57,220 --> 00:05:00,720
+Now, in that case, the model can call another copy of itself on that file.
+
+49
+00:05:00,720 --> 00:05:05,580
+that copy of the model gets a fresh context and its own Python session.
+
+50
+00:05:06,220 --> 00:05:12,580
+And when it's done, it's going to just send those couple of fields that are needed from the orchestrator.
+
+51
+00:05:13,582 --> 00:05:20,440
+And that's where this whole word of recursive comes from because the model calls itself in a way you would call a Python function.
+
+52
+00:05:21,102 --> 00:05:23,220
+And that's the whole harness there.
+
+53
+00:05:24,174 --> 00:05:28,700
+Now, if you think about it, you could potentially build this in a prompt, right?
+
+54
+00:05:28,700 --> 00:05:38,500
+And essentially like what they did for the August release was a prompt, but then the model has to learn the harness from its system prompt on every run.
+
+55
+00:05:39,214 --> 00:05:42,360
+And I think that's the part that this release changes.
+
+56
+00:05:42,920 --> 00:05:46,340
+Prime Intellect trained the model inside the harness in two steps.
+
+57
+00:05:47,278 --> 00:05:59,200
+So step one is imitation, where they built about 5 million training sequences, mostly recorded from other open models working in this harness and then fine-tune on those.
+
+58
+00:05:59,886 --> 00:06:06,760
+Step two is practice, which is reinforcement learning on about 20,000 tasks, and most of them are graded by a test suite.
+
+59
+00:06:07,342 --> 00:06:14,040
+So the model tries the tasks, it gets a signal of pass or fail, and that is used to reward the model.
+
+60
+00:06:14,894 --> 00:06:17,120
+Now, the next detail matters a lot.
+
+61
+00:06:17,646 --> 00:06:20,840
+They subtract a cost for every token the model spends.
+
+62
+00:06:21,422 --> 00:06:26,600
+So the model gets paid for solving the task and it gets paid a little more for solving it cheaply.
+
+63
+00:06:27,040 --> 00:06:31,240
+So they basically want to incentivize the model to use fewer tokens.
+
+64
+00:06:32,174 --> 00:06:34,160
+Now the question is, does it actually work?
+
+65
+00:06:34,606 --> 00:06:37,380
+So we're going to be looking at their self-reported numbers.
+
+66
+00:06:38,000 --> 00:06:41,860
+During the RL run, they tracked a coding benchmark called DeepSweep.
+
+67
+00:06:42,510 --> 00:06:46,680
+At max effort, the score went from 38% to 57%.
+
+68
+00:06:47,150 --> 00:06:54,360
+And at low effort, ended up above where the max effort had started, with about third fewer tokens.
+
+69
+00:06:54,980 --> 00:06:57,660
+So it can definitely push the model.
+
+70
+00:06:58,680 --> 00:07:05,740
+And they also did a direct comparison with the DeepSeq version from July, where they're using the same base model.
+
+71
+00:07:06,158 --> 00:07:10,580
+By prime Intel X numbers, the new model wins on 13 of the 14 benchmarks.
+
+72
+00:07:11,470 --> 00:07:13,636
+The biggest gaps are on the long tasks.
+
+73
+00:07:14,350 --> 00:07:28,380
+On program bench, where the agent has to rebuild a whole program, the sibling scores 6.5 and this one scores 16.5, so which is a substantial improvement compared to the previous v4 flash.
+
+74
+00:07:29,294 --> 00:07:32,780
+But there is a very interesting table in the report.
+
+75
+00:07:33,422 --> 00:07:36,620
+In almost every row, each model runs in a different harness.
+
+76
+00:07:37,422 --> 00:07:44,020
+So this model runs in Prime Agent, the DeepSeq one runs in DeepSeq's harness, and GLM runs in Cloud Code.
+
+77
+00:07:44,558 --> 00:08:02,520
+That means you can't tell how much of each cap is the model, But there is one other very interesting benchmark, which is called GameDevBench, where the report says all six models ran in PrimeAgent, and in that row, it still beats its sibling by 13 points.
+
+78
+00:08:02,990 --> 00:08:09,700
+But it doesn't beat the bigger models there, because GLM and Inkling both come out a little ahead.
+
+79
+00:08:10,080 --> 00:08:13,740
+And on DeepSuite, Inkling is actually 14 points ahead.
+
+80
+00:08:14,190 --> 00:08:17,360
+So it's not the top coder in the table either.
+
+81
+00:08:17,966 --> 00:08:25,240
+and I think the main lesson here is that the harness you are going to run in production is also the place where you should train it.
+
+82
+00:08:26,030 --> 00:08:34,280
+If you can train your model inside that harness you will probably get a lot more performance out of it than if you drop it in a harness that it has not seen.
+
+83
+00:08:34,960 --> 00:08:37,380
+And you can see that in two of their own numbers.
+
+84
+00:08:37,934 --> 00:08:39,720
+The first one is that row.
+
+85
+00:08:40,360 --> 00:08:46,800
+So here they have the same base model in the same harness and the version that was trained inside it is 13 points ahead.
+
+86
+00:08:47,502 --> 00:08:49,000
+The second one is another way around.
+
+87
+00:08:49,454 --> 00:08:53,092
+They took the same weights and ran them in three harnesses.
+
+88
+00:08:54,120 --> 00:09:04,340
+In prime agent where the model was trained the pass rate was about 72 percent in cloud code it was about 67 percent and in pi it was 63 percent.
+
+89
+00:09:04,846 --> 00:09:11,760
+So the model loses up to nine points when it leaves the home harness and this is a very important point.
+
+90
+00:09:11,920 --> 00:09:26,420
+A lot of times people just plug these agents or the models into agent of their choice but the model may not have seen that during training data and if you simply replace your harness you could get substantially better performance.
+
+91
+00:09:27,470 --> 00:09:32,228
+So if you want to try a model out try it in multiple different harnesses on the same tasks.
+
+92
+00:09:33,870 --> 00:09:42,640
+Now the good part is that you don't need hundreds of GPUs to use the idea because recipe is the part that you can basically copy from this whole experiment.
+
+93
+00:09:43,200 --> 00:09:49,780
+You record a strong model doing a task in their own harness and you find you in a smaller model on those traces.
+
+94
+00:09:50,420 --> 00:09:58,420
+And if you have got a test that can grade the result, you add RL on top with a small price on every token.
+
+95
+00:09:59,060 --> 00:10:02,560
+The trainer, the environments library, and the harness are all on GitHub.
+
+96
+00:10:03,000 --> 00:10:07,060
+Prime Intellect is startup that sells the platform for this kind of trading.
+
+97
+00:10:07,780 --> 00:10:11,260
+So I suspect the model is partly a demo of it.
+
+98
+00:10:12,270 --> 00:10:14,820
+So what exactly are the use cases of this specific model?
+
+99
+00:10:15,022 --> 00:10:29,660
+I would use it if you run long agent jobs, say multi-hours coding sessions, research or document work, and you are happy to run them in Prime Agent through an API because that's exactly what it was trained for and it's pretty cheap.
+
+100
+00:10:30,094 --> 00:10:39,940
+I would skip it if you want a strongest coder for a harness that you already use because on their own table Inkling and GLM are ahead on the standard coding tests.
+
+101
+00:10:40,462 --> 00:10:43,240
+For local use one machine is probably out.
+
+102
+00:10:43,880 --> 00:10:59,060
+A 4-bit build showed up on Hugging Face two days after the release at about the size of Deep Seek build that I ran on my two DGX parks but I personally haven't tested this one yet and I'm not sure whether the 4-bit version will actually hold up in performance.
+
+103
+00:11:00,110 --> 00:11:03,060
+Okay, so there are three things that I would take away from it.
+
+104
+00:11:03,470 --> 00:11:08,040
+One, when you read an agent benchmark, check which harness each model ran in.
+
+105
+00:11:09,262 --> 00:11:15,100
+Two, a model and its harness are a pair, so if you can, train the model inside the harness that you will ship.
+
+106
+00:11:15,630 --> 00:11:20,280
+And three, for long jobs, keep your data in code and out of the context window.
+
+107
+00:11:20,880 --> 00:11:25,300
+Now, the best part is that the last one can be used with any model of your choice.
+
+108
+00:11:26,520 --> 00:11:30,040
+Now personally I find this whole idea of Prime Agent very interesting.
+
+109
+00:11:30,446 --> 00:11:38,320
+So I'm putting together a video on running this same harness with a small local model to see how much of this you can get on a single GPU.
+
+110
+00:11:39,180 --> 00:11:44,520
+So if you want to watch that please consider subscribing so you don't miss it.
+
+111
+00:11:45,440 --> 00:11:50,240
+And let me know in the comments which harness you run your agents in at the moment.
+
+112
+00:11:50,766 --> 00:11:52,240
+Anyways, I hope you found this video useful.
+
+113
+00:11:52,520 --> 00:11:54,540
+Thanks for watching and as always, see you in the next one.
+
