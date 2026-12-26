@@ -1,0 +1,440 @@
+1
+00:00:00,000 --> 00:00:02,020
+This is Daily Frontier Papers.
+
+2
+00:00:02,260 --> 00:00:04,700
+Today, it's a technical report from Prime Intellect.
+
+3
+00:00:05,420 --> 00:00:14,340
+Intellect 4, an open-weight agent model with 284 billion total parameters, only 13 billion of them active per token.
+
+4
+00:00:14,580 --> 00:00:25,600
+Alongside the weights, the authors open-sourced the core of the system that trained it, the RL framework, Prime RL, the environment library verifiers, and their agent harness, Prime Agent.
+
+5
+00:00:25,720 --> 00:00:27,340
+The thesis fits in one line.
+
+6
+00:00:27,500 --> 00:00:30,960
+Train the model together with the harness it will run in, start with the problem.
+
+7
+00:00:31,220 --> 00:00:38,980
+More and more strong models ship with open weights, but the post-training systems and data pipelines behind them mostly stay private.
+
+8
+00:00:39,260 --> 00:00:51,420
+The authors argue that agent ability comes mostly from post-training, which takes realistic tasks, reliable graders, a good execution harness, and RL infrastructure that can sustain long rollouts.
+
+9
+00:00:51,598 --> 00:00:55,880
+A rollout is one full attempt at a task, and long is the hard part.
+
+10
+00:00:56,020 --> 00:01:00,840
+A single rollout can run to hundreds of thousands of tokens, and last up to 48 hours.
+
+11
+00:01:01,140 --> 00:01:04,500
+With synchronous training, every GPU waits for the slowest one.
+
+12
+00:01:04,640 --> 00:01:07,520
+What the paper compares against is keeping model and harness separate.
+
+13
+00:01:07,680 --> 00:01:10,500
+The other models in the main table run in off-the-shelf harnesses.
+
+14
+00:01:10,900 --> 00:01:15,580
+Cloud Code, DeepSeek's own harness, or Pi, a layer wrapped around the model.
+
+15
+00:01:15,740 --> 00:01:18,240
+There's an older problem in conversation formatting too.
+
+16
+00:01:18,420 --> 00:01:22,960
+A typical chat template renders the conversation to a string and only then tokenizes it.
+
+17
+00:01:23,150 --> 00:01:30,840
+And the authors point out that this can't guarantee that text in a tool output that looks like a control tag won't be read as structure.
+
+18
+00:01:31,022 --> 00:01:32,600
+That's an opening for prompt injection.
+
+19
+00:01:32,960 --> 00:01:36,280
+The core idea is the RLM, a recursive language model.
+
+20
+00:01:36,500 --> 00:01:41,040
+Instead of calling tools one at a time, the model writes Python in a persistent kernel.
+
+21
+00:01:41,600 --> 00:01:47,960
+And from that code, it calls tools, compacts its context, and hands sub-tasks to sub-agents.
+
+22
+00:01:48,142 --> 00:01:50,020
+And the model is trained inside that harness.
+
+23
+00:01:50,260 --> 00:01:53,600
+Training uses a lightweight version called nano-RLM.
+
+24
+00:01:54,254 --> 00:01:58,520
+And the release ships with the full prime agent, which shares the same core design.
+
+25
+00:01:58,700 --> 00:02:04,700
+In the author's framing, the interaction loop becomes part of the policy, not a wrapper bolted on afterwards.
+
+26
+00:02:05,100 --> 00:02:06,440
+First, the harness.
+
+27
+00:02:06,780 --> 00:02:14,020
+The model sees just two native tools, IPython, which runs Python, and wait, which pauses until something happens.
+
+28
+00:02:14,220 --> 00:02:20,760
+Editing files, shell commands, search, MCP tools, all of it is Python functions.
+
+29
+00:02:21,040 --> 00:02:31,720
+In one step, the model can write a loop, parse a huge output, or run several tools and sub-agents at once, and intermediate results stay in variables instead of filling the context.
+
+30
+00:02:31,940 --> 00:02:34,980
+Any agent can launch a sub-agent with a single Python call.
+
+31
+00:02:35,160 --> 00:02:41,140
+The sub-agent has its own kernel and conversation, shares the workspace with its parent, and runs at the same time.
+
+32
+00:02:41,240 --> 00:02:49,060
+When the context is nearly full, the model writes a handoff summary and carries on in a fresh context, with the kernel and sub-agents still alive.
+
+33
+00:02:49,198 --> 00:02:50,340
+There's no cap on compactions.
+
+34
+00:02:50,340 --> 00:02:53,560
+tokens, so a rollout is limited only by its token budget.
+
+35
+00:02:53,700 --> 00:02:56,500
+In training, the model gets one shot at each summary.
+
+36
+00:02:56,622 --> 00:03:04,160
+A broken one ends the rollout as a format violation with a reward of minus one, which pushes the model to get it right the first time.
+
+37
+00:03:04,270 --> 00:03:09,260
+The second design piece is the renderer, the layer that turns a conversation into tokens.
+
+38
+00:03:09,580 --> 00:03:14,380
+Only the renderer can emit structural tokens, and all content is encoded as plain text.
+
+39
+00:03:14,926 --> 00:03:20,380
+So even the exact text of the end-of-turn tag inside a tool output can never become a control token.
+
+40
+00:03:20,560 --> 00:03:27,220
+Now training, starting from DeepSeek, V4, Flash, Base.
+
+41
+00:03:27,560 --> 00:03:39,880
+Step one is supervised fine-tuning on about 5.2 million sequences and 74 billion tokens, mostly trajectories from open weight models running in nanoRLM with software engineering and search making up nearly three quarters.
+
+42
+00:03:40,320 --> 00:03:56,640
+Step two is reinforcement learning on about 21,400 verifiable tasks, 14,500 in software engineering, 3,300 each for terminal work and enterprise knowledge work, and 270 scientific tasks.
+
+43
+00:03:56,920 --> 00:04:03,040
+Coding tasks are graded by offline tests and only open-ended deliverables go to model judges with rubrics.
+
+44
+00:04:03,280 --> 00:04:14,280
+The RL run lasted 1,130 steps, about 9.5 days on 456B200GPUs with more than 5 million rollouts.
+
+45
+00:04:14,280 --> 00:04:22,900
+To keep GPUs busy, inference, training, and environments all run asynchronously, with more than 20,000 rollouts in flight.
+
+46
+00:04:23,040 --> 00:04:25,480
+The cost is stale data, so the authors cap it.
+
+47
+00:04:26,200 --> 00:04:31,700
+Rollouts dispatched more than 64 steps back are dropped, and the remaining mismatch is corrected in the loss.
+
+48
+00:04:31,900 --> 00:04:43,300
+The paper reports that, over more than 1,000 steps, the mismatch between trainer and sampler, measured as KL divergence, stayed below 0.007 under their threshold of 0.01.
+
+49
+00:04:43,300 --> 00:04:45,880
+The reward also has a length penalty.
+
+50
+00:04:46,100 --> 00:04:51,920
+Low, high, and max reasoning effort are trained in one run, each putting a different price on a token.
+
+51
+00:04:52,526 --> 00:04:56,540
+So the same solve with fewer tokens scores higher, and low effort pays the most.
+
+52
+00:04:56,718 --> 00:04:58,400
+First, the training curve.
+
+53
+00:04:58,600 --> 00:05:12,440
+On the DeepSWE coding benchmark, by the average of the last 5 checkpoints, single attempt pass rate at max effort climbs from 38.0 to 56.6%, and at low effort from 19.6 to 43.6.
+
+54
+00:05:12,440 --> 00:05:16,480
+For the first 600 steps, it solves more while using fewer tokens.
+
+55
+00:05:16,760 --> 00:05:21,780
+By the end, low effort beats the starting max effort with 33% fewer tokens.
+
+56
+00:05:22,020 --> 00:05:31,920
+The main evaluation covers 14 agent benchmarks across software engineering, knowledge work, and more open-ended frontier tasks, against 5 open-weight models.
+
+57
+00:05:32,160 --> 00:05:37,120
+The key control is DeepSeek v4Flash0731, built on the same base.
+
+58
+00:05:37,320 --> 00:05:37,840
+Intellect?
+
+59
+00:05:38,510 --> 00:05:40,580
+4 beats it on 13 of 14.
+
+60
+00:05:40,580 --> 00:05:46,040
+The only loss is Terminal Bench 2.1, 81.0 against 82.7.
+
+61
+00:05:46,220 --> 00:05:47,200
+Some gaps are wide.
+
+62
+00:05:47,980 --> 00:05:51,420
+Swee Sweep, 2.35% against 0.47.
+
+63
+00:05:52,046 --> 00:05:55,640
+Program Bench, 16.5 against 6.5.
+
+64
+00:05:56,140 --> 00:06:00,660
+Automation Bench, 74.5 against 65.3.
+
+65
+00:06:01,360 --> 00:06:05,100
+And Apex Agents, 64.3 against 55.3.
+
+66
+00:06:05,262 --> 00:06:13,780
+Across all six models, it ranks first on seven benchmarks, including a tie with Inkling 2 Small on PI Office QA, but it doesn't win everywhere.
+
+67
+00:06:14,080 --> 00:06:18,620
+On DeepSuite, Inkling 2 Small scores 72.1 to its 58.0.
+
+68
+00:06:18,766 --> 00:06:23,520
+On Terminal Bench, GLM 5, 3 flash leads at 84.3.
+
+69
+00:06:23,630 --> 00:06:31,980
+On GDP, PDF, Inkling 2, Small scores 25.2 to its 16.3.
+
+70
+00:06:32,080 --> 00:06:39,460
+Averaged over all 14, it's first at 54.3%, with Inkling 2 Small right behind at 54.0.
+
+71
+00:06:39,460 --> 00:06:46,900
+On the 5 coding benchmarks, it's 43.2 Trails, both Inkling 2 Small and GLM 5 3Flash.
+
+72
+00:06:47,022 --> 00:06:50,980
+On the 7 knowledge work benchmarks, it's 62.0 is the best.
+
+73
+00:06:51,160 --> 00:06:56,820
+The authors also estimate a theoretical inference cost from each model's architecture and token counts.
+
+74
+00:06:56,974 --> 00:07:08,660
+They report it sits on the Pareto frontier in all three panels, meaning nothing scores higher at the same cost and ranks first overall at much lower cost than Inkling 2 Small, with under half its total parameters.
+
+75
+00:07:08,660 --> 00:07:21,380
+On three frontier suites that weren't in training—Open World Planning in RuneScape, Economic Forecasting, and Game Development in Godot—it places second on the first two and third on the last at 58.1.
+
+76
+00:07:21,518 --> 00:07:25,700
+The test that speaks most directly to whether co-training pays off is the Harness Comparison.
+
+77
+00:07:25,838 --> 00:07:30,460
+The same weights run in Prime Agent, Pi, and Clawed Code on a subset of Terminal Bench.
+
+78
+00:07:30,542 --> 00:07:39,200
+In Prime Agent, it passes 71.6% at about $0.067 per task at the paper's assumed token prices.
+
+79
+00:07:39,460 --> 00:07:42,720
+Pi gets 63.0% at $0.054.
+
+80
+00:07:43,220 --> 00:07:46,900
+Cloud Code gets 66.7% at $0.192.
+
+81
+00:07:47,406 --> 00:07:50,640
+Pi is cheapest, and Prime Agent is most accurate.
+
+82
+00:07:50,820 --> 00:08:01,720
+The authors credit persistent Python state, composing tools and code, and native context compaction, which cut tool call round trips and keep intermediate state intact over long workflows.
+
+83
+00:08:02,060 --> 00:08:13,620
+On safety, with GLM 5.3 flash as the judge, it wrongly refuses safe excess test prompts 0.7% of the time, the lowest of five models.
+
+84
+00:08:13,860 --> 00:08:20,200
+On AgentDojo, the prompt injection success rate is 0.7%, the second lowest.
+
+85
+00:08:20,460 --> 00:08:23,740
+My read is that the biggest weakness is the comparison setup.
+
+86
+00:08:23,880 --> 00:08:26,280
+Each model in the main table runs in a different harness.
+
+87
+00:08:26,280 --> 00:08:28,920
+With intellect, four in its own.
+
+88
+00:08:29,646 --> 00:08:33,700
+So the table can't separate how much of each gap is the model and how much is the harness.
+
+89
+00:08:33,966 --> 00:08:43,440
+My read is that the harness test swaps harnesses but not models, covers one subset, and the authors themselves call its metric a proxy for tool call overhead.
+
+90
+00:08:43,760 --> 00:08:49,820
+GameDevBench is the only benchmark in the main table where the paper says all six models ran in PrimeAgent, and there it places third.
+
+91
+00:08:50,286 --> 00:08:52,040
+So we need more same harness comparisons.
+
+92
+00:08:52,300 --> 00:08:54,080
+The authors list three limitations.
+
+93
+00:08:54,080 --> 00:09:00,380
+First, it's text-only, so screenshots or scanned documents have to be converted to text by a tool.
+
+94
+00:09:00,580 --> 00:09:06,420
+Second, its knowledge cutoff is the same as DeepSeek, V4, Flash, Base.
+
+95
+00:09:06,990 --> 00:09:09,440
+So anything newer has to come through tools like Search.
+
+96
+00:09:09,600 --> 00:09:14,080
+Third, with TopPiece set to 1, it sometimes falls into repetition loops.
+
+97
+00:09:14,300 --> 00:09:18,760
+The authors strongly recommend 0.95, which they used in every evaluation.
+
+98
+00:09:18,960 --> 00:09:20,320
+A few more things to keep straight.
+
+99
+00:09:20,320 --> 00:09:24,820
+The costs are theoretical estimates from architecture, not real API prices.
+
+100
+00:09:25,020 --> 00:09:30,340
+For each benchmark, the main table reports the higher of the published score and the author's own rerun.
+
+101
+00:09:30,460 --> 00:09:38,320
+And on long-horizon tasks like SweSweep, absolute scores are still very low, with the top score at just 2.35%.
+
+102
+00:09:38,320 --> 00:09:43,840
+Looking ahead, the authors expect agents to work with many users and other agents at once.
+
+103
+00:09:44,654 --> 00:09:51,900
+And the renderer's keyed channels extend directly to that, So, they call for an open message format for multi-agent interaction.
+
+104
+00:09:52,140 --> 00:09:54,740
+My read is that the main value here is openness.
+
+105
+00:09:55,100 --> 00:10:03,780
+Releasing the weights, training framework, environment library, and agent harness together gives other teams a foundation for reproducing agentic post-training.
+
+106
+00:10:04,462 --> 00:10:06,380
+And that matters more than any single score.
+
+107
+00:10:06,600 --> 00:10:12,320
+My read is that the co-training claim doesn't have clean evidence yet, and the paper never compares against closed frontier models.
+
+108
+00:10:12,494 --> 00:10:17,080
+The thing to watch next is someone putting every model in the same harness and running the comparison again.
+
+109
+00:10:17,080 --> 00:10:19,140
+That's today's Daily Frontier Papers.
+
+110
+00:10:19,380 --> 00:10:20,820
+The paper is linked in the description.
+

@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [[Agent] Train the model with its harness \| INTELLECT-4: Technical Report](medias/C6QQZ/) | Daily Frontier Papers | 2026-12-26 |
 | [INTELLECT-4: How Async RL Trains an Agent on Its Own Answers](medias/BBEVG/) | Research Daily | 2026-12-26 |
 | [Claude Chat vs Cowork vs Code: Which One Should You Use?](medias/B567P/) | Futurepedia | 2026-12-26 |
 | [Agentic AI Workflows for Scientific Research \| AI/ML Seminar](medias/AQ430/) | AI-ML Astrobiology | 2026-12-26 |
