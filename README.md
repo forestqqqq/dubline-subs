@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Give AI a Job, Not the Keys](medias/44Y97/) | Everything MSP | 2026-12-25 |
 | [Gemini’s Post-Training VP and API Lead on How Google Accelerated Its AI Breakthroughs](medias/2WK0M/) | a16z | 2026-12-25 |
 | [SMAT (Microsoft Research): Self-Managing Agent Teams Beat Fixed Swarms](medias/2F19C/) | daily paper study | 2026-12-25 |
 | [End-to-End Agentic AI QA Workflow with AI Agents, MCP & Playwright \| Build an Autonomous QA Engineer](medias/1DDRJ/) | FicusRoot – Agentic AI, QA & Test Automation | 2026-12-25 |
