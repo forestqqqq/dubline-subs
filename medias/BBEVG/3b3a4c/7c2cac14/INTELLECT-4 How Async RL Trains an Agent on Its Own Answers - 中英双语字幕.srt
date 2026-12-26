@@ -1,0 +1,945 @@
+1
+00:00:00,014 --> 00:00:01,820
+1900年是闰年吗？
+Was 1900 a leap year?
+
+2
+00:00:02,640 --> 00:00:06,100
+它是4的倍数，所以我们的示例函数说是的。
+It's divisible by 4, so our example function says yes.
+
+3
+00:00:06,798 --> 00:00:09,316
+但看看当我们要求2月29日时发生了什么。
+But look what happens when we ask for February 29th.
+
+4
+00:00:10,190 --> 00:00:11,560
+那个日期根本不存在。
+That date never existed.
+
+5
+00:00:12,680 --> 00:00:14,860
+想象一下，为了修复这个错误，尝试了16次。
+Imagine 16 tries at fixing this bug.
+
+6
+00:00:15,240 --> 00:00:16,020
+每一次修复都通过了。
+Every patch passes.
+
+7
+00:00:18,300 --> 00:00:20,320
+智能体从这组数据中学到了多少？
+How much does the agent learn from this group?
+
+8
+00:00:21,560 --> 00:00:22,600
+正好是0。
+Exactly 0.
+
+9
+00:00:23,040 --> 00:00:27,320
+为了看看原因，让我们根据Prime Intellect关于INTELLECT-4的报告来构建训练循环。
+To see why, let's build the training loop from Prime Intellect's report on Intellect 4.
+
+10
+00:00:28,174 --> 00:00:33,440
+我们将追踪一个失败测试中的示例修复，经过评分器，直到一次单一的等待更新。
+We'll follow an example patch from a failing test, through a grader, to a single wait update.
+
+11
+00:00:34,300 --> 00:00:38,720
+在此过程中，我们将发现一个即使是被拒绝的token仍然有意义的案例。
+And along the way, we'll find a case where even a rejected token still matters.
+
+12
+00:00:39,854 --> 00:00:41,940
+从DeepSeek V4 Flash Base开始。
+Start with DeepSeek V4 Flash Base.
+
+13
+00:00:42,420 --> 00:00:44,760
+给它一些示例代码，它就能预测接下来是什么。
+Give it sample code, and it can predict what comes next.
+
+14
+00:00:45,700 --> 00:00:47,560
+现在，看看我们的示例对话。
+Now, watch our example conversation.
+
+15
+00:00:48,100 --> 00:00:49,200
+每一行是谁写的？
+Who writes each line?
+
+16
+00:00:49,774 --> 00:00:50,980
+我们给智能体分配一个任务。
+We give the agent a task.
+
+17
+00:00:51,200 --> 00:00:52,140
+它调用测试运行器。
+It calls the test runner.
+
+18
+00:00:53,080 --> 00:00:54,440
+工具打印出一个失败结果。
+The tool prints a failure.
+
+19
+00:00:54,440 --> 00:00:57,080
+年，智能体读取它并编辑函数。
+year, the agent reads it and edits the function.
+
+20
+00:00:57,620 --> 00:01:03,420
+世纪年必须能被400整除，所以1900不通过检查，但2000通过。
+A century year must be divisible by 400, so 1900 fails the check, but 2000 passes.
+
+21
+00:01:04,660 --> 00:01:07,920
+再次运行测试，两个案例都正确，智能体就可以停止了。
+Run the tests again, both cases are right, the agent can stop.
+
+22
+00:01:09,400 --> 00:01:10,460
+倒带我们的示例。
+Rewind our example.
+
+23
+00:01:10,980 --> 00:01:12,740
+模型应该学会写哪些行？
+Which lines should the model learn to write?
+
+24
+00:01:13,838 --> 00:01:18,200
+如果我们训练它去预测测试运行器的输出，那我们就是在教它同时扮演两方。
+If we train it to predict the test runner's output, we're teaching it to play both sides.
+
+25
+00:01:18,958 --> 00:01:22,820
+在监督微调（SFT）中，想象每个token旁边都有一个开关。
+In supervised fine tuning, picture a switch beside each token.
+
+26
+00:01:23,680 --> 00:01:27,700
+保持智能体的动作开启，关闭提示词和工具结果。
+Keep the agent's actions on, switch off the prompt and the tool results.
+
+27
+00:01:28,140 --> 00:01:31,000
+当模型写出修复方案时，失败信息仍然可见。
+The failure is still visible when the model writes the fix.
+
+28
+00:01:31,360 --> 00:01:33,120
+它只是不是预测目标。
+It just isn't a prediction target.
+
+29
+00:01:33,620 --> 00:01:39,640
+在SFT数据集中，在740亿个数据集token中，有355亿个助手token是可训练的。
+In the SFT data set, 35.5 billion assistant tokens are trainable out of 74.0 billion data set tokens.
+
+30
+00:01:39,920 --> 00:01:41,980
+这大约是48%。
+That's roughly 48%.
+
+31
+00:01:41,980 --> 00:01:45,000
+385亿个token只是上下文信息。
+38.5 billion tokens are context only.
+
+32
+00:01:45,520 --> 00:01:48,720
+在整个运行过程中，SFT处理了1360亿个token。
+SFT processed 136 billion tokens across the run.
+
+33
+00:01:49,140 --> 00:01:50,900
+现在去掉演示部分。
+Now take away the demonstration.
+
+34
+00:01:51,280 --> 00:01:53,080
+智能体必须自己找到修复方案。
+The agent has to find its own fix.
+
+35
+00:01:53,720 --> 00:01:56,660
+在这个例子中，使用一组16次尝试。
+For this example, use a group of 16 attempts.
+
+36
+00:01:57,230 --> 00:01:58,860
+每个尝试都有自己的代码副本。
+Each gets its own copy of the code.
+
+37
+00:02:00,080 --> 00:02:03,340
+拒绝每一个2月29日就能修复1900年。
+Rejecting every February 29th would fix 1900.
+
+38
+00:02:03,840 --> 00:02:05,220
+但这也会导致2000年出错。
+It would also break 2000.
+
+39
+00:02:06,360 --> 00:02:08,479
+这就是为什么评分器要运行隐藏测试。
+That's why the grader runs hidden tests.
+
+40
+00:02:08,758 --> 00:02:09,860
+智能体无法修改这些测试。
+The agent can't edit them.
+
+41
+00:02:10,720 --> 00:02:13,460
+假设有12个补丁通过，4个失败。
+Suppose 12 patches pass and 4 fail.
+
+42
+00:02:13,960 --> 00:02:15,204
+先不考虑token成本。
+Set token costs aside for now.
+
+43
+00:02:16,720 --> 00:02:19,300
+在这里，通过计1分，失败计0分。
+Here, a pass scores 1 and a failure 0.
+
+44
+00:02:19,880 --> 00:02:20,320
+平均值是多少？
+What's the mean?
+
+45
+00:02:20,600 --> 00:02:22,260
+12除以16。
+12 divided by 16.
+
+46
+00:02:22,740 --> 00:02:23,160
+是3/4。
+3 quarters.
+
+47
+00:02:23,620 --> 00:02:26,060
+现在从每个奖励中减去这个平均值。
+Now subtract that average from every reward.
+
+48
+00:02:26,540 --> 00:02:28,240
+这个差值被称为优势。
+This difference is called the advantage.
+
+49
+00:02:28,880 --> 00:02:30,480
+通过的奖励是加3/4。
+A pass earns plus a quarter.
+
+50
+00:02:30,940 --> 00:02:32,740
+失败的奖励是减3/4。
+A failure gets minus 3 quarters.
+
+51
+00:02:33,400 --> 00:02:38,120
+在这个例子中，失败的优势是成功的3倍，但符号相反。
+In this example, a failure's advantage is 3 times as large with the opposite sign.
+
+52
+00:02:38,120 --> 00:02:41,680
+补丁中的每个可训练token都会获得该补丁的优势值。
+Each trainable token in a patch gets that patch's advantage.
+
+53
+00:02:42,080 --> 00:02:44,004
+这就是gRPO中的组内比较。
+That's the group comparison in gRPO.
+
+54
+00:02:45,880 --> 00:02:47,700
+现在修复我们最后4个补丁。
+Now fix our last 4 patches.
+
+55
+00:02:48,240 --> 00:02:49,540
+平均值上升到1。
+The mean climbs to 1.
+
+56
+00:02:49,820 --> 00:02:51,420
+1减1等于0。
+1 minus 1 is 0.
+
+57
+00:02:51,860 --> 00:02:52,800
+每个补丁的得分都是平手。
+Every patch ties.
+
+58
+00:02:52,980 --> 00:02:53,820
+那么这个组就会被舍弃。
+And the group gets dropped.
+
+59
+00:02:54,320 --> 00:02:55,900
+16个失败的例子也是平手。
+16 failures were tied too.
+
+60
+00:02:56,300 --> 00:02:57,760
+论文中会过滤掉这两个组。
+The paper filters both groups.
+
+61
+00:02:58,100 --> 00:03:00,200
+混合的结果让模型能够对比不同的尝试。
+Mixed results let the model compare attempts.
+
+62
+00:03:01,500 --> 00:03:02,300
+但这里有个问题。
+There's a catch.
+
+63
+00:03:02,800 --> 00:03:04,380
+我们什么时候才能进行这种对比呢？
+When do we get to make that comparison?
+
+64
+00:03:04,860 --> 00:03:05,980
+假设有 4 次尝试。
+Imagine 4 attempts.
+
+65
+00:03:06,360 --> 00:03:07,280
+其中 3 次很快就完成了。
+3 finish quickly.
+
+66
+00:03:08,270 --> 00:03:10,720
+而第四次却跑完了整个测试套件。
+The fourth runs the entire test suite.
+
+67
+00:03:11,140 --> 00:03:12,940
+如果你一直等它，训练器就会闲置。
+If you wait for it, the trainer sits idle.
+
+68
+00:03:13,620 --> 00:03:17,080
+现在把采样器和训练器放在不同的机器上。
+Now put the sampler and the trainer on separate sets of machines.
+
+69
+00:03:17,680 --> 00:03:21,280
+当那个慢速尝试在运行时，训练器可以更新其他已完成的组。
+While that slow attempt runs, the trainer can update on other finished groups.
+
+70
+00:03:21,820 --> 00:03:26,600
+Prime Intellect 使用了 264 个 GPU 进行推理，192 个用于训练。
+Prime Intellect used 264 GPUs for inference and 192 for training.
+
+71
+00:03:29,080 --> 00:03:31,500
+超过 20,000 次尝试同时在运行。
+Over 20,000 attempts ran concurrently.
+
+72
+00:03:32,100 --> 00:03:33,620
+现在来看看我们的修复示例。
+Now watch our example patch.
+
+73
+00:03:34,960 --> 00:03:37,340
+假设我们的修复从第 100 步开始。
+Suppose our patch starts at step 100.
+
+74
+00:03:37,340 --> 00:03:39,960
+它在第 164 步返回。
+It comes back at step 164.
+
+75
+00:03:41,102 --> 00:03:42,700
+这意味着它已经运行了 64 步。
+That's 64 steps old.
+
+76
+00:03:43,120 --> 00:03:43,700
+仍然符合条件。
+Still eligible.
+
+77
+00:03:44,750 --> 00:03:47,460
+再过一步，就丢弃整个 rollout。
+One step later, discard the whole rollout.
+
+78
+00:03:48,280 --> 00:03:52,880
+即使在那个限制内，负责学习的模型也可能与编写代码的模型产生分歧。
+Even inside that limit, the model doing the learning can disagree with the one that wrote the code.
+
+79
+00:03:53,720 --> 00:03:59,420
+甚至即使权重相同，不同的数值实现也可能给出略有不同的概率。
+And even with identical weights, different numerical implementations can give slightly different probabilities.
+
+80
+00:04:00,910 --> 00:04:02,580
+拿出一个决策例子来说。
+Take one example decision.
+
+81
+00:04:02,960 --> 00:04:04,520
+智能体已经输入了 return。
+The agent has typed return.
+
+82
+00:04:04,520 --> 00:04:08,060
+假设只有两个可能的 token，true 和 false。
+Imagine just two possible tokens, true and false.
+
+83
+00:04:08,520 --> 00:04:10,200
+给每个 token 分配 50% 的概率。
+Give each a 50-50 chance.
+
+84
+00:04:10,800 --> 00:04:14,640
+采样器记录了两个概率，尽管它只抽取了一个 token。
+The sampler records both probabilities even though it draws only one token.
+
+85
+00:04:15,340 --> 00:04:17,380
+现在选一些示例中的训练器概率。
+Now pick illustrative trainer probabilities.
+
+86
+00:04:17,959 --> 00:04:20,740
+给 true 分配 95%，false 只给 5%。
+Give true 95% and false just 5.
+
+87
+00:04:22,382 --> 00:04:25,020
+用训练器的概率除以采样器的概率。
+Divide the trainers probability by the samplers.
+
+88
+00:04:25,340 --> 00:04:28,320
+这个比例告诉我们该如何衡量采样选择的权重。
+That ratio tells us how much to weigh the sample choice.
+
+89
+00:04:28,880 --> 00:04:32,260
+在我们的例子中，用 0.95 除以 0.50。
+In our example, divide 0.95 by 0.50.
+
+90
+00:04:32,560 --> 00:04:33,820
+结果是 1.9。
+That's 1.9.
+
+91
+00:04:33,820 --> 00:04:35,720
+对于 false，它是 0.1。
+For false, it's 0.1.
+
+92
+00:04:36,400 --> 00:04:37,800
+这就是冰棒规则。
+Here's the ice-pop rule.
+
+93
+00:04:38,240 --> 00:04:41,200
+保持比例在 0.2 到 5.0 之间（包含边界）。
+Keep ratios from 0.2 through 5.0 inclusive.
+
+94
+00:04:41,600 --> 00:04:43,420
+我们例子中的 true token 在范围内。
+Our example's true token is inside.
+
+95
+00:04:43,820 --> 00:04:46,700
+它的采样贡献会被乘以 1.9。
+Its sampled contribution gets multiplied by 1.9.
+
+96
+00:04:47,080 --> 00:04:47,940
+False 在范围外。
+False is outside.
+
+97
+00:04:48,340 --> 00:04:50,340
+它的采样贡献会被清零。
+Its sampled contribution gets zeroed out.
+
+98
+00:04:51,246 --> 00:04:54,220
+这听起来很合理，但我们刚刚破坏了抵消关系。
+That sounds reasonable, but we've just broken a cancellation.
+
+99
+00:04:54,780 --> 00:04:58,760
+为了看清这一点，让我们固定奖励，看看模型可以移动的一个方向。
+To see it, let's freeze the reward and look at one direction the model can move.
+
+100
+00:05:00,014 --> 00:05:00,940
+回到我们的例子。
+Back to our example.
+
+101
+00:05:01,380 --> 00:05:05,000
+调高 true 的 logit，每个 token 会把指针推向哪个方向？
+Turn up the true logit, which way would each token push that dial?
+
+102
+00:05:06,640 --> 00:05:11,000
+这里的 score 指的是对数概率的斜率，它和测试分数不同。
+The score here means the slope of log probability, it's different from a test score.
+
+103
+00:05:11,780 --> 00:05:16,200
+对于 true，斜率是 1 减去它的概率，即正 0.05。
+For true, the slope is 1 minus its probability, that's positive 0.05.
+
+104
+00:05:17,500 --> 00:05:22,420
+对于 false，是 0 减去同样的概率，即负 0.95。
+For false, it's 0 minus that same probability, negative 0.95.
+
+105
+00:05:22,990 --> 00:05:25,460
+现在把每个斜率乘以它的重要性比例。
+Now multiply each slope by its importance ratio.
+
+106
+00:05:26,478 --> 00:05:29,780
+我们得到了两个相等的推力，一个向右，一个向左。
+We get two equal pushes, one to the right, one to the left.
+
+107
+00:05:29,780 --> 00:05:32,260
+采样器每次各选一半的概率。
+The sampler picks each half the time.
+
+108
+00:05:32,720 --> 00:05:34,500
+所以，平均来看，指针保持不动。
+So, on average, the dial stays still.
+
+109
+00:05:35,420 --> 00:05:36,500
+再次对我们的例子进行掩码处理。
+Mask our example again.
+
+110
+00:05:37,000 --> 00:05:38,660
+向左的推力消失了。
+The leftward push disappears.
+
+111
+00:05:38,940 --> 00:05:40,520
+有一半的时间，我们向右推。
+Half the time, we push right.
+
+112
+00:05:40,910 --> 00:05:42,480
+另一半时间，我们什么也不做。
+The other half, we do nothing.
+
+113
+00:05:42,800 --> 00:05:46,520
+在通过优势函数进行加权之前，我们例子的平均推力是正的。
+Before waiting by advantage, our example's mean push is positive.
+
+114
+00:05:47,020 --> 00:05:48,560
+是 0.095 的一半。
+Half of 0.095.
+
+115
+00:05:49,820 --> 00:05:53,280
+为了使其居中，从两个可能的输出中减去这个平均值。
+To center it, subtract that average from both possible outcomes.
+
+116
+00:05:53,280 --> 00:05:55,520
+向右的推力缩小了。
+The rightward push shrinks.
+
+117
+00:05:56,140 --> 00:05:57,360
+再看看被拒绝的 token。
+And look at the rejected token.
+
+118
+00:05:57,880 --> 00:06:00,640
+0 减去平均值，现在指向左边。
+0 minus the average, now points left.
+
+119
+00:06:01,080 --> 00:06:02,040
+两者再次平衡。
+The two balance again.
+
+120
+00:06:02,380 --> 00:06:03,620
+掩码仍然在生效。
+The mask is still on.
+
+121
+00:06:04,160 --> 00:06:05,740
+这就是精确分数中心化。
+That's exact score centering.
+
+122
+00:06:06,140 --> 00:06:09,480
+样本项可能会消失，而该位置的修正项会保留下来。
+The sample term can vanish, while the correction at that position survives.
+
+123
+00:06:10,990 --> 00:06:12,420
+还记得我们那两个示例 token 吗？
+Remember our two example tokens?
+
+124
+00:06:12,840 --> 00:06:14,640
+我们怎么找到精确的含义呢？
+How can we find the exact meaning?
+
+125
+00:06:15,438 --> 00:06:20,540
+采样器使用 TopP 9.99，并设有 512 的 TopK 上限。
+The sampler uses TopP 9.99 with a TopK cap of 512.
+
+126
+00:06:20,878 --> 00:06:25,080
+它记录它们的概率，训练器就在这个相同的列表上进行归一化。
+It records their probabilities and the trainer normalizes over that same list.
+
+127
+00:06:25,860 --> 00:06:30,240
+任何超出范围的内容被抽中的概率都是零，所以不需要估算缺失的尾部。
+Anything outside had zero chance of being drawn, so there's no missing tail to estimate.
+
+128
+00:06:31,342 --> 00:06:36,580
+它们可以对整个列表求和，减去预期的必得分，然后应用 rollout 的优势值。
+They can sum over the whole list, subtract the expected must score, then apply the rollout's advantage.
+
+129
+00:06:37,560 --> 00:06:38,960
+中心化防止了模型发散。
+Centering prevented divergence.
+
+130
+00:06:39,720 --> 00:06:44,540
+在完整设置下，KL 值在超过一千步时一直保持在 0.007 以下。
+With the full setup, KL stayed below 0.007 for over a thousand steps.
+
+131
+00:06:45,678 --> 00:06:48,200
+每个 token 内部还隐藏着另一个选择。
+There's another choice hidden inside each token.
+
+132
+00:06:48,520 --> 00:06:50,460
+这是混合专家模型。
+This is a mixture of experts' models.
+
+133
+00:06:50,460 --> 00:06:53,060
+路由器负责选择运行哪些专家。
+A router chooses which experts run.
+
+134
+00:06:53,580 --> 00:06:54,780
+让我们用两条路径来举例说明。
+Let's illustrate with two routes.
+
+135
+00:06:55,680 --> 00:06:58,100
+假设采样器选择了专家 2 和 5。
+Suppose the sampler picks experts 2 and 5.
+
+136
+00:06:59,060 --> 00:07:02,920
+训练器上的微小排名变化可能会选择 6 而不是 5。
+A small ranking change on the trainer might pick 6 instead of 5.
+
+137
+00:07:04,060 --> 00:07:06,560
+所以采样器也会保存专家编号。
+So the sampler saves the expert numbers too.
+
+138
+00:07:07,200 --> 00:07:08,800
+训练器会重放这些路径。
+The trainer replays those routes.
+
+139
+00:07:09,160 --> 00:07:10,520
+权重仍然可以改变。
+The weights can still change.
+
+140
+00:07:10,900 --> 00:07:12,780
+专家的选择保持固定。
+The choice of experts stays fixed.
+
+141
+00:07:13,140 --> 00:07:17,320
+报告称，路由器重放将不匹配的 KL 降低了 60%。
+The report says router replay reduced mismatch KL by 60%.
+
+142
+00:07:18,606 --> 00:07:19,960
+让我们来计算成本。
+Let's price effort.
+
+143
+00:07:20,440 --> 00:07:21,940
+想象在混合组中进行两次处理。
+Imagine two passes in a mixed group.
+
+144
+00:07:23,240 --> 00:07:26,820
+一个读取失败的测试，另一个读取整个仓库。
+One reads the failing test, the other reads the whole repository.
+
+145
+00:07:27,820 --> 00:07:29,520
+给每个分配一千个输出 token。
+Give each a thousand output tokens.
+
+146
+00:07:30,040 --> 00:07:33,660
+假设他们读取了 2,000 和 20,000 个新的输入 token。
+Suppose they read 2,000 and 20,000 new input tokens.
+
+147
+00:07:34,020 --> 00:07:35,580
+每个输出 token 计算一次。
+Count each output token once.
+
+148
+00:07:36,120 --> 00:07:37,920
+新增加的输入 token 计算一半。
+Newly added input tokens count half.
+
+149
+00:07:38,540 --> 00:07:40,000
+缓存的前缀 token 是免费的。
+Cached prefix tokens are free.
+
+150
+00:07:40,560 --> 00:07:45,180
+我们的例子中，该批次的成本是 2,000 单位，第二个是 11,000 单位。
+Our example costs 2,000 units for the batch and 11,000 for the second.
+
+151
+00:07:45,580 --> 00:07:48,680
+在计算优势函数之前，先从测试分数中减去惩罚项。
+Subtract a penalty from the test score before computing the advantage.
+
+152
+00:07:49,220 --> 00:07:52,860
+在低投入时，额外 Token 的成本比最大投入时更高。
+At low effort, extra tokens cost more than at maximum effort.
+
+153
+00:07:53,820 --> 00:07:56,540
+假设所有 16 次尝试都失败了。
+Imagine all 16 attempts failed.
+
+154
+00:07:57,102 --> 00:07:59,120
+如果我们收费的话，哪一个会胜出？
+If we charge them, which one would win?
+
+155
+00:07:59,400 --> 00:08:00,500
+成本最低的失败。
+The cheapest failure.
+
+156
+00:08:00,860 --> 00:08:03,080
+这样你就是在奖励智能体过早放弃。
+You'd be rewarding the agent for giving up early.
+
+157
+00:08:03,640 --> 00:08:04,300
+先进行过滤。
+Filter first.
+
+158
+00:08:04,680 --> 00:08:05,900
+只有混合组才需要付费。
+Only mixed groups pay.
+
+159
+00:08:07,310 --> 00:08:08,720
+拿两个示例任务来说。
+Take 2 example tasks.
+
+160
+00:08:09,200 --> 00:08:12,920
+假设其中一个有 8 个可训练 Token，另一个有 32 个。
+Suppose one has 8 trainable tokens and the other has 32.
+
+161
+00:08:14,638 --> 00:08:18,800
+把这些 Token 加在一起求平均，那么较长的任务会获得 80% 的权重。
+Average those tokens together and the longer task gets 80% of the weight.
+
+162
+00:08:19,780 --> 00:08:24,200
+相反，先在每个提示词组内求平均，然后再对各组求平均。
+Instead, average inside each prompt group first, then average the groups.
+
+163
+00:08:24,700 --> 00:08:26,420
+现在每个示例任务各占一半。
+Each example task now gets half.
+
+164
+00:08:26,920 --> 00:08:29,880
+在同一个任务内，较长的回答仍然可以拥有更高的权重。
+Inside a task, longer answers can still have more weight.
+
+165
+00:08:32,046 --> 00:08:35,820
+把我们的例子放在一起，模仿智能体在演示中的动作。
+Put our example together, imitate the agent's actions in a demonstration.
+
+166
+00:08:36,880 --> 00:08:41,799
+采样尝试，给它们评分，剔除所有通过和所有失败的组，然后对投入计费。
+Sample attempts, grade them, drop all pass and all fail groups, then charge for effort.
+
+167
+00:08:42,260 --> 00:08:45,720
+在组内比较奖励，这就是优势函数来源。
+Compare rewards inside the group, that's where the advantage comes from.
+
+168
+00:08:46,440 --> 00:08:49,780
+重放路由，检查比例，并对必须得分进行中心化。
+Replay the routes, check the ratios, and center the must scores.
+
+169
+00:08:50,280 --> 00:08:54,040
+按任务求平均，更新权重，然后把它们发回给采样器。
+Average by task, update the weights, and send them back to the sampler.
+
+170
+00:08:54,380 --> 00:09:00,020
+实际运行耗时 1130 步，并在超过 500 万次 rollout 上进行了训练。
+The actual run took 1,130 steps, and trained on over 5 million rollouts.
+
+171
+00:09:00,020 --> 00:09:01,460
+这带来了什么成果？
+What did that buy?
+
+172
+00:09:01,980 --> 00:09:05,476
+这是团队的在线代码评估 DeepSWE。
+Here's the team's online coding evaluation, DeepSWE.
+
+173
+00:09:06,446 --> 00:09:12,960
+在最大投入下，Passat 1 从 38.0% 上升到了 56.6%。
+At maximum effort, Passat 1 rose from 38.0% to 56.6%.
+
+174
+00:09:13,966 --> 00:09:16,700
+这个端点是最后 5 个检查点的平均值。
+That endpoint averages the last 5 checkpoints.
+
+175
+00:09:17,220 --> 00:09:19,740
+提升了 18.6 个百分点。
+The gain is 18.6 percentage points.
+
+176
+00:09:20,140 --> 00:09:21,900
+但是对比一下这张图的两端。
+But compare the two ends of this chart.
+
+177
+00:09:22,100 --> 00:09:28,700
+训练后，低投入在每轮尝试消耗 Token 少 33% 的情况下，就击败了初始模型的最大投入表现。
+After training, low effort beat the starting model at maximum effort with 33% fewer tokens per attempt.
+
+178
+00:09:28,700 --> 00:09:31,400
+这些数字衡量的是整套方案的效果。
+These numbers measure the full recipe.
+
+179
+00:09:31,860 --> 00:09:34,100
+它们无法告诉我们有多少分数仅仅是来自中心化处理。
+They can't tell us how many points came from centering alone.
+
+180
+00:09:35,580 --> 00:09:39,740
+如果我们保持权重固定，只更改运行智能体的软件。
+And if we keep the weights fixed, change just the software that runs the agent.
+
+181
+00:09:40,280 --> 00:09:44,860
+在独立的测试基准上，pi 最便宜，每回合大约 5 美分。
+On the separate harness tax test, pi was cheapest at about 5 cents an episode.
+
+182
+00:09:46,660 --> 00:09:50,340
+Claude 的代码通过率约为 67%，价格约为 19 美分。
+Claude code passed about 67% at about 19 cents.
+
+183
+00:09:50,920 --> 00:09:55,560
+Prime 智能体，也就是训练基准，通过率略低于 72%，价格约为 7 美分。
+Prime agent, the training harness, passed just under 72% at about 7 cents.
+
+184
+00:09:57,326 --> 00:09:59,800
+权重正常，结果有三种不同情况。
+Sane weights, 3 different results.
+
+185
+00:10:00,540 --> 00:10:03,240
+回到我们的闰年例子，有 16 个绿色的对勾。
+Back to our leap year example, 16 green checks.
+
+186
+00:10:03,960 --> 00:10:06,400
+对于负责发布修复的人来说，这是个好消息。
+For someone shipping the fix, that's great news.
+
+187
+00:10:06,990 --> 00:10:09,640
+对于训练者来说，有趣的时刻出现在稍早一点。
+For the trainer, the interesting moment was a little earlier.
+
+188
+00:10:10,260 --> 00:10:14,460
+就在这里，有些补丁抓住了世纪规则，而其他的仍然没抓到。
+Right here, when some patches caught the century rule, and others still missed it.
+
+189
+00:10:14,740 --> 00:10:17,060
+就在那时，这种对比才能教会模型一些东西。
+That's when the comparison could teach the model something.
+

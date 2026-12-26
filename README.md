@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [INTELLECT-4: How Async RL Trains an Agent on Its Own Answers](medias/BBEVG/) | Research Daily | 2026-12-26 |
 | [Claude Chat vs Cowork vs Code: Which One Should You Use?](medias/B567P/) | Futurepedia | 2026-12-26 |
 | [Agentic AI Workflows for Scientific Research \| AI/ML Seminar](medias/AQ430/) | AI-ML Astrobiology | 2026-12-26 |
 | [Self-Managing Agent Teams](medias/8ZX8E/) | Research Paper Review | 2026-12-26 |

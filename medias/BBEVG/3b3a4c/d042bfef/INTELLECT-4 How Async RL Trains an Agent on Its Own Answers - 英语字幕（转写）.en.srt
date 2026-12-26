@@ -1,0 +1,756 @@
+1
+00:00:00,014 --> 00:00:01,820
+Was 1900 a leap year?
+
+2
+00:00:02,640 --> 00:00:06,100
+It's divisible by 4, so our example function says yes.
+
+3
+00:00:06,798 --> 00:00:09,316
+But look what happens when we ask for February 29th.
+
+4
+00:00:10,190 --> 00:00:11,560
+That date never existed.
+
+5
+00:00:12,680 --> 00:00:14,860
+Imagine 16 tries at fixing this bug.
+
+6
+00:00:15,240 --> 00:00:16,020
+Every patch passes.
+
+7
+00:00:18,300 --> 00:00:20,320
+How much does the agent learn from this group?
+
+8
+00:00:21,560 --> 00:00:22,600
+Exactly 0.
+
+9
+00:00:23,040 --> 00:00:27,320
+To see why, let's build the training loop from Prime Intellect's report on Intellect 4.
+
+10
+00:00:28,174 --> 00:00:33,440
+We'll follow an example patch from a failing test, through a grader, to a single wait update.
+
+11
+00:00:34,300 --> 00:00:38,720
+And along the way, we'll find a case where even a rejected token still matters.
+
+12
+00:00:39,854 --> 00:00:41,940
+Start with DeepSeek V4 Flash Base.
+
+13
+00:00:42,420 --> 00:00:44,760
+Give it sample code, and it can predict what comes next.
+
+14
+00:00:45,700 --> 00:00:47,560
+Now, watch our example conversation.
+
+15
+00:00:48,100 --> 00:00:49,200
+Who writes each line?
+
+16
+00:00:49,774 --> 00:00:50,980
+We give the agent a task.
+
+17
+00:00:51,200 --> 00:00:52,140
+It calls the test runner.
+
+18
+00:00:53,080 --> 00:00:54,440
+The tool prints a failure.
+
+19
+00:00:54,440 --> 00:00:57,080
+year, the agent reads it and edits the function.
+
+20
+00:00:57,620 --> 00:01:03,420
+A century year must be divisible by 400, so 1900 fails the check, but 2000 passes.
+
+21
+00:01:04,660 --> 00:01:07,920
+Run the tests again, both cases are right, the agent can stop.
+
+22
+00:01:09,400 --> 00:01:10,460
+Rewind our example.
+
+23
+00:01:10,980 --> 00:01:12,740
+Which lines should the model learn to write?
+
+24
+00:01:13,838 --> 00:01:18,200
+If we train it to predict the test runner's output, we're teaching it to play both sides.
+
+25
+00:01:18,958 --> 00:01:22,820
+In supervised fine tuning, picture a switch beside each token.
+
+26
+00:01:23,680 --> 00:01:27,700
+Keep the agent's actions on, switch off the prompt and the tool results.
+
+27
+00:01:28,140 --> 00:01:31,000
+The failure is still visible when the model writes the fix.
+
+28
+00:01:31,360 --> 00:01:33,120
+It just isn't a prediction target.
+
+29
+00:01:33,620 --> 00:01:39,640
+In the SFT data set, 35.5 billion assistant tokens are trainable out of 74.0 billion data set tokens.
+
+30
+00:01:39,920 --> 00:01:41,980
+That's roughly 48%.
+
+31
+00:01:41,980 --> 00:01:45,000
+38.5 billion tokens are context only.
+
+32
+00:01:45,520 --> 00:01:48,720
+SFT processed 136 billion tokens across the run.
+
+33
+00:01:49,140 --> 00:01:50,900
+Now take away the demonstration.
+
+34
+00:01:51,280 --> 00:01:53,080
+The agent has to find its own fix.
+
+35
+00:01:53,720 --> 00:01:56,660
+For this example, use a group of 16 attempts.
+
+36
+00:01:57,230 --> 00:01:58,860
+Each gets its own copy of the code.
+
+37
+00:02:00,080 --> 00:02:03,340
+Rejecting every February 29th would fix 1900.
+
+38
+00:02:03,840 --> 00:02:05,220
+It would also break 2000.
+
+39
+00:02:06,360 --> 00:02:08,480
+That's why the grader runs hidden tests.
+
+40
+00:02:08,760 --> 00:02:09,860
+The agent can't edit them.
+
+41
+00:02:10,720 --> 00:02:13,460
+Suppose 12 patches pass and 4 fail.
+
+42
+00:02:13,960 --> 00:02:15,204
+Set token costs aside for now.
+
+43
+00:02:16,720 --> 00:02:19,300
+Here, a pass scores 1 and a failure 0.
+
+44
+00:02:19,880 --> 00:02:20,320
+What's the mean?
+
+45
+00:02:20,600 --> 00:02:22,260
+12 divided by 16.
+
+46
+00:02:22,740 --> 00:02:23,160
+3 quarters.
+
+47
+00:02:23,620 --> 00:02:26,060
+Now subtract that average from every reward.
+
+48
+00:02:26,540 --> 00:02:28,240
+This difference is called the advantage.
+
+49
+00:02:28,880 --> 00:02:30,480
+A pass earns plus a quarter.
+
+50
+00:02:30,940 --> 00:02:32,740
+A failure gets minus 3 quarters.
+
+51
+00:02:33,400 --> 00:02:38,120
+In this example, a failure's advantage is 3 times as large with the opposite sign.
+
+52
+00:02:38,120 --> 00:02:41,680
+Each trainable token in a patch gets that patch's advantage.
+
+53
+00:02:42,080 --> 00:02:44,004
+That's the group comparison in gRPO.
+
+54
+00:02:45,880 --> 00:02:47,700
+Now fix our last 4 patches.
+
+55
+00:02:48,240 --> 00:02:49,540
+The mean climbs to 1.
+
+56
+00:02:49,820 --> 00:02:51,420
+1 minus 1 is 0.
+
+57
+00:02:51,860 --> 00:02:52,800
+Every patch ties.
+
+58
+00:02:52,980 --> 00:02:53,820
+And the group gets dropped.
+
+59
+00:02:54,320 --> 00:02:55,900
+16 failures were tied too.
+
+60
+00:02:56,300 --> 00:02:57,760
+The paper filters both groups.
+
+61
+00:02:58,100 --> 00:03:00,200
+Mixed results let the model compare attempts.
+
+62
+00:03:01,500 --> 00:03:02,300
+There's a catch.
+
+63
+00:03:02,800 --> 00:03:04,380
+When do we get to make that comparison?
+
+64
+00:03:04,860 --> 00:03:05,980
+Imagine 4 attempts.
+
+65
+00:03:06,360 --> 00:03:07,280
+3 finish quickly.
+
+66
+00:03:08,270 --> 00:03:10,720
+The fourth runs the entire test suite.
+
+67
+00:03:11,140 --> 00:03:12,940
+If you wait for it, the trainer sits idle.
+
+68
+00:03:13,620 --> 00:03:17,080
+Now put the sampler and the trainer on separate sets of machines.
+
+69
+00:03:17,680 --> 00:03:21,280
+While that slow attempt runs, the trainer can update on other finished groups.
+
+70
+00:03:21,820 --> 00:03:26,600
+Prime Intellect used 264 GPUs for inference and 192 for training.
+
+71
+00:03:29,080 --> 00:03:31,500
+Over 20,000 attempts ran concurrently.
+
+72
+00:03:32,100 --> 00:03:33,620
+Now watch our example patch.
+
+73
+00:03:34,960 --> 00:03:37,340
+Suppose our patch starts at step 100.
+
+74
+00:03:37,340 --> 00:03:39,960
+It comes back at step 164.
+
+75
+00:03:41,102 --> 00:03:42,700
+That's 64 steps old.
+
+76
+00:03:43,120 --> 00:03:43,700
+Still eligible.
+
+77
+00:03:44,750 --> 00:03:47,460
+One step later, discard the whole rollout.
+
+78
+00:03:48,280 --> 00:03:52,880
+Even inside that limit, the model doing the learning can disagree with the one that wrote the code.
+
+79
+00:03:53,720 --> 00:03:59,420
+And even with identical weights, different numerical implementations can give slightly different probabilities.
+
+80
+00:04:00,910 --> 00:04:02,580
+Take one example decision.
+
+81
+00:04:02,960 --> 00:04:04,520
+The agent has typed return.
+
+82
+00:04:04,520 --> 00:04:08,060
+Imagine just two possible tokens, true and false.
+
+83
+00:04:08,520 --> 00:04:10,200
+Give each a 50-50 chance.
+
+84
+00:04:10,800 --> 00:04:14,640
+The sampler records both probabilities even though it draws only one token.
+
+85
+00:04:15,340 --> 00:04:17,380
+Now pick illustrative trainer probabilities.
+
+86
+00:04:17,960 --> 00:04:20,740
+Give true 95% and false just 5.
+
+87
+00:04:22,382 --> 00:04:25,020
+Divide the trainers probability by the samplers.
+
+88
+00:04:25,340 --> 00:04:28,320
+That ratio tells us how much to weigh the sample choice.
+
+89
+00:04:28,880 --> 00:04:32,260
+In our example, divide 0.95 by 0.50.
+
+90
+00:04:32,560 --> 00:04:33,820
+That's 1.9.
+
+91
+00:04:33,820 --> 00:04:35,720
+For false, it's 0.1.
+
+92
+00:04:36,400 --> 00:04:37,800
+Here's the ice-pop rule.
+
+93
+00:04:38,240 --> 00:04:41,200
+Keep ratios from 0.2 through 5.0 inclusive.
+
+94
+00:04:41,600 --> 00:04:43,420
+Our example's true token is inside.
+
+95
+00:04:43,820 --> 00:04:46,700
+Its sampled contribution gets multiplied by 1.9.
+
+96
+00:04:47,080 --> 00:04:47,940
+False is outside.
+
+97
+00:04:48,340 --> 00:04:50,340
+Its sampled contribution gets zeroed out.
+
+98
+00:04:51,246 --> 00:04:54,220
+That sounds reasonable, but we've just broken a cancellation.
+
+99
+00:04:54,780 --> 00:04:58,760
+To see it, let's freeze the reward and look at one direction the model can move.
+
+100
+00:05:00,014 --> 00:05:00,940
+Back to our example.
+
+101
+00:05:01,380 --> 00:05:05,000
+Turn up the true logit, which way would each token push that dial?
+
+102
+00:05:06,640 --> 00:05:11,000
+The score here means the slope of log probability, it's different from a test score.
+
+103
+00:05:11,780 --> 00:05:16,200
+For true, the slope is 1 minus its probability, that's positive 0.05.
+
+104
+00:05:17,500 --> 00:05:22,420
+For false, it's 0 minus that same probability, negative 0.95.
+
+105
+00:05:22,990 --> 00:05:25,460
+Now multiply each slope by its importance ratio.
+
+106
+00:05:26,478 --> 00:05:29,780
+We get two equal pushes, one to the right, one to the left.
+
+107
+00:05:29,780 --> 00:05:32,260
+The sampler picks each half the time.
+
+108
+00:05:32,720 --> 00:05:34,500
+So, on average, the dial stays still.
+
+109
+00:05:35,420 --> 00:05:36,500
+Mask our example again.
+
+110
+00:05:37,000 --> 00:05:38,660
+The leftward push disappears.
+
+111
+00:05:38,940 --> 00:05:40,520
+Half the time, we push right.
+
+112
+00:05:40,910 --> 00:05:42,480
+The other half, we do nothing.
+
+113
+00:05:42,800 --> 00:05:46,520
+Before waiting by advantage, our example's mean push is positive.
+
+114
+00:05:47,020 --> 00:05:48,560
+Half of 0.095.
+
+115
+00:05:49,820 --> 00:05:53,280
+To center it, subtract that average from both possible outcomes.
+
+116
+00:05:53,280 --> 00:05:55,520
+The rightward push shrinks.
+
+117
+00:05:56,140 --> 00:05:57,360
+And look at the rejected token.
+
+118
+00:05:57,880 --> 00:06:00,640
+0 minus the average, now points left.
+
+119
+00:06:01,080 --> 00:06:02,040
+The two balance again.
+
+120
+00:06:02,380 --> 00:06:03,620
+The mask is still on.
+
+121
+00:06:04,160 --> 00:06:05,740
+That's exact score centering.
+
+122
+00:06:06,140 --> 00:06:09,480
+The sample term can vanish, while the correction at that position survives.
+
+123
+00:06:10,990 --> 00:06:12,420
+Remember our two example tokens?
+
+124
+00:06:12,840 --> 00:06:14,640
+How can we find the exact meaning?
+
+125
+00:06:15,438 --> 00:06:20,540
+The sampler uses TopP 9.99 with a TopK cap of 512.
+
+126
+00:06:20,878 --> 00:06:25,080
+It records their probabilities and the trainer normalizes over that same list.
+
+127
+00:06:25,860 --> 00:06:30,240
+Anything outside had zero chance of being drawn, so there's no missing tail to estimate.
+
+128
+00:06:31,342 --> 00:06:36,580
+They can sum over the whole list, subtract the expected must score, then apply the rollout's advantage.
+
+129
+00:06:37,560 --> 00:06:38,960
+Centering prevented divergence.
+
+130
+00:06:39,720 --> 00:06:44,540
+With the full setup, KL stayed below 0.007 for over a thousand steps.
+
+131
+00:06:45,678 --> 00:06:48,200
+There's another choice hidden inside each token.
+
+132
+00:06:48,520 --> 00:06:50,460
+This is a mixture of experts' models.
+
+133
+00:06:50,460 --> 00:06:53,060
+A router chooses which experts run.
+
+134
+00:06:53,580 --> 00:06:54,780
+Let's illustrate with two routes.
+
+135
+00:06:55,680 --> 00:06:58,100
+Suppose the sampler picks experts 2 and 5.
+
+136
+00:06:59,060 --> 00:07:02,920
+A small ranking change on the trainer might pick 6 instead of 5.
+
+137
+00:07:04,060 --> 00:07:06,560
+So the sampler saves the expert numbers too.
+
+138
+00:07:07,200 --> 00:07:08,800
+The trainer replays those routes.
+
+139
+00:07:09,160 --> 00:07:10,520
+The weights can still change.
+
+140
+00:07:10,900 --> 00:07:12,780
+The choice of experts stays fixed.
+
+141
+00:07:13,140 --> 00:07:17,320
+The report says router replay reduced mismatch KL by 60%.
+
+142
+00:07:18,606 --> 00:07:19,960
+Let's price effort.
+
+143
+00:07:20,440 --> 00:07:21,940
+Imagine two passes in a mixed group.
+
+144
+00:07:23,240 --> 00:07:26,820
+One reads the failing test, the other reads the whole repository.
+
+145
+00:07:27,820 --> 00:07:29,520
+Give each a thousand output tokens.
+
+146
+00:07:30,040 --> 00:07:33,660
+Suppose they read 2,000 and 20,000 new input tokens.
+
+147
+00:07:34,020 --> 00:07:35,580
+Count each output token once.
+
+148
+00:07:36,120 --> 00:07:37,920
+Newly added input tokens count half.
+
+149
+00:07:38,540 --> 00:07:40,000
+Cached prefix tokens are free.
+
+150
+00:07:40,560 --> 00:07:45,180
+Our example costs 2,000 units for the batch and 11,000 for the second.
+
+151
+00:07:45,580 --> 00:07:48,680
+Subtract a penalty from the test score before computing the advantage.
+
+152
+00:07:49,220 --> 00:07:52,860
+At low effort, extra tokens cost more than at maximum effort.
+
+153
+00:07:53,820 --> 00:07:56,540
+Imagine all 16 attempts failed.
+
+154
+00:07:57,102 --> 00:07:59,120
+If we charge them, which one would win?
+
+155
+00:07:59,400 --> 00:08:00,500
+The cheapest failure.
+
+156
+00:08:00,860 --> 00:08:03,080
+You'd be rewarding the agent for giving up early.
+
+157
+00:08:03,640 --> 00:08:04,300
+Filter first.
+
+158
+00:08:04,680 --> 00:08:05,900
+Only mixed groups pay.
+
+159
+00:08:07,310 --> 00:08:08,720
+Take 2 example tasks.
+
+160
+00:08:09,200 --> 00:08:12,920
+Suppose one has 8 trainable tokens and the other has 32.
+
+161
+00:08:14,638 --> 00:08:18,800
+Average those tokens together and the longer task gets 80% of the weight.
+
+162
+00:08:19,780 --> 00:08:24,200
+Instead, average inside each prompt group first, then average the groups.
+
+163
+00:08:24,700 --> 00:08:26,420
+Each example task now gets half.
+
+164
+00:08:26,920 --> 00:08:29,880
+Inside a task, longer answers can still have more weight.
+
+165
+00:08:32,046 --> 00:08:35,820
+Put our example together, imitate the agent's actions in a demonstration.
+
+166
+00:08:36,880 --> 00:08:41,800
+Sample attempts, grade them, drop all pass and all fail groups, then charge for effort.
+
+167
+00:08:42,260 --> 00:08:45,720
+Compare rewards inside the group, that's where the advantage comes from.
+
+168
+00:08:46,440 --> 00:08:49,780
+Replay the routes, check the ratios, and center the must scores.
+
+169
+00:08:50,280 --> 00:08:54,040
+Average by task, update the weights, and send them back to the sampler.
+
+170
+00:08:54,380 --> 00:09:00,020
+The actual run took 1,130 steps, and trained on over 5 million rollouts.
+
+171
+00:09:00,020 --> 00:09:01,460
+What did that buy?
+
+172
+00:09:01,980 --> 00:09:05,476
+Here's the team's online coding evaluation, DeepSWE.
+
+173
+00:09:06,446 --> 00:09:12,960
+At maximum effort, Passat 1 rose from 38.0% to 56.6%.
+
+174
+00:09:13,966 --> 00:09:16,700
+That endpoint averages the last 5 checkpoints.
+
+175
+00:09:17,220 --> 00:09:19,740
+The gain is 18.6 percentage points.
+
+176
+00:09:20,140 --> 00:09:21,900
+But compare the two ends of this chart.
+
+177
+00:09:22,100 --> 00:09:28,700
+After training, low effort beat the starting model at maximum effort with 33% fewer tokens per attempt.
+
+178
+00:09:28,700 --> 00:09:31,400
+These numbers measure the full recipe.
+
+179
+00:09:31,860 --> 00:09:34,100
+They can't tell us how many points came from centering alone.
+
+180
+00:09:35,580 --> 00:09:39,740
+And if we keep the weights fixed, change just the software that runs the agent.
+
+181
+00:09:40,280 --> 00:09:44,860
+On the separate harness tax test, pi was cheapest at about 5 cents an episode.
+
+182
+00:09:46,660 --> 00:09:50,340
+Claude code passed about 67% at about 19 cents.
+
+183
+00:09:50,920 --> 00:09:55,560
+Prime agent, the training harness, passed just under 72% at about 7 cents.
+
+184
+00:09:57,326 --> 00:09:59,800
+Sane weights, 3 different results.
+
+185
+00:10:00,540 --> 00:10:03,240
+Back to our leap year example, 16 green checks.
+
+186
+00:10:03,960 --> 00:10:06,400
+For someone shipping the fix, that's great news.
+
+187
+00:10:06,990 --> 00:10:09,640
+For the trainer, the interesting moment was a little earlier.
+
+188
+00:10:10,260 --> 00:10:14,460
+Right here, when some patches caught the century rule, and others still missed it.
+
+189
+00:10:14,740 --> 00:10:17,060
+That's when the comparison could teach the model something.
+
