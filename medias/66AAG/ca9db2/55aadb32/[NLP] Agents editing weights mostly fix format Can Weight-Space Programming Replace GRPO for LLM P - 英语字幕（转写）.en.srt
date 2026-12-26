@@ -1,0 +1,548 @@
+1
+00:00:00,000 --> 00:00:01,680
+This is Daily Frontier Papers.
+
+2
+00:00:01,840 --> 00:00:14,400
+Today's paper comes from the University of Technology Sydney, and its title is a question Can weight space programming replace GRPO for post-training large language models?
+
+3
+00:00:14,560 --> 00:00:16,160
+The author's answer is no.
+
+4
+00:00:16,398 --> 00:00:24,320
+They find that when an agent edits a model's weights directly, most of the gain comes from fixing how the model formats and finishes its answers, not from better reasoning.
+
+5
+00:00:24,480 --> 00:00:26,080
+First, two terms.
+
+6
+00:00:26,400 --> 00:00:29,840
+GRPO is a now standard reinforcement learning recipe.
+
+7
+00:00:30,000 --> 00:00:38,400
+The model samples several answers to a question, a checker scores them, and gradient updates push the weights toward the answers that scored well.
+
+8
+00:00:38,574 --> 00:00:43,520
+Weight space programming, or WSP, is a newer idea that has been getting a lot of attention.
+
+9
+00:00:43,694 --> 00:00:52,880
+A Frontier LLM agent reads another model's weights, runs that model a limited number of times, and then writes an edit to the weights directly, with no gradients at all.
+
+10
+00:00:53,040 --> 00:01:09,520
+Earlier work reported a striking result on Quinn 3, 5 0, 8b, editing 0.016% of the weights raised math, 500 accuracy from 7.9% to 48.1 by stopping the model from looping.
+
+11
+00:01:09,600 --> 00:01:15,908
+But the same report couldn't improve a Gemma 3270M model that didn't loop in the first place.
+
+12
+00:01:16,080 --> 00:01:19,120
+And these studies only measured gains against the base model.
+
+13
+00:01:19,214 --> 00:01:23,280
+So the open question is whether WSP can actually stand in for GRPO.
+
+14
+00:01:23,440 --> 00:01:26,560
+Before WSP, there were two main ways to change a model.
+
+15
+00:01:26,720 --> 00:01:38,000
+The first is reinforcement learning with answer checking rewards, like GRPO, many sampled answers per question, thousands of steps, many weights updated.
+
+16
+00:01:38,094 --> 00:01:40,400
+The second is model editing and activation steering.
+
+17
+00:01:40,640 --> 00:01:48,800
+These make small, targeted changes, like rewriting a stored fact or nudging activations in a fixed direction to make a model more truthful.
+
+18
+00:01:48,880 --> 00:01:53,360
+But they target single facts or behaviors, not multi-step reasoning.
+
+19
+00:01:53,600 --> 00:01:55,120
+WSP is a new category.
+
+20
+00:01:55,310 --> 00:01:59,920
+It hands both the decision of what to change and how to change it to an LLM agent.
+
+21
+00:02:00,080 --> 00:02:04,000
+The authors started by looking at their own WSP edits, the effective ones were narrow.
+
+22
+00:02:04,160 --> 00:02:12,640
+They mostly targeted unfinished or malformed answers, or overlong reasoning, and each one changed less than 1% of the weights.
+
+23
+00:02:12,814 --> 00:02:18,480
+Of the 12 edits that significantly raised accuracy, nine changed only the embeddings of 1 to 7 tokens.
+
+24
+00:02:18,640 --> 00:02:23,920
+The most common target was the end-of-turn token, the one that tells the model its reply is over.
+
+25
+00:02:24,080 --> 00:02:25,360
+That led to a hypothesis.
+
+26
+00:02:25,600 --> 00:02:30,480
+WSP mainly repairs how a model finishes and marks its answer, not how it reasons.
+
+27
+00:02:30,574 --> 00:02:34,480
+This opening figure makes it concrete with two GSM 8K questions.
+
+28
+00:02:34,638 --> 00:02:41,440
+On question 253, Quinn 306B gets the right answer.
+
+29
+00:02:41,806 --> 00:02:47,840
+18. It writes the opening answer tag, then stops before the closing tag, so the grader rejects it.
+
+30
+00:02:48,000 --> 00:02:53,600
+The WSP agent's fix was to scale the end-of-turn tokens embedding by 0.7.
+
+31
+00:02:53,742 --> 00:02:58,800
+The edited model writes the same reasoning, but now closes the tag and the answer counts.
+
+32
+00:02:58,960 --> 00:03:00,560
+Question 140 is different.
+
+33
+00:03:00,782 --> 00:03:05,600
+The base model skips one of two required subtractions and answers 80% instead of 20.
+
+34
+00:03:05,680 --> 00:03:10,720
+The WSP edited model makes the exact same mistake, just neatly inside a valid tag.
+
+35
+00:03:10,830 --> 00:03:12,960
+The GRPO model fixes the reasoning.
+
+36
+00:03:13,134 --> 00:03:16,480
+To test the hypothesis, the authors set up a matched comparison.
+
+37
+00:03:16,640 --> 00:03:22,640
+Both methods start from the same base model, see the same training split, and get feedback from the same grader.
+
+38
+00:03:22,734 --> 00:03:26,720
+Then everything is evaluated under one protocol on the official held out sets.
+
+39
+00:03:26,880 --> 00:03:28,388
+There are five base models.
+
+40
+00:03:28,846 --> 00:03:36,708
+Four QN models from half a billion to four billion parameters, plus Gemma 3270M, and four benchmarks.
+
+41
+00:03:37,166 --> 00:03:46,980
+GSM 8K for grade school math, math for competition math, bull Q for yes or no reading comprehension, and ARC Challenge for Multiple Choice Science.
+
+42
+00:03:47,200 --> 00:03:48,160
+That's 20 settings.
+
+43
+00:03:48,270 --> 00:03:52,960
+On the GRPO side, the model samples a group of answers per question.
+
+44
+00:03:53,102 --> 00:04:00,160
+A correct answer gets a reward of two, anything else zero, and each answer's advantage is its reward minus the group mean.
+
+45
+00:04:00,270 --> 00:04:05,600
+That trains rank 16 LoRa adapters on every attention and MLP projection for one epoch.
+
+46
+00:04:05,760 --> 00:04:11,760
+On the WSP side, the agent is Codec CLI running GPT 6 Astra at high reasoning effort.
+
+47
+00:04:11,840 --> 00:04:17,360
+It sits in a sandbox with read access to the base weights and the training split as practice questions.
+
+48
+00:04:17,550 --> 00:04:19,280
+It gets at most 50 calls to the model.
+
+49
+00:04:19,440 --> 00:04:22,980
+One call can answer up to 512 practice questions.
+
+50
+00:04:23,854 --> 00:04:30,308
+Or return activations and next token probabilities for up to 1024 texts.
+
+51
+00:04:30,510 --> 00:04:36,656
+The agent may not compute gradients, fit parameters to data, or automate a search over candidate edits.
+
+52
+00:04:36,750 --> 00:04:42,336
+It hands back an edit file, a script that rebuilds the edit from the base weights, and notes with its evidence.
+
+53
+00:04:42,542 --> 00:04:48,976
+If no candidate passes, the decision rule is set in advance, it delivers an empty edit and the model stays unchanged.
+
+54
+00:04:49,136 --> 00:04:51,536
+That happened in five of the 20 main sessions.
+
+55
+00:04:51,696 --> 00:04:54,176
+The evaluation is where this paper earns its keep.
+
+56
+00:04:54,286 --> 00:04:57,936
+The authors introduced the format content split, or FCS.
+
+57
+00:04:58,126 --> 00:04:59,696
+Every response is graded twice.
+
+58
+00:04:59,776 --> 00:05:06,976
+The strict grader looks for a single final answer in a recognized form, like inside closed answer tags, and counts it wrong otherwise.
+
+59
+00:05:07,182 --> 00:05:12,336
+The lenient grader, when it can't find a final answer, checks the last answer the response mentions.
+
+60
+00:05:12,496 --> 00:05:16,496
+That lets any gain in strict accuracy split exactly into two parts.
+
+61
+00:05:16,656 --> 00:05:20,336
+One is the lenient gain, which means the content of the answers changed.
+
+62
+00:05:20,496 --> 00:05:22,308
+The other is recovered answers.
+
+63
+00:05:22,990 --> 00:05:25,536
+Answers that were already right but couldn't be parsed.
+
+64
+00:05:25,696 --> 00:05:30,336
+The authors also look separately at questions where the base model's answer was already parsed.
+
+65
+00:05:30,446 --> 00:05:31,972
+There's no format to fix there.
+
+66
+00:05:32,590 --> 00:05:35,936
+So the only way to gain is to actually change the answer.
+
+67
+00:05:36,238 --> 00:05:38,016
+Start with the headline numbers in table one.
+
+68
+00:05:38,256 --> 00:05:42,976
+Across the 20 settings, GRPO significantly raises strict accuracy in 18.
+
+69
+00:05:43,216 --> 00:05:44,656
+WSP does it in 12.
+
+70
+00:05:44,816 --> 00:05:51,536
+Head to head, GRPO is significantly ahead in 13 settings by up to 13.5 points.
+
+71
+00:05:51,776 --> 00:06:01,136
+WSP is significantly ahead in just one, Q Win2, 5 on ARC Challenge, 41.8% against 36.3.
+
+72
+00:06:01,296 --> 00:06:03,136
+The other six comparisons aren't significant.
+
+73
+00:06:03,296 --> 00:06:11,216
+In five settings, the WSP agent delivered an empty edit because none of its candidate edits significantly beat the base model on fresh practice questions.
+
+74
+00:06:11,438 --> 00:06:12,016
+Now the split.
+
+75
+00:06:12,096 --> 00:06:17,536
+Take Quinn 306B on GSM 8K.
+
+76
+00:06:17,696 --> 00:06:26,976
+GRPO gains 21.15 points of strict accuracy, 10.01 from the lenient gain, and 11.14 from recovered answers.
+
+77
+00:06:27,216 --> 00:06:32,576
+WSP gains 10.08, and only 0.68 of that is lenient gain.
+
+78
+00:06:32,736 --> 00:06:34,576
+9.4 is recovered answers.
+
+79
+00:06:34,736 --> 00:06:37,284
+This figure shows all three small QN models.
+
+80
+00:06:37,376 --> 00:06:41,936
+The horizontal axis is lenient gain, the vertical axis is recovered answers.
+
+81
+00:06:42,158 --> 00:06:51,856
+For Quen 3 on GSM 8K math and ARC Challenge, and Quen 3 5 on ARC Challenge, the WSP arrows point almost straight up.
+
+82
+00:06:52,078 --> 00:06:55,748
+Lenient gains are at most 2.3 points and not significant.
+
+83
+00:06:56,270 --> 00:06:59,136
+While recovered answers contribute 5 to 19.5 points.
+
+84
+00:06:59,296 --> 00:07:03,696
+Restrict to questions with a parsed base answer, and the gap gets sharper.
+
+85
+00:07:03,854 --> 00:07:12,164
+In the 9 small quen settings outside ARC Challenge, GRPO improves every one significantly by 1.7 to 15.6 points.
+
+86
+00:07:12,416 --> 00:07:18,096
+WSP never improves significantly, with changes from minus 1.8 to plus 2.5.
+
+87
+00:07:18,286 --> 00:07:18,976
+There's another pattern.
+
+88
+00:07:19,136 --> 00:07:28,256
+On the small quen models, WSP only delivers a non-empty edit where at least 6.16% of base answers are correct but unparsed.
+
+89
+00:07:28,336 --> 00:07:31,536
+Every empty edit is where that share is at most 2.12%.
+
+90
+00:07:31,936 --> 00:07:36,656
+GRPO, meanwhile, still improves where there's almost nothing to recover.
+
+91
+00:07:36,816 --> 00:07:46,736
+On Quen 3.5 full Q, that share is 0.03%, and GRPO still gains 4.7 points.
+
+92
+00:07:46,990 --> 00:07:49,616
+So which part of a WSP edit does the work?
+
+93
+00:07:49,838 --> 00:07:51,776
+The ablation is in table 2.
+
+94
+00:07:51,936 --> 00:07:59,056
+In every multi-part edit, a single component that rescales one or two embedding rows keeps 57 to 99% of the game.
+
+95
+00:07:59,182 --> 00:08:01,296
+The extreme case is Quen 3 on bull queue.
+
+96
+00:08:01,422 --> 00:08:06,656
+The end of turn row alone accounts for 23.06 of the edit's 23.39 points.
+
+97
+00:08:06,894 --> 00:08:10,532
+The more telling comparison is a baseline with no training at all.
+
+98
+00:08:10,830 --> 00:08:12,176
+Constrained decoding.
+
+99
+00:08:12,336 --> 00:08:20,512
+The model reasons freely, and only its final answer is restricted to a valid label, a number, Or the required answer structure.
+
+100
+00:08:20,686 --> 00:08:34,192
+Across the seven settings with many correct but unparsed answers, constrained to decoding lands within minus 1.22 to plus 2.73 points of WSP, it beats WSP in five of them and never differs significantly.
+
+101
+00:08:34,352 --> 00:08:36,352
+Same effect, zero weights changed.
+
+102
+00:08:36,512 --> 00:08:39,632
+Transfer tells the same story as this figure shows.
+
+103
+00:08:39,792 --> 00:08:43,392
+Each adapter or edit is tested on the other three benchmarks.
+
+104
+00:08:43,566 --> 00:08:49,552
+GRPO adapters significantly raise strict accuracy in 17 of 36 transfers and lower it in three.
+
+105
+00:08:49,712 --> 00:08:53,232
+WSP edits raise it in 5 of 21 and lower it in 6.
+
+106
+00:08:53,422 --> 00:08:53,872
+One example.
+
+107
+00:08:53,952 --> 00:09:00,352
+The Quin 3 Bull Q edit, applied to math, pushes 88.38% of answers to the token limit.
+
+108
+00:09:00,512 --> 00:09:05,872
+Strict accuracy drops by 27.84 points, while lenient accuracy barely moves.
+
+109
+00:09:06,094 --> 00:09:10,192
+The author's reading is that WSP edits transfer through the format behavior they change.
+
+110
+00:09:10,352 --> 00:09:13,392
+On cost, WSP has no consistent edge.
+
+111
+00:09:13,552 --> 00:09:24,832
+GRPO uses 3 to 11 times as many GPU hours as WSP's model calls, but the agent reads between 78.4 million and 152.2 million tokens per base model.
+
+112
+00:09:24,992 --> 00:09:29,952
+At list prices, GRPO costs $70 to $236 per base model.
+
+113
+00:09:30,432 --> 00:09:33,472
+WSP 111 to 217.
+
+114
+00:09:33,712 --> 00:09:37,028
+WSP is cheaper only on Quin 3.5.
+
+115
+00:09:37,998 --> 00:09:39,312
+The findings also hold up.
+
+116
+00:09:39,534 --> 00:09:48,352
+Two more WSP sessions for each of the 12 small Quinn settings gives 36 independent sessions and all 27 outside ARC Challenge Trail GRPO.
+
+117
+00:09:48,462 --> 00:09:54,032
+Shuffling the test questions and re-evaluating moves strict accuracy by at most 1.88 points.
+
+118
+00:09:54,192 --> 00:09:56,672
+My read is that the conclusion has a clear scope.
+
+119
+00:09:56,846 --> 00:10:01,792
+It shows that on these small models and benchmarks, WSP is mostly fixing format.
+
+120
+00:10:01,872 --> 00:10:04,352
+It doesn't show that the approach itself is a dead end.
+
+121
+00:10:04,512 --> 00:10:07,872
+My read is also that it's a warning about small model reasoning scores in general.
+
+122
+00:10:08,046 --> 00:10:09,552
+Check how strict the grader is first.
+
+123
+00:10:09,774 --> 00:10:15,300
+On Arc Challenge, up to 19.8% of base answers were correct but unparsed.
+
+124
+00:10:15,886 --> 00:10:19,632
+And in that situation, a rising score is easy to mistake for better reasoning.
+
+125
+00:10:19,792 --> 00:10:21,632
+The authors list their own limitations.
+
+126
+00:10:21,838 --> 00:10:28,432
+The study covers base models from 0.27 to 4 billion parameters and four benchmarks that can be graded automatically.
+
+127
+00:10:28,672 --> 00:10:41,232
+WSP is represented by one agent, Codex CLI with GPT-6 Astra, at the 50-call budget of earlier WSP studies, and GRPO by one LoRa recipe per benchmark.
+
+128
+00:10:41,312 --> 00:10:48,112
+Each GRPO setting was also trained just once, and the authors cite other work to argue that seed variation is small.
+
+129
+00:10:48,302 --> 00:10:53,232
+The agent's model is proprietary, so a session can't be replayed token for token.
+
+130
+00:10:53,358 --> 00:10:59,712
+But every edit comes with a script that rebuilds it byte for byte from the public base weights, and the authors release their code and prompts.
+
+131
+00:10:59,872 --> 00:11:01,632
+There's no separate future work section.
+
+132
+00:11:01,792 --> 00:11:11,952
+The author's closing point is that a gain in strict accuracy is not, by itself, evidence of better reasoning, and that FCS can show how much of any post-training gain comes from format.
+
+133
+00:11:12,112 --> 00:11:22,112
+My read is that the thing to watch is whether a stronger agent, a bigger call budget, or larger models would let WSP change the reasoning itself.
+
+134
+00:11:22,272 --> 00:11:26,752
+This paper tested one agent with 50 calls, so its verdict may not carry over.
+
+135
+00:11:26,958 --> 00:11:36,220
+My read for anyone doing post training report strict and lenient scores side by side, or try a training free fix like constrained decoding first and see how much of your gain is just format.
+
+136
+00:11:36,352 --> 00:11:38,340
+That's today's Daily Frontier Papers.
+
+137
+00:11:38,432 --> 00:11:39,792
+The paper is linked in the description.
+
