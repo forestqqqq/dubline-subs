@@ -1,0 +1,884 @@
+1
+00:00:00,110 --> 00:00:07,012
+Hi everyone, this is the only session that we need to watch to understand what exactly is Model Context Protocol, that is MCP.
+
+2
+00:00:07,520 --> 00:00:12,708
+If we have ever worked with Cloud Code, Cursor or Codex, then all of these tools use MCP behind the scenes.
+
+3
+00:00:13,260 --> 00:00:20,780
+And if we are a developer or if we are an engineer who ever plans to build any AI-related application, then MCP is a must-know concept.
+
+4
+00:00:21,134 --> 00:00:26,800
+Because MCP as a concept is being used, is being implemented in a lot of production-level systems today.
+
+5
+00:00:27,246 --> 00:00:30,840
+So in today's session, we are going to cover in depth what exactly is Model Context Protocol.
+
+6
+00:00:31,320 --> 00:00:32,680
+What does it actually mean?
+
+7
+00:00:32,780 --> 00:00:35,820
+What is the problem that MCP is trying to solve?
+
+8
+00:00:36,260 --> 00:00:38,300
+What are the benefits of using MCP?
+
+9
+00:00:38,542 --> 00:00:41,220
+And what exactly is the MCP architecture?
+
+10
+00:00:41,400 --> 00:00:42,620
+What are its core components?
+
+11
+00:00:43,022 --> 00:00:44,292
+So let's start with today's session.
+
+12
+00:00:44,718 --> 00:00:55,972
+Also, you don't really need to take any notes in today's session, you can just watch the video at your own pace, because we have compiled everything that we're going to cover today into short notes that we can get at the end of the session.
+
+13
+00:00:56,174 --> 00:00:59,300
+Now, MCP is something that came with Anthropic in 2024.
+
+14
+00:01:00,014 --> 00:01:00,460
+But why?
+
+15
+00:01:00,814 --> 00:01:05,700
+What is the problem that comes while building AI applications that are solved by MCP?
+
+16
+00:01:06,702 --> 00:01:08,300
+For that, let's take a classical example.
+
+17
+00:01:08,940 --> 00:01:12,980
+Let's suppose we are a developer or an AI engineer who is working for an e-commerce website.
+
+18
+00:01:13,300 --> 00:01:17,340
+Now, this e-commerce website wants to make an AI customer support chatbot for itself.
+
+19
+00:01:18,030 --> 00:01:20,340
+Now, we are making this customer support chatbot as a developer.
+
+20
+00:01:20,760 --> 00:01:23,880
+So, definitely we know about APIs, we know about API integrations.
+
+21
+00:01:24,238 --> 00:01:41,320
+Now let's suppose we have built the entire system, now whatever AI application we build, we have a development part in it, plus we have some sort of LLM which does the AI thinking part, means either we will connect with GPD, Gemini, Claude and in this way we have built the application.
+
+22
+00:01:41,780 --> 00:01:58,340
+Now if a user comes and asks from our chatbot where is my order, so we can forward this whole query to our LLM, Now when LLM will see this query, it will know that to give relevant information on the basis of this query, it needs access to some additional tools.
+
+23
+00:01:58,702 --> 00:02:04,380
+Like where is the order and what are the orders of this customer, all this information is actually stored in the database.
+
+24
+00:02:04,654 --> 00:02:06,580
+It could be MySQL, it could be PostgreSQL.
+
+25
+00:02:07,080 --> 00:02:11,360
+But to generate a suitable response for LLM, you will need access to that additional tool.
+
+26
+00:02:11,360 --> 00:02:20,680
+After that, if the customer says process my refund, then to process the refund, our LLM should have access to Stripe, Razorpay or any payment gate.
+
+27
+00:02:22,350 --> 00:02:26,640
+If the LLM decides to send a notification to the team after the refund, then it should also have access to Slack.
+
+28
+00:02:27,790 --> 00:02:37,180
+In short, if we build any AI-based application, then our LLM needs access to multiple tools to be able to solve practical problems that real-life users face.
+
+29
+00:02:37,180 --> 00:02:44,676
+These tools can be AWS, Razorpay, Stripe, MySQL or any other tool which is available out there.
+
+30
+00:02:44,860 --> 00:02:52,640
+And now without MCP as a developer, we have to write separate custom integration logic to connect our LLM with each tool.
+
+31
+00:02:53,326 --> 00:03:02,680
+If we want our LLM to be able to access the database, So first of all, we have to write custom integration for the request to go to the API endpoint of the database.
+
+32
+00:03:02,800 --> 00:03:07,120
+Then whatever response our database will return, we have to write the logic to parse it.
+
+33
+00:03:07,854 --> 00:03:16,060
+And if anytime any updates or changes come in this database API, then we will have to make changes in our code again.
+
+34
+00:03:16,366 --> 00:03:20,240
+We need to update the parser and we need to redeploy our code.
+
+35
+00:03:20,590 --> 00:03:27,620
+So if we want our AI application to connect to 5 different tools, we need to write 5 different custom integrations.
+
+36
+00:03:28,060 --> 00:03:38,520
+And if our AI application is using multiple LLMs, for example, if it is using 3 different LLMs, then we need to write 15 different custom integrations.
+
+37
+00:03:38,862 --> 00:03:43,260
+Now this is a classical problem in software development, which is called N into M problem.
+
+38
+00:03:43,460 --> 00:03:51,332
+And our setup is going to be hard to develop, difficult to maintain, and it's going to break if we swap any LLM or any DOOM.
+
+39
+00:03:51,820 --> 00:03:57,240
+If we want to use DeepSeq instead of GPT, then we need to rewrite the custom integration.
+
+40
+00:03:57,646 --> 00:04:04,452
+Or if we want to use PostSQL instead of MySQL for our database, then we need to rewrite the custom integration.
+
+41
+00:04:04,942 --> 00:04:13,340
+So this is a problem that exists in those AI-related applications or in those AI-based applications that we build without MCP.
+
+42
+00:04:14,286 --> 00:04:15,500
+So this is clearly a problem.
+
+43
+00:04:15,854 --> 00:04:19,000
+Now, to solve this exact problem, we have MCP.
+
+44
+00:04:19,360 --> 00:04:26,000
+Now, think of MCP as a middleman that sits between our AI application or our LLM and the tools that we need to connect to.
+
+45
+00:04:26,560 --> 00:04:32,480
+Whenever we use MCP to build our AI applications, we don't need to write custom integrations again and again.
+
+46
+00:04:33,358 --> 00:04:39,880
+We write our logic once and that logic remains even if the LLM or the tools are going to change in the future.
+
+47
+00:04:40,238 --> 00:04:45,480
+Now, there is a very popular analogy to understand MCP in depth, which is of a USB-C type hub.
+
+48
+00:04:45,934 --> 00:04:50,020
+Now, in our laptops, in our computers, we have different ports with which we can connect different devices.
+
+49
+00:04:51,246 --> 00:04:56,800
+We can connect SD cards, we can connect hard disks, we can connect our keyboards, our mouse with our system.
+
+50
+00:04:57,160 --> 00:05:00,160
+So, in our system, there should be separate logic available for each device.
+
+51
+00:05:00,814 --> 00:05:06,060
+But in today's date, we have USB-C type hubs, in which we can connect our multiple devices.
+
+52
+00:05:26,560 --> 00:05:37,604
+So, in conclusion, MCP lets our AI models connect to external tools, to databases, to applications through a single protocol rather than custom integrations.
+
+53
+00:05:38,160 --> 00:05:44,560
+And because of this reason, it makes it simpler for any AI application to switch the tools or to switch the LLM.
+
+54
+00:05:44,720 --> 00:05:51,820
+If we want to use a different LLM in our AI application, we just need to change a single line of code.
+
+55
+00:05:51,920 --> 00:05:54,360
+For that, we don't need to do a complete custom integration again.
+
+56
+00:05:55,580 --> 00:06:02,820
+So, in short, as a developer, we do our custom integrations with APIs, we can think of that for human developers.
+
+57
+00:06:03,200 --> 00:06:06,600
+Means whatever were our traditional APIs, they were built for human developers.
+
+58
+00:06:06,900 --> 00:06:14,080
+But whenever we talk about MCP, it is developed specifically for our AI models or our AI-based applications.
+
+59
+00:06:14,540 --> 00:06:19,120
+And now if we technically understand MCP, then it stands for Model Context Protocol.
+
+60
+00:06:19,598 --> 00:06:20,460
+Let's understand these three in detail.
+
+61
+00:06:21,166 --> 00:06:24,560
+First of all, let's talk about protocol because this is the most important one.
+
+62
+00:06:25,006 --> 00:06:29,240
+Protocol means any set of rules for our communication and interaction.
+
+63
+00:06:30,670 --> 00:06:33,920
+Like we have heard of HTTP, which was Hypertext Transfer Protocol.
+
+64
+00:06:34,420 --> 00:06:39,060
+HTTP defines which rules our browser will communicate with any website or any web server.
+
+65
+00:06:41,646 --> 00:06:48,860
+Similarly, MCP defines which rules our AI application will communicate with our different tools, database or any other application.
+
+66
+00:06:50,880 --> 00:06:59,780
+And there is also a misconception that I want to clear that MCP does not bring any new capability into the AI application that was not possible with API call.
+
+67
+00:07:00,760 --> 00:07:12,540
+If we want to connect with a tool, for example, if we want to connect with Github and Github does not allow external entities to edit and delete their repositories, It is not possible by API call.
+
+68
+00:07:13,614 --> 00:07:15,020
+It is not possible by using MCP.
+
+69
+00:07:17,070 --> 00:07:18,920
+So that is not magically going to happen.
+
+70
+00:07:19,374 --> 00:07:23,140
+In short, MCP does not bring any brand new capabilities in our AI application.
+
+71
+00:07:24,000 --> 00:07:28,580
+MCP is just a standardization for the entire process of interaction.
+
+72
+00:07:28,974 --> 00:07:43,300
+Which means that our AI application or the LLM that we are using, how it interacts with our different external tools, we are standardizing that process, we are applying some rules on that process, which is actually MCP.
+
+73
+00:07:43,520 --> 00:07:44,440
+And then there's context.
+
+74
+00:07:44,580 --> 00:07:52,800
+Because MCP's job is to bring relevant context for the AI application, which includes the tool definitions, the database schemas, and the enterprise data.
+
+75
+00:07:53,240 --> 00:07:57,300
+And after that, finally, we get the model, because MCP has been made for AI models.
+
+76
+00:07:58,510 --> 00:08:03,652
+Not for web applications, not for mobile applications, specifically for AI-based applications.
+
+77
+00:08:04,174 --> 00:08:04,460
+Why?
+
+78
+00:08:04,814 --> 00:08:17,140
+Because the way our different AI models interact with our tools, that interaction is different from the way our developer written or human written codes or human written applications interact with our tools.
+
+79
+00:08:17,980 --> 00:08:28,324
+And because this interaction of LLMs is different with our different tools, that is why there was a need for this standardization, due to which MCP exists with us today.
+
+80
+00:08:28,340 --> 00:08:31,260
+Next, let's talk about the advantages of MCP.
+
+81
+00:08:31,566 --> 00:08:35,820
+The first and obvious advantage is that it solves the nxm integration problem.
+
+82
+00:08:36,046 --> 00:08:40,880
+Now we don't have to write the glue code for many custom integrations.
+
+83
+00:08:41,120 --> 00:08:46,120
+Now we just need the MCP middleman and because of that we can resolve many integrations.
+
+84
+00:08:47,822 --> 00:08:54,532
+Along with that, it has an added benefit which is that it reduces the maintenance cost of our entire AI application.
+
+85
+00:08:55,054 --> 00:08:58,600
+And along with this, there is a third advantage which is dynamic discovery.
+
+86
+00:08:58,860 --> 00:09:04,340
+Now when we use MCP, our entire interaction starts with the tool discovery step.
+
+87
+00:09:04,750 --> 00:09:09,380
+Our MCP client asks the MCP server what are the available tools to use.
+
+88
+00:09:09,760 --> 00:09:18,724
+So whatever tools the MCP server has, like MySQL, Razorpay, Slack, it passes on all the tools plus their capabilities to our MCP client.
+
+89
+00:09:19,790 --> 00:09:21,420
+And all this knowledge goes to our LLM.
+
+90
+00:09:21,420 --> 00:09:29,820
+So now LLM has the entire list of all the available tools and now LLM can decide which of these tools we want to use.
+
+91
+00:09:30,420 --> 00:09:37,520
+And tomorrow if any changes come in the API of any tool, let's suppose any changes come in MySQL or any changes come in Razorpay.
+
+92
+00:09:37,940 --> 00:09:42,100
+So these changes are dynamically handled by the MCP server.
+
+93
+00:09:42,360 --> 00:09:46,840
+So our LLM can auto discover the different capabilities at runtime.
+
+94
+00:09:47,140 --> 00:09:50,320
+And another added benefit is better security and access control.
+
+95
+00:09:50,638 --> 00:10:02,260
+If we use Http without MCP to connect our LLM with tools, For example, if we have 5 different tools, we will need 5 separate API keys for authentication.
+
+96
+00:10:02,720 --> 00:10:08,000
+And because we are connecting LLMs directly with tools, we will have to give access to LLM for all these API keys.
+
+97
+00:10:08,900 --> 00:10:13,280
+Now, this is not at all reliable in a production level system for any organization.
+
+98
+00:10:13,800 --> 00:10:16,000
+So, our MCP will be the better way to implement security.
+
+99
+00:10:16,000 --> 00:10:18,840
+the best way to implement it is our MCP.
+
+100
+00:10:19,214 --> 00:10:26,000
+Because all our API keys, our secrets, our tokens they are now stored inside the MCP server.
+
+101
+00:10:26,200 --> 00:10:30,960
+And now the job of calling the API is not only of our LLM, it is now the job of our MCP server.
+
+102
+00:10:31,662 --> 00:10:38,180
+So the MCP servers make the actual API calls and the LLM can just invoke the functions or invoke the tools.
+
+103
+00:10:38,580 --> 00:10:43,844
+So in this way, we give all the capabilities to our LLM without exposing any credentials.
+
+104
+00:10:44,494 --> 00:10:50,520
+Now, let's talk about one of the most important concepts in MCP, which is the MCP architecture, which has three main components.
+
+105
+00:10:51,214 --> 00:10:53,124
+But before that, let's talk about tools.
+
+106
+00:10:53,680 --> 00:11:01,980
+Whenever we use the word tools again and again, tools is actually a technical word whenever we are talking in the context of MCP, which means an executable function.
+
+107
+00:11:02,500 --> 00:11:07,660
+These tools are some functions that our LLM can call, which our AI application can call.
+
+108
+00:11:08,398 --> 00:11:19,080
+And whenever we are talking about executable functions, For example, if we have a GitHub MCP server, it will return some executable functions to the AI application or to the LLM.
+
+109
+00:11:19,342 --> 00:11:20,180
+How can these functions be?
+
+110
+00:11:20,782 --> 00:11:26,020
+It could be a function to create a repository, to delete a repository, to read an issue, to write an issue.
+
+111
+00:11:26,340 --> 00:11:27,740
+So, we have functions like this.
+
+112
+00:11:28,302 --> 00:11:32,300
+And these functions, they take in JSON input and they also return JSON output.
+
+113
+00:11:32,846 --> 00:11:38,620
+Now, these are invocable functions that our LLM or AI application uses to execute some task.
+
+114
+00:11:38,702 --> 00:11:44,068
+And the benefit of these tools or functions is that they provide an abstraction layer to the LLM.
+
+115
+00:11:44,340 --> 00:11:50,180
+Because now if LLM wants to do any work with any external tool, it doesn't need to know the exact API endpoint.
+
+116
+00:11:51,470 --> 00:11:56,580
+It just needs to know about the existence of these functions and it should have the capability to execute these functions.
+
+117
+00:11:57,998 --> 00:12:01,820
+And now let's come back to our MCP architecture, which has three main components.
+
+118
+00:12:02,574 --> 00:12:07,012
+The first major component is our host, which is the LLM-powered application.
+
+119
+00:12:07,020 --> 00:12:13,000
+This is the AI application in which we have some AI related features and we are using an LLM.
+
+120
+00:12:13,902 --> 00:12:19,100
+And this is the application with which our end user, our customer interacts.
+
+121
+00:12:19,886 --> 00:12:30,800
+For example, if we had built a customer support chatbot for our e-commerce website, then our host is the backend for this application, which is performing all our work and our entire logic.
+
+122
+00:12:30,800 --> 00:12:39,440
+Now this host application could be written in any language, any framework, we can build it from Node.js, Django or any other framework.
+
+123
+00:12:40,686 --> 00:12:49,572
+And if we are somebody who uses cloud code or codex for developing, then these applications become the host application for the MCP architecture.
+
+124
+00:12:50,190 --> 00:12:53,252
+Second major component we have is our MCP client.
+
+125
+00:12:53,520 --> 00:12:58,740
+In most MCP architectures, our MCP client lives inside the host application.
+
+126
+00:12:58,740 --> 00:13:01,440
+And its job is to send a request to the MCP server.
+
+127
+00:13:01,940 --> 00:13:08,240
+So MCP client performs and manages the coordination and orchestration between the LLM and the MCP server.
+
+128
+00:13:11,240 --> 00:13:19,760
+And if we talk about the MCP client in technical terms, MCP client is a component whose job is to maintain a connection with the MCP server.
+
+129
+00:13:20,060 --> 00:13:26,320
+So that it can take relevant context from the MCP server and can give that host application or LLM for use.
+
+130
+00:13:26,478 --> 00:13:29,140
+And now comes the third component which is the MCP server.
+
+131
+00:13:29,550 --> 00:13:31,340
+We can understand MCP server as a translator.
+
+132
+00:13:32,590 --> 00:13:35,300
+Let's suppose our LLM wants to use an external tool.
+
+133
+00:13:35,800 --> 00:13:37,480
+For example, let's take the example of MySQL.
+
+134
+00:13:38,254 --> 00:13:42,360
+So if we want to use MySQL as a tool, then we have to install its MCP server.
+
+135
+00:13:44,174 --> 00:13:47,204
+Now if LLM wants to perform any operation in our database.
+
+136
+00:13:48,526 --> 00:13:50,740
+For example, if a user comes and asks, where is my order?
+
+137
+00:13:51,086 --> 00:13:53,680
+Or if he wants to do some updates in the order.
+
+138
+00:13:53,680 --> 00:13:59,220
+In that case, LLM will decide that it needs to use the database.
+
+139
+00:13:59,560 --> 00:14:06,580
+LLM will give this request to MCP client and MCP client is going to request the MCP server.
+
+140
+00:14:06,840 --> 00:14:11,492
+The job of MCP server is to run the command and to actually fetch the data from the tool.
+
+141
+00:14:11,920 --> 00:14:18,340
+And whatever data MCP server will fetch, it will return back to the MCP client, which will finally go to our LLM.
+
+142
+00:14:18,340 --> 00:14:23,960
+When the result reaches LLM, LLM decides what to do with the result.
+
+143
+00:14:24,494 --> 00:14:26,380
+If the user asks, where is my order?
+
+144
+00:14:26,580 --> 00:14:32,820
+The result will be returned to the user in a human friendly format.
+
+145
+00:14:32,900 --> 00:14:36,772
+Which is easy to understand and easy to read for the customer.
+
+146
+00:14:36,800 --> 00:14:42,080
+In technical terms, MCP server is the program in our architecture.
+
+147
+00:14:42,160 --> 00:14:46,084
+Its function is to serve context data to our host application.
+
+148
+00:14:46,254 --> 00:14:59,980
+And now that we have discussed that what problem does MCP solve, what is the meaning of model context protocol in MCP, what are the different benefits of MCP, what is the architecture of MCP, and which 3 main components do we implement in MCP architecture.
+
+149
+00:15:01,070 --> 00:15:12,560
+So let's combine all this knowledge once and see that if we build any modern day support chatbot, which is an AI support chatbot for our e-commerce application with MCP, then how will it work.
+
+150
+00:15:12,560 --> 00:15:20,708
+First of all, when our support chatbot starts, it will start with the most important step, which is tool discovery, which we have already discussed.
+
+151
+00:15:21,230 --> 00:15:28,196
+When our chatbot starts, our MCP client will ask our MCP server, what are the different tools which are available to use.
+
+152
+00:15:28,700 --> 00:15:33,480
+The MCP server will pass on the list of all the tools to the MCP client.
+
+153
+00:15:33,680 --> 00:15:38,244
+And it will not only pass on the list of tools, it is going to pass the input schema for all of the tools.
+
+154
+00:15:38,542 --> 00:15:48,420
+And our host application will store the entire list and now our LLM will know about all the tools and their capabilities without hardcoding anything.
+
+155
+00:15:48,960 --> 00:15:51,020
+After that comes the second step which is user query.
+
+156
+00:15:51,360 --> 00:15:56,100
+Our user can ask any question from our chatbot like let's suppose the user asked where is my order.
+
+157
+00:15:56,520 --> 00:15:59,880
+So our host application passes on this query to our LLM.
+
+158
+00:16:01,070 --> 00:16:04,100
+And now comes the next step which is the LLM decision step.
+
+159
+00:16:04,398 --> 00:16:07,400
+Now the message that has come to LLM, where is the order?
+
+160
+00:16:08,020 --> 00:16:14,820
+Our LLM analyzes this message and then decides what next step it needs to take, which tools it needs to use.
+
+161
+00:16:15,480 --> 00:16:23,108
+Now note here that LLM does not execute anything by itself, it just defines the intent that what actually needs to be done.
+
+162
+00:16:23,480 --> 00:16:27,300
+But the execution part is done by our host application.
+
+163
+00:16:28,046 --> 00:16:32,800
+So after LLM decides, then comes the next step which is the host execution step.
+
+164
+00:16:33,102 --> 00:16:37,668
+Now our host calls the LLM who has decided to use the tools.
+
+165
+00:16:39,182 --> 00:16:46,940
+Our host application calls the MCP client and MCP client sends a request to the MCP server to perform the action.
+
+166
+00:16:48,846 --> 00:16:54,724
+And MCP server executes the request and then it returns back the response to the host application.
+
+167
+00:16:55,000 --> 00:16:57,480
+And our host application gives this response to the LLM.
+
+168
+00:16:57,614 --> 00:17:00,960
+After that comes our next step where the LLM responds with some answer.
+
+169
+00:17:01,262 --> 00:17:05,880
+Whatever information has come to LLM, it generates a human-friendly answer on the basis of it.
+
+170
+00:17:06,894 --> 00:17:09,060
+And this answer is finally displayed to our user.
+
+171
+00:17:10,574 --> 00:17:13,284
+And in this way, our conversation is going to continue.
+
+172
+00:17:13,620 --> 00:17:18,120
+It is possible that while continuing the conversation, our user sends another follow-up query.
+
+173
+00:17:18,702 --> 00:17:20,380
+Maybe the user wants some refund.
+
+174
+00:17:20,540 --> 00:17:23,180
+So LLM already has information about all the tools and capabilities.
+
+175
+00:17:24,270 --> 00:17:28,560
+So LLM can now directly decide that it needs to use Razorpay to process a refund.
+
+176
+00:17:28,878 --> 00:17:41,400
+The entire execution will be repeated in the same flow, the next tool like Razorpay or Slack will be invoked and in the similar flow, the different tasks will be executed.
+
+177
+00:17:42,286 --> 00:17:50,760
+Next, we are going to invoke Razorpay, its reply will come and LLM will finally process that answer and will generate some answer or response to the user.
+
+178
+00:17:51,060 --> 00:17:56,612
+And in this way, behind the scenes, our modern AI application works with the MCP architecture.
+
+179
+00:17:56,660 --> 00:18:02,620
+Initially, MCP used to be a stateful protocol, different from HTTP, which is stateless.
+
+180
+00:18:03,020 --> 00:18:07,396
+But recently, in July 2026, MCP also became stateless.
+
+181
+00:18:07,740 --> 00:18:15,460
+This means that now our MCP server will treat every incoming request independently, not as part of the same session.
+
+182
+00:18:15,800 --> 00:18:24,500
+The benefit of this is that it will be easier to scale the AI applications that use MCP, especially horizontal scaling.
+
+183
+00:18:24,622 --> 00:18:32,484
+Along with that, now MCP becoming stateless is also going to help enable round-robin balancing on the server end without session pinning.
+
+184
+00:18:32,620 --> 00:18:36,516
+So, this is a major benefit which will come in different AI applications due to MCP being stateless.
+
+185
+00:18:37,500 --> 00:18:43,012
+Now, after knowing all these things about MCP, there is one question which should hit in our mind.
+
+186
+00:18:44,270 --> 00:18:48,040
+Which is, who actually is going to build the MCP server?
+
+187
+00:18:48,494 --> 00:18:54,180
+We know that we have to make a host application as a developer and this MCP client will come in the host application.
+
+188
+00:18:54,180 --> 00:18:55,640
+But who will build this MCP server?
+
+189
+00:18:57,262 --> 00:19:02,360
+And there are actually three different types of MCP servers which are built by different entities.
+
+190
+00:19:03,150 --> 00:19:05,500
+The first type are enterprise MCP servers.
+
+191
+00:19:05,900 --> 00:19:10,660
+These are best because they are official and these are built by the organization themselves.
+
+192
+00:19:11,100 --> 00:19:14,260
+For example, GitHub has its own MCP servers.
+
+193
+00:19:15,118 --> 00:19:20,860
+And these are best because GitHub knows how their API is working, what are the different capabilities that they want to expose.
+
+194
+00:19:21,070 --> 00:19:25,700
+And now, it is the responsibility of GitHub to keep these MCP servers up to date.
+
+195
+00:19:25,742 --> 00:19:28,640
+So, here we get to see the most relevant and up to date information.
+
+196
+00:19:28,640 --> 00:19:35,620
+So, if we want to work on a production level system, then we have to try to use an enterprise level MCP server.
+
+197
+00:19:37,920 --> 00:19:42,040
+The second option we have is open source MCP servers.
+
+198
+00:19:42,414 --> 00:19:44,140
+These are community driven servers.
+
+199
+00:19:44,398 --> 00:19:56,932
+A popular example of open source MCP servers is the one which is built by entropic Now, open source MCP servers are good for start, but they have limited features, so if we don't have an official enterprise server, then these are a good choice.
+
+200
+00:19:57,300 --> 00:20:02,800
+And thirdly we can also build our own MCP servers and there are many advantages of having a custom MCP server.
+
+201
+00:20:03,438 --> 00:20:10,160
+Like they are easier to secure, they are easier to manage, along with that we can also write our own custom business logic there.
+
+202
+00:20:10,320 --> 00:20:15,908
+So they are naturally a better choice for any organization enterprise that needs some custom solutions for them.
+
+203
+00:20:16,302 --> 00:20:20,160
+Along with this, whenever we talk about building an MCP server, we have to make a choice.
+
+204
+00:20:21,198 --> 00:20:28,920
+Either we can use a separate MCP server to connect with each separate tool, or we have different MCP server aggregators.
+
+205
+00:20:29,646 --> 00:20:34,000
+Meaning a single MCP server aggregator that connects with multiple tools.
+
+206
+00:20:34,320 --> 00:20:36,880
+Like Pipedream, Make, Zapier.
+
+207
+00:20:37,518 --> 00:20:40,676
+These are such MCP server aggregators with which we can connect with thousands of tools.
+
+208
+00:20:41,582 --> 00:20:53,636
+So if we are building a custom server, then instead of having one separate server for each separate tool, we can build an aggregator itself to connect to the different custom tools with which we want to integrate our AI application.
+
+209
+00:20:55,022 --> 00:21:01,200
+So that is also a good way to implement the MCP architecture when we build a custom solution or custom application for ourselves.
+
+210
+00:21:01,200 --> 00:21:15,520
+So this is all about MCP that we needed to know and all the concepts that we have discussed in today's session, we have already compiled all of that into short crisp notes which we can use for our quick recap, either for an increased understanding or for our interviews.
+
+211
+00:21:15,840 --> 00:21:18,640
+So we will get the link to download the notes in the description box below.
+
+212
+00:21:19,502 --> 00:21:28,180
+Also, what all did we cover in today's session, we talked about MCP, we talked about what exactly is the meaning of model context protocol, What are the problems that our MCP solves?
+
+213
+00:21:28,600 --> 00:21:30,320
+What are the advantages of using MCP?
+
+214
+00:21:31,022 --> 00:21:32,620
+What exactly is the MCP architecture?
+
+215
+00:21:32,846 --> 00:21:33,680
+What are its core components?
+
+216
+00:21:34,360 --> 00:21:36,920
+And what other advantages have been added to MCP after becoming stateful to stateless?
+
+217
+00:21:39,726 --> 00:21:45,260
+Plus, when we talk about MCP servers, what are the different types of MCP servers in the architecture that we can use?
+
+218
+00:21:45,582 --> 00:21:52,700
+Apart from this, if you want us to create any session on any topic related to AI, software engineering or development, then you can let me know in the comments.
+
+219
+00:21:53,006 --> 00:21:53,620
+That's all for today.
+
+220
+00:21:53,740 --> 00:21:54,300
+See you in the next session.
+
+221
+00:21:54,600 --> 00:21:56,200
+Till then keep learning and keep exploring.
+
