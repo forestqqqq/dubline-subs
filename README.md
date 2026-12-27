@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Agents Gone Wild - Windows' New Surface Laptop Ultra & RTX Spark Dev Box!](medias/GV0TH/) | This Week in Tech | 2026-12-26 |
 | [INTELLECT-4: We've Been Training Agents Wrong?](medias/CKZ07/) | Prompt Engineering | 2026-12-26 |
 | [[Agent] Train the model with its harness \| INTELLECT-4: Technical Report](medias/C6QQZ/) | Daily Frontier Papers | 2026-12-26 |
 | [INTELLECT-4: How Async RL Trains an Agent on Its Own Answers](medias/BBEVG/) | Research Daily | 2026-12-26 |
