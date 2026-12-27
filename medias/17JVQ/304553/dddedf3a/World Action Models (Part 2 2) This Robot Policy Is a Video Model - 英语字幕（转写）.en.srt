@@ -1,0 +1,1720 @@
+1
+00:00:00,526 --> 00:00:02,050
+This robot policy is a video model.
+
+2
+00:00:02,770 --> 00:00:11,150
+It looks at the scene, reads the instruction, and imagines the next few seconds as video, together with the actions that produced them, in one pass.
+
+3
+00:00:11,758 --> 00:00:13,810
+And it can attempt tasks it was never shown.
+
+4
+00:00:14,478 --> 00:00:18,450
+A few years ago, video models and robot policies were separate worlds.
+
+5
+00:00:19,150 --> 00:00:20,710
+This episode is how we got here.
+
+6
+00:00:22,510 --> 00:00:34,190
+In this episode, how video models learned to take actions, how prediction and control merged into one model, up to the 2026 World Action Models, and whether we even need pixels.
+
+7
+00:00:34,970 --> 00:00:39,810
+By the end, you'll have one taxonomy that lets you place most new papers in this space yourself.
+
+8
+00:00:40,490 --> 00:00:41,770
+First, a one-minute recap.
+
+9
+00:00:42,830 --> 00:00:46,730
+Percept to Act Here's part one in four sentences.
+
+10
+00:00:47,490 --> 00:00:51,450
+Language models can describe the world, but they can't predict what their actions do.
+
+11
+00:00:52,130 --> 00:00:57,250
+Animals and infants learn by watching and acting, and intelligence needs an internal model.
+
+12
+00:00:57,250 --> 00:01:09,370
+you can plan with, a world action model, which predicts the future and the actions that cause it, together, in symbols, future observations and future actions, sampled together.
+
+13
+00:01:09,934 --> 00:01:13,810
+given the current observation, OT, and the instruction, L.
+
+14
+00:01:14,958 --> 00:01:28,630
+We met its three building blocks, world models, which work in small simulated worlds, video models, which are rich but not controllable, and robot policies, which act, but don't explicitly predict.
+
+15
+00:01:29,330 --> 00:01:30,790
+Today, how they merge.
+
+16
+00:01:31,950 --> 00:01:33,010
+Here's the map from Part 1.
+
+17
+00:01:33,710 --> 00:01:37,410
+Rows 1 and 2 are done, the Y and the 3 building blocks.
+
+18
+00:01:38,070 --> 00:01:40,330
+Today is Row 3, Merging.
+
+19
+00:01:40,974 --> 00:01:41,510
+B7.
+
+20
+00:01:42,030 --> 00:01:45,550
+World models meet video generation, simulators you can steer.
+
+21
+00:01:46,230 --> 00:01:46,790
+B8.
+
+22
+00:01:47,630 --> 00:01:54,170
+World models for policy, where prediction and action come together, ending in world action models.
+
+23
+00:01:54,830 --> 00:01:55,250
+B9.
+
+24
+00:01:55,694 --> 00:02:00,290
+The families of world models and the open problems, including the big question, pixels or latents?
+
+25
+00:02:00,910 --> 00:02:02,090
+Let's zoom into B7.
+
+26
+00:02:05,200 --> 00:02:07,140
+Here's the problem left over from part 1.
+
+27
+00:02:08,000 --> 00:02:13,800
+Video models aren't action controllable, so a robot can't use them to ask, what happens if I do this?
+
+28
+00:02:14,414 --> 00:02:16,500
+First, let's fix the video side.
+
+29
+00:02:17,100 --> 00:02:18,660
+Give the video model actions.
+
+30
+00:02:19,360 --> 00:02:27,280
+UniSim, from Yang and colleagues in 2023, is one video diffusion model that takes past frames plus an action, and predicts the next frames.
+
+31
+00:02:27,900 --> 00:02:28,760
+Look at the bottom row.
+
+32
+00:02:29,440 --> 00:02:32,580
+The action can be low-level, like changes in position and rotation.
+
+33
+00:02:33,230 --> 00:02:35,160
+It can be language, like wipe table.
+
+34
+00:02:35,790 --> 00:02:37,340
+Or it can even be a camera move.
+
+35
+00:02:37,902 --> 00:02:42,480
+And it's trained on many data sources at once, which is how it covers so many kinds of action.
+
+36
+00:02:43,662 --> 00:02:45,720
+This is what Action Control buys you.
+
+37
+00:02:46,320 --> 00:02:48,180
+Each row starts from the same first frame.
+
+38
+00:02:48,840 --> 00:02:49,940
+Only the action changes.
+
+39
+00:02:50,460 --> 00:02:53,820
+Wash hands, pick up bowl, cut carrots, dry hand.
+
+40
+00:02:54,382 --> 00:02:58,260
+Or on the right, press left, press middle, press right, plug in cable.
+
+41
+00:02:58,926 --> 00:03:00,680
+Each action produces a different future.
+
+42
+00:03:01,340 --> 00:03:04,640
+Now you can ask the model what-if questions, and that makes it a simulator.
+
+43
+00:03:05,294 --> 00:03:07,100
+The authors used it exactly that way.
+
+44
+00:03:07,600 --> 00:03:12,420
+They trained a vision-language planner and a reinforcement learning policy inside the simulator.
+
+45
+00:03:13,134 --> 00:03:17,440
+And their Figure 7 shows long-horizon tasks, driven by that planner.
+
+46
+00:03:18,606 --> 00:03:20,640
+But Unisim needs action labels.
+
+47
+00:03:21,420 --> 00:03:26,580
+Genie, from Bruce and colleagues in 2024, gets actions from video that has no labels at all.
+
+48
+00:03:27,220 --> 00:03:29,520
+Here's our redraw of their Figure 2 in three parts.
+
+49
+00:03:30,158 --> 00:03:32,440
+A video tokenizer turns frames into tokens.
+
+50
+00:03:33,166 --> 00:03:39,640
+A latent action model looks at two consecutive of frames and asks, what small, discrete action would explain the change?
+
+51
+00:03:40,270 --> 00:03:44,300
+It learns a tiny action vocabulary from internet video, without any labels.
+
+52
+00:03:45,000 --> 00:03:50,560
+Then a dynamics model takes the current tokens, plus a latent action, and predicts the next frame.
+
+53
+00:03:51,150 --> 00:03:55,340
+So any image becomes playable, pick an action, get the next frame.
+
+54
+00:03:55,960 --> 00:04:11,040
+DeepMind followed with Genie 2 in December 2024 and Genie 3 in August 2025, which the blog describes as real-time, 720p, with minutes of consistency and promptable world events.
+
+55
+00:04:11,726 --> 00:04:12,820
+Those are blog claims.
+
+56
+00:04:13,040 --> 00:04:13,860
+There's no paper.
+
+57
+00:04:15,060 --> 00:04:21,020
+Robots need more than a game controller, so a line of robot-specific, action-conditioned world models followed.
+
+58
+00:04:21,740 --> 00:04:28,120
+IraSim, from 2024, generates robot video conditioned on actions frame-by-frame.
+
+59
+00:04:28,718 --> 00:04:33,960
+Control World from 2025 goes further, and this is a redraw after their Figure 4.
+
+60
+00:04:34,638 --> 00:04:37,780
+It sees several views at once, including the wrist camera.
+
+61
+00:04:38,240 --> 00:04:46,500
+It keeps a memory of earlier frames, and it takes the robot's actions frame-by-frame with control precise to the centimeter level.
+
+62
+00:04:47,180 --> 00:04:57,320
+And Navigation World Models from Barr and colleagues is the navigation counterpart, a model that imagines where a camera will be after a sequence of moves.
+
+63
+00:04:58,446 --> 00:05:01,400
+Once you can steer a world model, you can use it in three ways.
+
+64
+00:05:02,020 --> 00:05:03,300
+One, as an evaluator.
+
+65
+00:05:03,960 --> 00:05:07,940
+Instead of testing a policy on real hardware, run it inside the world model.
+
+66
+00:05:08,700 --> 00:05:22,060
+WorldEval, from 2025, found that success inside the world model correlates with success on the real robot, and ControlWorld uses this idea to evaluate Pi 0.5.
+
+67
+00:05:22,638 --> 00:05:28,360
+2. As a planner, simulate several candidate action sequences and pick the best.
+
+68
+00:05:28,974 --> 00:05:35,500
+Navigation world models does this to rank the trajectories proposed by another navigation policy, NOMAD.
+
+69
+00:05:36,142 --> 00:05:45,960
+3. As a data engine, generate synthetic robot videos, then label them with actions using an inverse dynamics model or latent actions.
+
+70
+00:05:46,574 --> 00:05:52,140
+DreamGen calls these neural trajectories, and uses them to teach a policy new verbs in new environments.
+
+71
+00:05:53,294 --> 00:05:55,760
+Some groups bundle all three uses into one platform.
+
+72
+00:05:56,460 --> 00:06:03,660
+Genie Envisioner from 2025 is built around one video world model, GE Base, in the middle of their Figure 1.
+
+73
+00:06:04,270 --> 00:06:07,460
+On the left, GE Act turns its features into an action policy.
+
+74
+00:06:08,174 --> 00:06:18,500
+On the right, GE Sim uses it as a simulator that renders what would happen if other policies, like ACT or OpenVLA, executed their actions.
+
+75
+00:06:19,260 --> 00:06:23,000
+And at the bottom sits a benchmark to evaluate the world model itself.
+
+76
+00:06:23,700 --> 00:06:26,280
+NVIDIA's Cosmos post-training plays a similar role.
+
+77
+00:06:26,840 --> 00:06:30,560
+One pre-trained world model adapted for many robot jobs.
+
+78
+00:06:31,694 --> 00:06:32,640
+But look at what we've built.
+
+79
+00:06:33,294 --> 00:06:36,100
+The world model and the policy are still two separate things.
+
+80
+00:06:36,750 --> 00:06:40,720
+The simulator imagines, the policy acts, and they don't share what they learned.
+
+81
+00:06:41,380 --> 00:06:45,620
+Errors also compound across the gap between what was imagined and what gets executed.
+
+82
+00:06:46,286 --> 00:06:47,280
+Quick question for you.
+
+83
+00:06:47,918 --> 00:06:52,760
+If a model can already imagine the right future video, how far is it from producing the action?
+
+84
+00:06:53,454 --> 00:06:54,400
+Think about it for a second.
+
+85
+00:06:56,974 --> 00:06:57,380
+The answer?
+
+86
+00:06:57,840 --> 00:06:59,780
+One inverse dynamics step.
+
+87
+00:07:00,340 --> 00:07:02,700
+Look at two frames and infer the action between them.
+
+88
+00:07:03,278 --> 00:07:06,100
+And that's exactly the first world action model idea.
+
+89
+00:07:07,726 --> 00:07:10,780
+Reactive policies, meanwhile, use no physics prior at all.
+
+90
+00:07:11,374 --> 00:07:15,160
+The fix is to couple future prediction with action generation inside one model.
+
+91
+00:07:15,820 --> 00:07:21,480
+The 2026 tutorial by Zhang and colleagues sorts the ways to do it into four paradigms.
+
+92
+00:07:22,318 --> 00:07:24,840
+This is our redraw of their figure 8.
+
+93
+00:07:25,540 --> 00:07:27,680
+1. Imagine then execute.
+
+94
+00:07:28,540 --> 00:07:29,400
+Generate a video.
+
+95
+00:07:30,000 --> 00:07:33,840
+Then, an inverse dynamics model reads the actions off it.
+
+96
+00:07:34,414 --> 00:07:35,980
+2. Video feature conditioned.
+
+97
+00:07:36,640 --> 00:07:41,280
+Skip the full rendering, and feed the video model's internal features to an action head.
+
+98
+00:07:42,030 --> 00:07:46,280
+Three, joint video action modeling, generate video and actions together.
+
+99
+00:07:46,990 --> 00:07:53,840
+Four, auxiliary video prediction, a normal policy trained with an extra video prediction loss.
+
+100
+00:07:54,600 --> 00:07:57,860
+A survey by Liu and colleagues draws the same map from a second angle.
+
+101
+00:07:58,446 --> 00:08:07,660
+It splits how the model handles transitions into joint prediction vs. inverse dynamics, and the architecture into end-to-end vs. dual system.
+
+102
+00:08:08,302 --> 00:08:10,440
+Let's climb the ladder, one rung at a time.
+
+103
+00:08:13,060 --> 00:08:15,400
+Rung one, and it's exactly the answer to our question.
+
+104
+00:08:16,180 --> 00:08:18,780
+UniPi, from Du and colleagues in 2023.
+
+105
+00:08:19,662 --> 00:08:26,640
+On the left, a text-conditioned video diffusion model generates a video plan of the task, then fills in the frames in between.
+
+106
+00:08:27,278 --> 00:08:33,580
+On the right, an inverse dynamics model looks at consecutive frames and outputs, the robot actions.
+
+107
+00:08:34,400 --> 00:08:37,280
+The strength, the video part, can learn from any video.
+
+108
+00:08:37,870 --> 00:08:43,940
+The problem if the imagined video is slightly wrong, the inverse dynamics model faithfully executes the wrong thing.
+
+109
+00:08:44,558 --> 00:08:48,120
+And it's slow, because you render first and act second.
+
+110
+00:08:48,814 --> 00:08:50,160
+Follow-ups push this further.
+
+111
+00:08:50,960 --> 00:08:56,540
+Video language planning adds tree search over a vision language model and a video model for longer tasks.
+
+112
+00:08:56,860 --> 00:09:05,900
+And VDAR, from 2025, pairs video diffusion region, with a massed inverse dynamics model, and adapts to new robots from a few examples.
+
+113
+00:09:07,054 --> 00:09:10,740
+We'll jump to Rung 4 next because it's the simplest change to a normal policy.
+
+114
+00:09:11,440 --> 00:09:13,000
+GR1 from 2023.
+
+115
+00:09:13,838 --> 00:09:17,380
+On the left, it's pre-trained on a large video dataset to predict future frames.
+
+116
+00:09:18,062 --> 00:09:24,320
+Then the weights are copied, and it's fine-tuned on robot data to output actions while still predicting images.
+
+117
+00:09:25,240 --> 00:09:31,980
+GR2, in 2024, scaled the pre-training to 38 million video clips and handled more than 100 tasks.
+
+118
+00:09:32,622 --> 00:09:33,060
+The problem?
+
+119
+00:09:33,900 --> 00:09:36,020
+The video knowledge is only a pre-training flavor.
+
+120
+00:09:36,740 --> 00:09:41,740
+At decision time, the policy doesn't use its predictions of the future to choose what to do.
+
+121
+00:09:42,830 --> 00:09:43,840
+Rung 2 takes a shortcut.
+
+122
+00:09:44,520 --> 00:09:52,220
+The Video Prediction Policy VPP from 2024 noticed that the internal features of a video prediction model already encode the future.
+
+123
+00:09:52,846 --> 00:09:54,680
+So, you don't need to render the video.
+
+124
+00:09:55,374 --> 00:10:00,820
+Run the video model for one forward pass, take its internal features, and condition the action head on them.
+
+125
+00:10:01,422 --> 00:10:05,440
+Their figure 4 shows that even these one-step features already carry the motion.
+
+126
+00:10:06,158 --> 00:10:07,560
+Here's our redraw of the idea.
+
+127
+00:10:08,600 --> 00:10:12,560
+Mimic Video, from late 2025, makes the contrast explicit.
+
+128
+00:10:13,280 --> 00:10:17,520
+A vision-language action model builds on a model of images and text.
+
+129
+00:10:18,220 --> 00:10:24,500
+Their video action model builds on a video backbone, Cosmos Predict 2, and adds a flow-matching action decoder.
+
+130
+00:10:25,180 --> 00:10:26,660
+Same job, different prior.
+
+131
+00:10:27,300 --> 00:10:30,940
+Knowledge of how things move, instead of knowledge of what things are.
+
+132
+00:10:32,060 --> 00:10:38,660
+Here's the clearest single picture of why you'd couple prediction and action, redrawn from the SEER paper by Tien and colleagues.
+
+133
+00:10:39,380 --> 00:10:41,720
+Panel A, naive behavior cloning.
+
+134
+00:10:42,420 --> 00:10:43,660
+Observation in, action out.
+
+135
+00:10:44,174 --> 00:10:45,140
+No prediction at all.
+
+136
+00:10:45,740 --> 00:10:47,400
+Panel B, decoupled.
+
+137
+00:10:47,982 --> 00:10:54,060
+One model predicts the future, in blue, and a separate inverse dynamics model turns it into an action.
+
+138
+00:10:54,720 --> 00:10:58,800
+Two models, trained apart, so any error in the prediction passes straight into the action.
+
+139
+00:10:59,480 --> 00:11:00,080
+Panel C.
+
+140
+00:11:00,740 --> 00:11:02,960
+Their predictive inverse dynamics model.
+
+141
+00:11:03,580 --> 00:11:07,900
+One network predicts a foresight of the future, and the action, end-to-end.
+
+142
+00:11:08,590 --> 00:11:10,100
+The action is trained against the ground.
+
+143
+00:11:10,720 --> 00:11:15,700
+Truth action, in orange, and the gradient, in red, flows back through the foresight, too.
+
+144
+00:11:16,270 --> 00:11:18,500
+So the prediction learns to be useful for acting.
+
+145
+00:11:19,598 --> 00:11:21,080
+Rung 3 is the real merge.
+
+146
+00:11:21,760 --> 00:11:24,900
+Generate video and actions together in one model.
+
+147
+00:11:25,550 --> 00:11:28,900
+The first generation arrived in 2025 in three flavors.
+
+148
+00:11:29,660 --> 00:11:36,980
+The Unified Video Action Model, UVA, learns one joint latent for video and actions, then decodes them separately.
+
+149
+00:11:37,710 --> 00:11:38,640
+And here's the nice part.
+
+150
+00:11:39,220 --> 00:11:44,100
+At inference, you can skip decoding the video and only decode the actions.
+
+151
+00:11:44,880 --> 00:11:54,200
+Unified World Models, UWM, uses a separate diffusion time step for each modality, and can also co-train on video that has no actions at all.
+
+152
+00:11:54,766 --> 00:11:56,080
+We'll unpack that trick next.
+
+153
+00:11:56,780 --> 00:12:01,980
+And World VLA and Uni VLA do the same thing with autoregressive tokens.
+
+154
+00:12:02,700 --> 00:12:09,280
+Images, text, and actions in one token sequence, predicted one after another, like a language model.
+
+155
+00:12:10,350 --> 00:12:13,820
+Let's slow down here, because this is the conceptual key.
+
+156
+00:12:14,820 --> 00:12:24,100
+UWM has one diffusion transformer, in the middle of their Figure 1, that sees the current observation, the actions, and the future observations.
+
+157
+00:12:24,910 --> 00:12:26,800
+Each modality gets its own noise level.
+
+158
+00:12:27,540 --> 00:12:33,080
+Clean means given, fully noised means ignored, and in-between means denoise it, predict it.
+
+159
+00:12:33,646 --> 00:12:34,600
+Now watch what happens.
+
+160
+00:12:35,214 --> 00:12:38,080
+denoys the actions while the future video is pure noise.
+
+161
+00:12:38,574 --> 00:12:39,400
+That's a policy.
+
+162
+00:12:39,780 --> 00:12:41,120
+P of A given, O.
+
+163
+00:12:42,318 --> 00:12:44,260
+Give the actions clean and denoys the video.
+
+164
+00:12:44,686 --> 00:12:45,880
+A forward world model.
+
+165
+00:12:46,340 --> 00:12:48,720
+P of O, prime given O, and A.
+
+166
+00:12:49,870 --> 00:12:52,320
+Give the future video clean and denoys the actions.
+
+167
+00:12:52,860 --> 00:12:54,440
+An inverse dynamics model.
+
+168
+00:12:55,580 --> 00:12:58,260
+Make the actions pure noise and denoys the video.
+
+169
+00:12:58,766 --> 00:12:59,800
+A video generator.
+
+170
+00:13:00,942 --> 00:13:05,420
+One network, four roles, chosen just by which modality you noise.
+
+171
+00:13:06,120 --> 00:13:10,820
+And because the video generator role needs no actions, it can learn from action-free video too.
+
+172
+00:13:11,950 --> 00:13:13,252
+Quick check of where we are.
+
+173
+00:13:13,820 --> 00:13:16,060
+Rung one, imagine then execute, done.
+
+174
+00:13:16,686 --> 00:13:18,780
+Rung two, video features, done.
+
+175
+00:13:19,380 --> 00:13:21,580
+Rung four, auxiliary video prediction, done.
+
+176
+00:13:22,222 --> 00:13:25,900
+And rung three, joint video action models has its first generation.
+
+177
+00:13:25,900 --> 00:13:29,960
+Now comes the big change of late 2025 and 2026.
+
+178
+00:13:30,798 --> 00:13:34,500
+Huge pre-trained video backbones turned directly into policies.
+
+179
+00:13:36,174 --> 00:13:39,020
+From late 2025, the joint models got big.
+
+180
+00:13:39,720 --> 00:13:43,820
+Genie Envisioners GE Act adds an action branch to a video world model.
+
+181
+00:13:44,520 --> 00:13:52,420
+Motus, from Bee and colleagues, accepted at CVPR 2026, is a mixture of transformers with three experts.
+
+182
+00:13:52,420 --> 00:13:56,860
+– one for understanding, one for video, one for action.
+
+183
+00:13:57,422 --> 00:14:09,720
+A scheduler in the style of UniDiffuser switches the same model between five modes – world model, vision-language-action model, inverse dynamics, video generation, or joint.
+
+184
+00:14:10,414 --> 00:14:11,560
+Here's our redraw of the idea.
+
+185
+00:14:12,260 --> 00:14:20,960
+It also learns latent actions from optical flow, which lets it pre-train on a data pyramid of six levels, from plentiful video down to scarce robot data.
+
+186
+00:14:21,680 --> 00:14:31,760
+And Lingbot VA, from 2026, goes autoregressive, video and action tokens interleaved with a KV cache, running in an asynchronous closed loop.
+
+187
+00:14:32,878 --> 00:14:37,620
+Cosmos Policy, from Kim and colleagues in 2026, takes the opposite approach.
+
+188
+00:14:38,480 --> 00:14:40,220
+No architecture change at all.
+
+189
+00:14:40,846 --> 00:14:42,300
+Their figure 2 shows the trick.
+
+190
+00:14:42,894 --> 00:14:59,540
+The video model, Cosmos Predict 2 with 2 billion parameters works on a sequence of latent frames, so they inject the extra things as extra latent frames—the robot's proprioception, a chunk of actions, the future state, and a value—meaning how good that future is.
+
+191
+00:15:00,142 --> 00:15:02,040
+The model denoises all of them together.
+
+192
+00:15:02,740 --> 00:15:10,080
+Because it predicts its own value, it can plan best-of-n, sample several candidate futures, and pick the best one.
+
+193
+00:15:10,638 --> 00:15:17,680
+The Abstract reports 98.5% on the Libero benchmark and 67.1% on Robocasa.
+
+194
+00:15:18,382 --> 00:15:22,820
+And in their Figure 6, the world model gets better after training on its own rollouts.
+
+195
+00:15:23,374 --> 00:15:29,280
+A model that learns from experience, which is the old Dyna idea from Part 1 coming back.
+
+196
+00:15:30,382 --> 00:15:32,040
+Now the flagship and let's take our time.
+
+197
+00:15:32,700 --> 00:15:38,880
+Dream Zero from NVIDIA in 2026, with the title world action models are zero-shot policies.
+
+198
+00:15:39,700 --> 00:15:47,680
+It's a 14-billion-parameter autoregressive video diffusion model, built on the WAN video backbone, that generates video and actions jointly.
+
+199
+00:15:48,366 --> 00:15:49,820
+Their figure 4 shows how.
+
+200
+00:15:50,414 --> 00:15:51,660
+On the left, training.
+
+201
+00:15:52,400 --> 00:16:04,840
+Video goes through a VAE encoder into latents, actions through an action encoder, and both are noised and denoised, together by one causal diffusion transformer, with joint flow matching.
+
+202
+00:16:05,520 --> 00:16:08,440
+Language and proprioception come in as conditions.
+
+203
+00:16:09,134 --> 00:16:10,180
+On the right, inference.
+
+204
+00:16:11,086 --> 00:16:14,100
+The model predicts future frames in a future action chunk.
+
+205
+00:16:14,990 --> 00:16:16,560
+The robot executes the chunk.
+
+206
+00:16:17,486 --> 00:16:25,160
+Then the real observation replaces the imagined one, and the loop repeats, with a KV cache, so it doesn't recompute the past.
+
+207
+00:16:26,318 --> 00:16:26,880
+Does it work?
+
+208
+00:16:27,480 --> 00:16:28,160
+Figure 2.
+
+209
+00:16:28,920 --> 00:16:40,060
+On unseen tasks, like hitting a symbol or frying vegetables with a spatula, the top row is the real execution, and the bottom row is the model's generated video.
+
+210
+00:16:40,686 --> 00:16:46,680
+The predicted actions line up with the generated video, and the numbers from the author's real robot experiments.
+
+211
+00:16:47,300 --> 00:16:53,760
+Over two times better generalization to new tasks and new environments than state-of-the-art vision language action models.
+
+212
+00:16:54,480 --> 00:17:08,900
+Video-only demonstrations from humans or from other robots give a relative improvement of over 42% on unseen tasks with only 10 to 20 minutes of data, and it adapts to a new robot body from 30 minutes of play data.
+
+213
+00:17:11,580 --> 00:17:15,880
+How do you run a 14 billion parameter video model as a real-time controller?
+
+214
+00:17:16,590 --> 00:17:21,020
+System and model optimizations bring Dream Zero to 7 hertz in closed loop.
+
+215
+00:17:21,020 --> 00:17:24,260
+One trick is in Figure 5, called Dream Zero Flash.
+
+216
+00:17:24,910 --> 00:17:29,520
+In normal training, video and actions share the same noise level, sampled uniformly.
+
+217
+00:17:30,222 --> 00:17:31,460
+That's the flat blue line.
+
+218
+00:17:32,140 --> 00:17:33,000
+Flash decouples them.
+
+219
+00:17:33,620 --> 00:17:39,020
+The video's noise level is biased toward high noise, the red curve, while the actions keep the uniform schedule.
+
+220
+00:17:39,694 --> 00:17:44,420
+So the model learns to produce clean actions, even while the video is still very noisy.
+
+221
+00:17:45,160 --> 00:17:46,680
+At runtime, you can stop early.
+
+222
+00:17:46,680 --> 00:17:47,020
+policy.
+
+223
+00:17:47,182 --> 00:17:49,980
+The actions come out fast without waiting for a finished video.
+
+224
+00:17:51,118 --> 00:17:53,660
+Here's another way to make world action models efficient.
+
+225
+00:17:54,420 --> 00:17:55,480
+Put the action at the center.
+
+226
+00:17:56,220 --> 00:18:00,960
+Giga World Policy, from 2026, compares three designs in their Figure 2.
+
+227
+00:18:01,780 --> 00:18:02,560
+Redrawn here.
+
+228
+00:18:03,534 --> 00:18:03,840
+A.
+
+229
+00:18:04,526 --> 00:18:09,280
+A vision-language action model with future video, only as an extra training signal.
+
+230
+00:18:09,870 --> 00:18:16,340
+That's rung 4, B, joint action and video, where actions attend to the generated future.
+
+231
+00:18:17,262 --> 00:18:20,140
+That's rung 3, C, their action-centered design.
+
+232
+00:18:20,820 --> 00:18:24,460
+A causal mask means the action tokens don't attend to the future video tokens.
+
+233
+00:18:25,102 --> 00:18:29,680
+So, the video still shapes training, but at inference, you don't have to generate it at all.
+
+234
+00:18:30,260 --> 00:18:39,520
+In the authors' experiments, that's 9 times faster than Motus, with 7% higher task success at 0.36 seconds per inference.
+
+235
+00:18:40,686 --> 00:18:42,680
+With so many designs, what actually matters?
+
+236
+00:18:43,460 --> 00:18:54,220
+OpenWAM, from Wang and colleagues in 2026, ran a controlled study of the design space using about 6,400 hours of egocentric and robot data.
+
+237
+00:18:54,862 --> 00:18:56,120
+And distilled three principles.
+
+238
+00:18:56,860 --> 00:19:03,120
+One, knowledge transfers through a capable generative backbone, plus a compact latent space.
+
+239
+00:19:03,120 --> 00:19:15,800
+2. The synergy between world and action needs dedicated action capacity, an explicit flow of information from world to action, and synchronized joint denoising.
+
+240
+00:19:16,526 --> 00:19:20,440
+3. Embodied pre-training mainly helps out-of-domain generalization.
+
+241
+00:19:21,160 --> 00:19:22,540
+Keep these three rules in mind.
+
+242
+00:19:22,894 --> 00:19:24,900
+They explain a lot of the designs we just saw.
+
+243
+00:19:25,998 --> 00:19:27,660
+Here's the whole ladder side-by-side.
+
+244
+00:19:28,360 --> 00:19:34,420
+Imagine then Execute renders the full video before acting so it's slow, but it learns from any video.
+
+245
+00:19:35,120 --> 00:19:40,320
+Auxiliary prediction renders nothing at test time, but uses video only as pre-training.
+
+246
+00:19:41,000 --> 00:19:45,320
+Feature-conditioned models take one forward pass of video features.
+
+247
+00:19:45,934 --> 00:19:57,820
+Joint models like Dream Zero generate video and actions together and reach 7 Hz at 14 billion parameters with over two times better generalization than VLAs in the author's real robot experiments.
+
+248
+00:19:58,560 --> 00:20:01,020
+And action-centered models make the video optional.
+
+249
+00:20:01,700 --> 00:20:04,600
+But notice what every model on this slide is trained to do.
+
+250
+00:20:05,240 --> 00:20:08,420
+Generate or denoise pixels or pixel latents.
+
+251
+00:20:09,102 --> 00:20:11,320
+That's billions of parameters spent on textures.
+
+252
+00:20:12,142 --> 00:20:13,800
+And lighting that a robot doesn't care about.
+
+253
+00:20:14,414 --> 00:20:16,420
+Is there a way to predict only what matters?
+
+254
+00:20:18,638 --> 00:20:19,410
+Here's an analogy.
+
+255
+00:20:20,142 --> 00:20:22,190
+If you throw a ball, you predict where it lands.
+
+256
+00:20:22,862 --> 00:20:26,030
+You don't predict the exact pattern of every leaf moving in the background.
+
+257
+00:20:26,606 --> 00:20:30,150
+Those leaves are unpredictable, and they don't matter for catching the ball.
+
+258
+00:20:30,830 --> 00:20:37,570
+A generative model has to predict every pixel, including the unpredictable ones, so it spends capacity on leaves.
+
+259
+00:20:38,222 --> 00:20:46,710
+The alternative is to predict an embedding of the future—a compact description that keeps what matters, like where the ball goes, and is allowed to drop the leaves.
+
+260
+00:20:47,854 --> 00:20:52,470
+This idea has a name—the Joint Embedding Predictive Architecture, or JEPA.
+
+261
+00:20:53,102 --> 00:20:55,090
+Here's our redraw of Figure 2 from the eye.
+
+262
+00:20:55,790 --> 00:20:59,250
+JEPA paper, by Azran and colleagues, 2023.
+
+263
+00:21:00,130 --> 00:21:07,370
+Left, a joint embedding architecture encodes two views, x and y, and just checks whether their embeddings are compatible.
+
+264
+00:21:08,070 --> 00:21:14,990
+Middle, a generative architecture encodes x, then a decoder reconstructs y itself in pixel space.
+
+265
+00:21:15,758 --> 00:21:17,070
+The loss compares pixels.
+
+266
+00:21:17,750 --> 00:21:18,930
+Right, the JEPA.
+
+267
+00:21:18,930 --> 00:21:24,510
+In codecs, then a predictor predicts the embedding of y, not y itself.
+
+268
+00:21:25,262 --> 00:21:36,170
+The target embedding comes from an encoder of y, and the loss lives in embedding space, so the unpredictable details can simply be left out.
+
+269
+00:21:37,262 --> 00:21:39,030
+Here's the JEPA line in one strip.
+
+270
+00:21:39,710 --> 00:21:45,390
+IJEPA 2023 predict the representations of massed image blocks, not their pixels.
+
+271
+00:21:46,150 --> 00:21:49,270
+Vyepa 2024, the same idea for video.
+
+272
+00:21:49,950 --> 00:21:58,930
+Vyepa 2, 2025, and its action-conditioned version, Vyepa 2, AC, a world model you can plan with.
+
+273
+00:21:59,750 --> 00:22:03,990
+Vyepa 2.1 2026, denser features.
+
+274
+00:22:04,730 --> 00:22:14,430
+And RoboVyepa, published on October 7, 2026, the newest result in this video, a latent world model for robots, scaled up to 8 billion parameters.
+
+275
+00:22:15,214 --> 00:22:15,972
+Let's walk along it.
+
+276
+00:22:16,974 --> 00:22:18,450
+Remember the baby test from Part 1?
+
+277
+00:22:19,170 --> 00:22:23,150
+Infants look longer at impossible events, like an object passing through a wall.
+
+278
+00:22:23,850 --> 00:22:28,110
+Garrido and colleagues ran this violation-of-expectation test on video models.
+
+279
+00:22:28,782 --> 00:22:30,430
+The red-dashed line is chance.
+
+280
+00:22:31,250 --> 00:22:36,230
+VGEPA, which predicts in representation space, scores well above chance on intuitive physics.
+
+281
+00:22:36,990 --> 00:22:42,830
+Models that predict video in pixel space and multimodal language models sit much closer to chance.
+
+282
+00:22:43,438 --> 00:22:46,050
+So, the promise from Part 1 is kept.
+
+283
+00:22:46,830 --> 00:22:50,590
+A model that learns by watching can pick up intuitive physics.
+
+284
+00:22:51,406 --> 00:22:55,150
+And predicting in representation space is what made the difference here.
+
+285
+00:22:56,270 --> 00:22:59,650
+So the problem with pixel models is cost and wasted capacity.
+
+286
+00:23:00,238 --> 00:23:04,550
+The fix, predict in representation space and plan there.
+
+287
+00:23:05,230 --> 00:23:12,670
+VGEPA 2, from Asran and colleagues in 2025, is the step that turns GEPA into a world model for planning.
+
+288
+00:23:13,350 --> 00:23:15,230
+Their Figure 1 shows the recipe.
+
+289
+00:23:15,918 --> 00:23:21,450
+Stage 1, self-supervised pre-training on more than a million hours of internet video, plus images.
+
+290
+00:23:22,094 --> 00:23:22,690
+No labels.
+
+291
+00:23:23,390 --> 00:23:27,070
+Stage 2, freeze that encoder and train an action-conditioned predictor.
+
+292
+00:23:28,330 --> 00:23:32,990
+VGEPA2AC on less than 62 hours of unlabeled robot video from the Droid dataset.
+
+293
+00:23:33,678 --> 00:23:35,430
+The predictor learns with two losses.
+
+294
+00:23:36,190 --> 00:23:39,130
+Teacher forcing, which predicts one step from real frames.
+
+295
+00:23:39,726 --> 00:23:42,870
+And rollout, which feeds its own predictions back in.
+
+296
+00:23:43,502 --> 00:23:44,550
+That's their figure 6.
+
+297
+00:23:45,230 --> 00:23:47,550
+Watch a lot first, then learn what your actions do.
+
+298
+00:23:48,078 --> 00:23:48,870
+Just like the infant.
+
+299
+00:23:49,998 --> 00:23:53,410
+Now the planning, step by step, with their figure 7.
+
+300
+00:23:53,410 --> 00:23:59,190
+You have the current camera image and a goal image, say, the cup placed on the plate.
+
+301
+00:23:59,854 --> 00:24:00,270
+Step 1.
+
+302
+00:24:00,550 --> 00:24:02,210
+Encode both with the frozen encoder.
+
+303
+00:24:02,830 --> 00:24:04,430
+Now there are grids of embeddings.
+
+304
+00:24:05,190 --> 00:24:05,670
+Step 2.
+
+305
+00:24:06,190 --> 00:24:08,130
+Sample many candidate action sequences.
+
+306
+00:24:09,030 --> 00:24:09,590
+Step 3.
+
+307
+00:24:10,190 --> 00:24:15,310
+For each candidate, roll the predictor forward in latent space, T steps ahead.
+
+308
+00:24:15,950 --> 00:24:16,490
+Step 4.
+
+309
+00:24:16,890 --> 00:24:21,830
+Score each one by the L1 distance, between the predicted latent and the goal latent.
+
+310
+00:24:21,830 --> 00:24:23,590
+That's the red box.
+
+311
+00:24:24,334 --> 00:24:24,990
+Step 5.
+
+312
+00:24:25,870 --> 00:24:29,150
+Refit the sampling distribution to the best candidates and repeat.
+
+313
+00:24:29,890 --> 00:24:31,610
+This is the cross-entropy method.
+
+314
+00:24:32,250 --> 00:24:35,390
+Then execute the first action, look again, and replan.
+
+315
+00:24:36,050 --> 00:24:44,970
+With this, VGEPA 2AC did zero-shot pick-and-place on a Franca arm in new labs, with no task rewards and no demonstrations of those tasks.
+
+316
+00:24:46,110 --> 00:24:47,610
+Latent world models keep growing.
+
+317
+00:24:48,310 --> 00:24:52,070
+Deno World Model from 2024 takes frozen Dino v.
+
+318
+00:24:52,190 --> 00:24:55,430
+2-patch features and learns only a predictor on top.
+
+319
+00:24:56,010 --> 00:25:04,190
+In their Figure 2, the actions in orange are optimized at test time, so that the predicted latent ends up close to the goal's latent.
+
+320
+00:25:04,910 --> 00:25:08,870
+That means you can plan toward any goal without training for a specific task.
+
+321
+00:25:09,454 --> 00:25:13,270
+But flat planners struggle with long tasks—hierarchical planning.
+
+322
+00:25:13,270 --> 00:25:20,670
+– with Latent World Models from 2026, Stacks World Models at several timescales, and Plans Hierarchically.
+
+323
+00:25:21,262 --> 00:25:34,250
+On a real Franca arm, from a single goal image, zero shot, it reached 70% success on a cup pick in place, where the flat-V Jepa 2AC planner got 0%.
+
+324
+00:25:34,798 --> 00:25:42,130
+That's from their Table 1, 5 trials per start-goal pair, 50 trials per object at CORAL 2026.
+
+325
+00:25:43,370 --> 00:25:51,670
+And the newest result in this video, RoboJEPA from Xolus and colleagues, published on October 7, 2026.
+
+326
+00:25:52,366 --> 00:26:03,210
+It's an action-conditioned latent world model, on top of a frozen VJEPA 2.1 encoder, trained across many robot embodiments and scaled up to 8 billion parameters.
+
+327
+00:26:03,930 --> 00:26:04,610
+Three findings.
+
+328
+00:26:04,610 --> 00:26:13,070
+1. Forward prediction error follows a scaling law in training compute, the schematic on the left, after their figure 5.
+
+329
+00:26:13,710 --> 00:26:18,550
+2. When you decode its imagination back to images, it gets better with scale.
+
+330
+00:26:19,050 --> 00:26:20,130
+That's their figure 2.
+
+331
+00:26:20,790 --> 00:26:28,090
+3. It plans zero-shot toward a single goal image on a real Franca arm, and success rises with model size.
+
+332
+00:26:28,750 --> 00:26:33,050
+So the scaling story we know from language models now, shows up in latent world models.
+
+333
+00:26:34,222 --> 00:26:35,550
+The two lines are starting to meet.
+
+334
+00:26:36,290 --> 00:26:43,690
+StageWOM from 2026 is a world action model that predicts stage-level latents, joint embeddings, instead of pixels.
+
+335
+00:26:44,430 --> 00:26:54,710
+Another 2026 paper, by Liu and colleagues, makes JEPA world models physically grounded for goal-conditioned planning, by adding an inverse dynamics model and state alignment.
+
+336
+00:26:55,502 --> 00:27:05,810
+On the theory side, LeGEPA, by Bayless Tree Arrow and LeCun, trains GEPAs with a principled regularizer, instead of the usual stop-gradient and moving-average tricks.
+
+337
+00:27:06,510 --> 00:27:11,490
+And VLGEPA extends the idea to language, predicting text embeddings instead of words.
+
+338
+00:27:12,654 --> 00:27:14,290
+Let's put the two camps side by side.
+
+339
+00:27:14,930 --> 00:27:26,530
+Pixel or video-latent, world-action models like Dream Zero, Cosmos Policy and Motus predict future frames plus actions, and get the actions by joint generation or inverse dynamics.
+
+340
+00:27:27,270 --> 00:27:32,470
+Their strength, priors from web video, rollouts you can watch, and a direct policy.
+
+341
+00:27:33,170 --> 00:27:37,930
+Their weakness, huge compute, slow, and rendering pixels that don't matter.
+
+342
+00:27:38,630 --> 00:27:49,530
+Representation space world models like VGEPA 2AC, Dino World Model, and RoboGEPA predict future embeddings and get actions by planning against a goal embedding.
+
+343
+00:27:50,094 --> 00:27:54,290
+They're efficient, ignore irrelevant detail, and plan for any task.
+
+344
+00:27:54,894 --> 00:28:00,210
+But they need goal images or cost functions, plan over short horizons, and are hard to inspect.
+
+345
+00:28:00,878 --> 00:28:02,756
+And there's a middle ground on both sides.
+
+346
+00:28:03,350 --> 00:28:07,310
+Action-centered world action models that skip video at test time.
+
+347
+00:28:07,822 --> 00:28:10,430
+And latent models with decoders you can inspect.
+
+348
+00:28:12,078 --> 00:28:15,190
+A few more families complete the picture, one line each.
+
+349
+00:28:15,190 --> 00:28:25,090
+Value-equivalent world models, like MU0 and TDMPC2 from Part 1, predict only what planning needs, values and rewards, not observations.
+
+350
+00:28:25,970 --> 00:28:31,470
+Reinforcement learning and imagination, like Dreamer 4, trains agents inside a learned world model.
+
+351
+00:28:32,170 --> 00:28:36,170
+LLM backbone world models, like PAN, build the simulator on a language model.
+
+352
+00:28:36,910 --> 00:28:44,930
+Geometry-aware 3D and 4D world models, like Either and Tesseract, predict depth and geometry theory, along with video.
+
+353
+00:28:45,550 --> 00:28:50,070
+And driving world models, like Gaia 1, generate driving scenes for autonomous cars.
+
+354
+00:28:51,342 --> 00:28:53,730
+Here's the map that puts everything in one place.
+
+355
+00:28:54,450 --> 00:28:56,530
+Horizontally, what the model predicts in.
+
+356
+00:28:57,110 --> 00:29:00,350
+Pixels, then video latents, from a VAE.
+
+357
+00:29:01,070 --> 00:29:03,490
+Then learned representations like JEPA or DINO.
+
+358
+00:29:04,238 --> 00:29:07,370
+And finally task-only quantities like value and reward.
+
+359
+00:29:08,130 --> 00:29:09,950
+Vertically, how the action is produced.
+
+360
+00:29:10,574 --> 00:29:26,310
+At the bottom, a separate policy or a planner, then Imagine Then Inverse Dynamics, then An Auxiliary Video Loss, then Feature Conditioned, and at the top, Joint Video Action Generation.
+
+361
+00:29:26,970 --> 00:29:27,850
+Colors show the year.
+
+362
+00:29:28,490 --> 00:29:29,410
+Now look at the clusters.
+
+363
+00:29:30,170 --> 00:29:37,050
+Bottom right, Mu0 and TDMPC2 from Part 1, which predict only what the task needs.
+
+364
+00:29:37,730 --> 00:29:44,550
+Bottom left, the video simulators, UniSim, Genie Cosmos, with Dreamer 4 from Part 1 next to them.
+
+365
+00:29:45,150 --> 00:29:54,530
+Climbing up the pixel and video latent columns, the world action models, from UniPi in 2023 to Dream Zero in 2026.
+
+366
+00:29:55,214 --> 00:30:01,950
+And in the representation column, at the bottom, the JEPA line, VJEPA2AC and RoboJEPA.
+
+367
+00:30:02,510 --> 00:30:03,050
+Which plan?
+
+368
+00:30:03,662 --> 00:30:04,790
+Take a moment with this map.
+
+369
+00:30:05,110 --> 00:30:05,870
+It's the one to keep.
+
+370
+00:30:09,450 --> 00:30:10,070
+Quick question.
+
+371
+00:30:10,730 --> 00:30:14,610
+Where would you put a model that predicts embeddings but outputs actions jointly with them?
+
+372
+00:30:15,246 --> 00:30:15,770
+Take a second.
+
+373
+00:30:18,350 --> 00:30:18,980
+It goes here.
+
+374
+00:30:19,560 --> 00:30:21,900
+Learned representations, joint generation.
+
+375
+00:30:22,580 --> 00:30:24,460
+And look, that corner's almost empty.
+
+376
+00:30:25,134 --> 00:30:27,600
+That's where 2026 work like Stagewom is heading.
+
+377
+00:30:29,486 --> 00:30:30,500
+So what's still open?
+
+378
+00:30:31,140 --> 00:30:33,520
+Seven problems, each with why it's hard.
+
+379
+00:30:34,094 --> 00:30:35,240
+One action alignment.
+
+380
+00:30:36,174 --> 00:30:39,240
+The generated video and the generated actions can disagree.
+
+381
+00:30:40,160 --> 00:30:42,920
+2. Long-horizon memory and consistency.
+
+382
+00:30:43,720 --> 00:30:47,920
+Predictions drift beyond seconds or minutes, as Game Engine showed in Part 1.
+
+383
+00:30:48,780 --> 00:30:51,940
+Genie 3's minutes of consistency is a blog claim.
+
+384
+00:30:52,600 --> 00:30:55,440
+3. Physical correctness versus realism.
+
+385
+00:30:56,260 --> 00:31:00,760
+Physics IQ and Kang and colleagues showed that looking real isn't being physical.
+
+386
+00:31:01,390 --> 00:31:02,660
+4. Speed.
+
+387
+00:31:03,540 --> 00:31:09,080
+14 billion parameters at 7 hertz is impressive, but still slow for dexterous control.
+
+388
+00:31:09,806 --> 00:31:11,040
+5. Evaluation.
+
+389
+00:31:12,020 --> 00:31:18,060
+Using a world model as the evaluator's promising, as in world eval and control world.
+
+390
+00:31:18,862 --> 00:31:21,420
+But the correlation with reality isn't guaranteed.
+
+391
+00:31:22,180 --> 00:31:23,040
+6. Data.
+
+392
+00:31:23,758 --> 00:31:27,420
+How to mix egocentric human video, robot data, and simulation.
+
+393
+00:31:28,270 --> 00:31:32,000
+The question behind Motus' Data Pyramid and OpenWAM's Third Principle.
+
+394
+00:31:32,660 --> 00:31:34,480
+And 7, Pixels vs. Latents.
+
+395
+00:31:35,220 --> 00:31:35,780
+Unresolved.
+
+396
+00:31:36,440 --> 00:31:38,820
+Our guess is that it converges on hybrids.
+
+397
+00:31:39,440 --> 00:31:42,880
+These follow the challenges listed in the survey by Liu and colleagues.
+
+398
+00:31:44,046 --> 00:31:46,100
+Back to the full map, both episodes.
+
+399
+00:31:46,620 --> 00:31:47,720
+One sentence per panel.
+
+400
+00:31:48,380 --> 00:31:50,200
+A1 to A3, from Part 1.
+
+401
+00:31:50,862 --> 00:31:52,340
+Why we need World Action Models.
+
+402
+00:31:53,000 --> 00:31:54,660
+B4 and B5.
+
+403
+00:31:55,758 --> 00:32:01,580
+World models work, but in small worlds and video models are rich, but not controllable.
+
+404
+00:32:02,240 --> 00:32:02,860
+B6.
+
+405
+00:32:03,480 --> 00:32:06,340
+Policies act, but don't explicitly predict.
+
+406
+00:32:06,990 --> 00:32:07,540
+B7.
+
+407
+00:32:07,982 --> 00:32:13,680
+Give video models actions, and you get simulators you can steer, but they imagine without acting.
+
+408
+00:32:14,254 --> 00:32:14,960
+B8.
+
+409
+00:32:15,800 --> 00:32:23,340
+Couple prediction and action in one model, and you get world action models that generalize, But they're slow and pixel heavy.
+
+410
+00:32:24,060 --> 00:32:27,740
+B9, predict in latent space, and planning gets efficient.
+
+411
+00:32:28,302 --> 00:32:30,540
+But long horizons and grounding are still open.
+
+412
+00:32:32,174 --> 00:32:32,980
+Where is this heading?
+
+413
+00:32:33,620 --> 00:32:38,100
+Three bets, and to be clear, this is our reading of the trend, not established fact.
+
+414
+00:32:38,760 --> 00:32:42,600
+Bet one, video backbones become the default robot foundation model.
+
+415
+00:32:43,240 --> 00:32:46,920
+Dream Zero, Cosmos Policy, Motus, and OpenWAM all point that way.
+
+416
+00:32:47,502 --> 00:32:50,260
+Bet two, pixels and latents converge.
+
+417
+00:32:50,260 --> 00:32:56,840
+with action-centered world action models that skip rendering, and JEPA world models with decoders you can inspect.
+
+418
+00:32:57,486 --> 00:32:59,680
+Bet three, learning from experience.
+
+419
+00:33:00,340 --> 00:33:05,980
+World models that improve from their own rollouts, like Cosmos Policy in its figure six.
+
+420
+00:33:06,670 --> 00:33:10,520
+Or Dreamer 4, closing the dyna loop from 1991.
+
+421
+00:33:11,580 --> 00:33:16,080
+Silver and Sutton call this the era of experience, in a 2025 preprint.
+
+422
+00:33:17,262 --> 00:33:18,920
+Let's go back to where part one began.
+
+423
+00:33:18,920 --> 00:33:20,340
+one, the towel.
+
+424
+00:33:21,038 --> 00:33:24,980
+The language model could describe folding the towel, step by step.
+
+425
+00:33:25,614 --> 00:33:30,100
+A world action model tries to imagine the towel folding, and do it at the same time.
+
+426
+00:33:30,734 --> 00:33:33,500
+If you want the why and the building blocks, that's part one.
+
+427
+00:33:34,126 --> 00:33:39,860
+For vision language action models in depth, see our episodes HT1 and HT2.
+
+428
+00:33:40,494 --> 00:33:42,780
+And every paper from this video is linked in the description.
+
+429
+00:33:44,718 --> 00:33:46,160
+Thanks for watching Percept-to-Act.
+
+430
+00:33:46,830 --> 00:33:51,240
+If this helped you place the next World Action Model paper on the map, subscribe for more.
+
