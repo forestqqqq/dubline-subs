@@ -6,6 +6,7 @@
 |---|---|---|
 | [Building Muse, Working with Mark Zuckerberg & The Future of AI \| Alexandr Wang, Meta](medias/Z53Y2/) | David Senra | 2026-12-27 |
 | [Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space](medias/Y9FM8/) | AI Papers Podcast Daily | 2026-12-27 |
+| [Grok Bot just built me an autonomous business...](medias/5AMCC/) | Alex Finn | 2026-12-27 |
 | [ChatGPT Work: 10 AI Agents to Automate Your Work Right Now](medias/2XZV6/) | Grace Leung | 2026-12-27 |
 | [World Action Models (Part 2/2): This Robot Policy Is a Video Model](medias/17JVQ/) | Percept to Act | 2026-12-27 |
 | [Can Weight-Space Programming Replace GRPO for LLM Post-Training?](medias/WQVA0/) | AI Papers Podcast Daily | 2026-12-26 |
