@@ -6,6 +6,7 @@
 |---|---|---|
 | [Building Muse, Working with Mark Zuckerberg & The Future of AI \| Alexandr Wang, Meta](medias/Z53Y2/) | David Senra | 2026-12-27 |
 | [Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space](medias/Y9FM8/) | AI Papers Podcast Daily | 2026-12-27 |
+| [From Next.js To TanStack Start: Lovable Shows Why](medias/BJQXV/) | ByteGrad | 2026-12-27 |
 | [Claude Projects Just Got Rebuilt (Full Guide)](medias/B5N1S/) | AI Foundations | 2026-12-27 |
 | [Build a Real-Time AI Avatar That Guides Users Through Your App (Synthesia Interactive API Tutorial)](medias/B30Y8/) | Sonny Sangha | 2026-12-27 |
 | [What is MCP ? \| Completely Explained in 20 Minutes](medias/6VTHE/) | Apna College | 2026-12-27 |
