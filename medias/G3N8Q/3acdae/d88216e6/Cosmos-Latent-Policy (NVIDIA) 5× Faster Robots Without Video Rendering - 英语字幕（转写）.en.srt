@@ -1,0 +1,200 @@
+1
+00:00:00,430 --> 00:00:04,390
+When you reach for a coffee mug, do you render a photorealistic movie of your hand first?
+
+2
+00:00:04,790 --> 00:00:05,470
+Of course not.
+
+3
+00:00:05,750 --> 00:00:06,910
+You simply feel the motion.
+
+4
+00:00:07,410 --> 00:00:13,210
+Yet, many modern world action models force robots to paint full future videos just to decide their next move.
+
+5
+00:00:13,650 --> 00:00:17,430
+Today's NVIDIA paper, Cosmoslaten Policy, asks a sharper question.
+
+6
+00:00:17,950 --> 00:00:22,050
+Can a robot borrow a video world model's physics without generating a single frame?
+
+7
+00:00:28,950 --> 00:00:34,150
+Video world models hold rich physical intuition about how objects fall, slide, and collide.
+
+8
+00:00:34,150 --> 00:00:34,404
+insight.
+
+9
+00:00:34,550 --> 00:00:38,770
+World action models tap into that knowledge by pairing video forecasting with robot control.
+
+10
+00:00:39,190 --> 00:00:40,050
+The catch is weight.
+
+11
+00:00:40,490 --> 00:00:50,710
+Keeping a multi-billion-parameter video generator inside the policy makes training expensive, and iteratively denoising future frames slows real-time execution by 3 to 5 times.
+
+12
+00:00:51,130 --> 00:00:56,430
+Even faster latent WAMs still keep a video generator or future prediction objective inside policy training.
+
+13
+00:00:57,970 --> 00:00:59,790
+Here is the paper's key insight.
+
+14
+00:00:59,790 --> 00:01:00,150
+state.
+
+15
+00:01:00,210 --> 00:01:07,690
+Inside Cosmos 3, nano, a vision-language reasoner feeds conditioning states to the video generator before any frame is drawn.
+
+16
+00:01:08,110 --> 00:01:14,030
+To synthesize plausible motion, those hidden states must already carry the physical priors implied by the prompt.
+
+17
+00:01:14,510 --> 00:01:22,750
+So the authors insert just 256 learnable queries, about 1 million parameters, as the sole doorway between the frozen reasoner and frozen generator.
+
+18
+00:01:23,170 --> 00:01:28,990
+Because the generator is blocked from reading Using raw text, those queries are forced to compress everything needed to imagine motion.
+
+19
+00:01:31,246 --> 00:01:33,190
+This splits cleanly into two stages.
+
+20
+00:01:33,710 --> 00:01:38,430
+In Stage 1, imagine both the 8B Reasoner and video generator stay frozen.
+
+21
+00:01:38,850 --> 00:01:44,170
+Only the 256 gateway queries are trained using the generator's native flow-matching video loss.
+
+22
+00:01:44,590 --> 00:01:46,210
+Then in Stage 2, act.
+
+23
+00:01:46,450 --> 00:01:48,370
+You throw the video generator away completely.
+
+24
+00:01:48,830 --> 00:01:59,490
+A lightweight 1.3 billion parameter action expert attaches to the Reasoner, reading spatial detail from visual states and task motion strictly from the gateway queries, never touching raw text.
+
+25
+00:01:59,910 --> 00:02:05,350
+At test time, 10 Euler steps produce a smooth 16-step action chunk with zero video rendered.
+
+26
+00:02:06,862 --> 00:02:08,950
+Data curation matters enormously here.
+
+27
+00:02:09,370 --> 00:02:23,390
+To train the gateway in Stage 1, the team filtered 2.84 million video clips, roughly 3,000 hours, across web footage, first-person human videos, and robot clips, each captioned by a vision language model to describe the exact visible motion.
+
+28
+00:02:23,810 --> 00:02:33,110
+In Stage 2, the policy mid-trains on about 200,000 episodes across 22 datasets and 9 different robot embodiments inside one unified end-effector action space.
+
+29
+00:02:33,530 --> 00:02:39,350
+Ablations confirm human and robot videos are complementary, removing either drop's downstream robustness.
+
+30
+00:02:40,782 --> 00:02:42,150
+The efficiency leap is striking.
+
+31
+00:02:42,650 --> 00:02:54,830
+With 9 billion parameters versus 16 billion for its base model Cosmos 3, Nano, Cosmos' latent policy actually outperforms the larger video WAM across Libero, SimpleryNV, and Robotwin 2.0.
+
+32
+00:02:55,214 --> 00:03:02,550
+At matched SimpleryNV success, post-training takes 2.7 times fewer flops and 1.9 times fewer GPU hours.
+
+33
+00:03:02,950 --> 00:03:15,650
+And at inference, predicting a 16-step action chunk takes 240 milliseconds on 1A 800, five times faster than Cosmos 3, Nano, and on par with FastWAM, while scoring over 20 points higher.
+
+34
+00:03:17,134 --> 00:03:30,690
+Across four simulation suites, the policy reaches 99.1% on Libro, 91.5% on Libro+, and 90.8% on bimanualrobotwin 2.0, while beating every compared WAM on SimplerNB.
+
+35
+00:03:31,090 --> 00:03:40,990
+Most impressively, under perturbed robot initial states, perturbations never seen in training, it scores 88.1%, more than 10 points ahead of the runner-up.
+
+36
+00:03:41,294 --> 00:03:43,110
+Does the gateway truly capture motion?
+
+37
+00:03:43,110 --> 00:03:55,370
+Then, even without touching the generator, a simple linear probe predicting optical flow from captions alone jumps from R-squared 0.44 to 0.58, and robot video FVD improves from 1390 to 1133.
+
+38
+00:03:57,006 --> 00:04:13,770
+In the real world on a UR70 robot arm, trained on 50 demonstrations and tested over 40 trials per task, Cosmos Lane Policy leads all 5 tasks with 81% average success versus 54.5% for Pi 0.5 and 48.5% for FastWAM.
+
+39
+00:04:14,170 --> 00:04:21,028
+On delicate ring-on-peg assembly, it achieves 62.5% while no baseline passes 15%.
+
+40
+00:04:21,230 --> 00:04:23,370
+Ablations also show why the split works.
+
+41
+00:04:23,770 --> 00:04:29,390
+Adding raw text back gives zero gain, while dropping either visual states or gateway queries causes success to collapse.
+
+42
+00:04:30,926 --> 00:04:33,330
+Still, there are clear trade-offs to keep in mind.
+
+43
+00:04:33,774 --> 00:04:47,510
+First, while post-training is much cheaper, the shared one-time stage one and mid-training still cost roughly 17,500 GPU hours, less than Cosmos 3, Nano's 28,800, yet still heavy infrastructure.
+
+44
+00:04:48,090 --> 00:05:01,510
+Second, when trained only on clean Robo Twin scenes, transfer to heavily randomized visuals reaches 40.6%, trailing Motus and Pi 0.5, and Ultra Hard Robo Dojo remains near 3.7%.
+
+45
+00:05:01,902 --> 00:05:10,090
+Third, the Vision Language Reasoner cannot stay frozen in Stage 2, freezing at drops LibroPlus from 91.5% down to 61%.
+
+46
+00:05:11,502 --> 00:05:16,510
+Notice the thread connecting yesterday's 360 JEPA and today's Cosmos-latent policy.
+
+47
+00:05:16,970 --> 00:05:19,390
+Pixel rendering is often an expensive detour.
+
+48
+00:05:19,810 --> 00:05:30,010
+By inserting a tiny 1 million parameter latent gateway, a robot can borrow a video foundation model's physical intuition and act up to five times faster without generating a single frame.
+
+49
+00:05:30,446 --> 00:05:32,170
+Thanks for studying today's paper with me.
+
+50
+00:05:32,170 --> 00:05:36,990
+Switch between English and Korean captions or audio to review, and I'll see you tomorrow.
+

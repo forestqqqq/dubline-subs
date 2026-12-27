@@ -1,0 +1,286 @@
+1
+00:00:00,430 --> 00:00:04,390
+当你伸手去拿咖啡杯时，你会先在脑子里渲染一段手部动作的写实电影吗？
+When you reach for a coffee mug, do you render a photorealistic movie of your hand first?
+
+2
+00:00:04,790 --> 00:00:05,470
+当然不会。
+Of course not.
+
+3
+00:00:05,750 --> 00:00:06,910
+你只是直接感受到了动作。
+You simply feel the motion.
+
+4
+00:00:07,410 --> 00:00:13,210
+然而，许多现代世界动作模型却强迫机器人去绘制完整的未来视频，仅仅是为了决定下一步动作。
+Yet, many modern world action models force robots to paint full future videos just to decide their next move.
+
+5
+00:00:13,650 --> 00:00:17,430
+今天这篇 NVIDIA 的论文 Cosmos-Latent-Policy 提出了一个更尖锐的问题。
+Today's NVIDIA paper, Cosmoslaten Policy, asks a sharper question.
+
+6
+00:00:17,950 --> 00:00:22,050
+机器人能不能在不生成任何一帧画面的情况下，借用视频世界模型的物理规律？
+Can a robot borrow a video world model's physics without generating a single frame?
+
+7
+00:00:28,950 --> 00:00:34,150
+视频世界模型包含了丰富的物理直觉，比如物体如何掉落、滑动和碰撞。
+Video world models hold rich physical intuition about how objects fall, slide, and collide.
+
+8
+00:00:34,150 --> 00:00:34,404
+这就是核心见解。
+insight.
+
+9
+00:00:34,550 --> 00:00:38,770
+世界动作模型通过将视频预测与机器人控制相结合，来获取这些知识。
+World action models tap into that knowledge by pairing video forecasting with robot control.
+
+10
+00:00:39,190 --> 00:00:40,050
+问题在于权重。
+The catch is weight.
+
+11
+00:00:40,490 --> 00:00:50,710
+在策略模型中保留一个拥有数十亿参数的视频生成器会让训练变得昂贵，
+而且迭代去噪预测未来帧会让实时执行速度变慢 3 到 5 倍。
+Keeping a multi-billion-parameter video generator inside the policy makes training expensive,
+and iteratively denoising future frames slows real-time execution by 3 to 5 times.
+
+12
+00:00:51,130 --> 00:00:56,430
+即使是更快的潜空间 WAM，仍然在策略训练中保留了视频生成器或未来预测目标。
+Even faster latent WAMs still keep a video generator or future prediction objective inside policy training.
+
+13
+00:00:57,970 --> 00:00:59,790
+这是论文的关键见解。
+Here is the paper's key insight.
+
+14
+00:00:59,790 --> 00:01:00,150
+状态。
+state.
+
+15
+00:01:00,210 --> 00:01:07,690
+在 Cosmos 3 Nano 中，视觉语言推理器在绘制任何帧之前，就会向视频生成器提供调节状态。
+Inside Cosmos 3, nano, a vision-language reasoner feeds conditioning states to the video generator before any frame is drawn.
+
+16
+00:01:08,110 --> 00:01:14,030
+为了合成合理的动作，这些隐藏状态必须已经携带了提示词所隐含的物理先验。
+To synthesize plausible motion, those hidden states must already carry the physical priors implied by the prompt.
+
+17
+00:01:14,510 --> 00:01:22,750
+因此，作者插入了仅 256 个可学习查询，约 100 万个参数，
+作为冻结的推理器和冻结的生成器之间的唯一门户。
+So the authors insert just 256 learnable queries, about 1 million parameters,
+as the sole doorway between the frozen reasoner and frozen generator.
+
+18
+00:01:23,170 --> 00:01:28,990
+因为生成器被禁止直接读取原始文本，这些查询被迫压缩所有想象动作所需的必要信息。
+Because the generator is blocked from reading Using raw text, those
+queries are forced to compress everything needed to imagine motion.
+
+19
+00:01:31,246 --> 00:01:33,190
+这被清晰地分为两个阶段。
+This splits cleanly into two stages.
+
+20
+00:01:33,710 --> 00:01:38,430
+在第一阶段，假设 8B 推理器和视频生成器都保持冻结。
+In Stage 1, imagine both the 8B Reasoner and video generator stay frozen.
+
+21
+00:01:38,850 --> 00:01:44,170
+仅使用生成器原生的流匹配视频损失来训练这 256 个网关查询。
+Only the 256 gateway queries are trained using the generator's native flow-matching video loss.
+
+22
+00:01:44,590 --> 00:01:46,210
+然后在第二阶段，执行动作。
+Then in Stage 2, act.
+
+23
+00:01:46,450 --> 00:01:48,370
+你完全抛弃视频生成器。
+You throw the video generator away completely.
+
+24
+00:01:48,830 --> 00:01:59,490
+一个轻量级的 1.3B 参数动作专家连接到推理器上，从视觉状态中读取空间细节，
+并严格从网关查询中读取任务动作，从不接触原始文本。
+A lightweight 1.3 billion parameter action expert attaches to the Reasoner, reading spatial detail from visual states and task motion
+strictly from the gateway queries, never touching raw text.
+
+25
+00:01:59,910 --> 00:02:05,350
+在测试时，10 个 Euler 步就能生成一段平滑的 16 步动作块，且无需渲染任何视频。
+At test time, 10 Euler steps produce a smooth 16-step action chunk with zero video rendered.
+
+26
+00:02:06,862 --> 00:02:08,949
+这里的数据策划至关重要。
+Data curation matters enormously here.
+
+27
+00:02:09,370 --> 00:02:23,390
+为了在第一阶段训练网关，团队筛选了 284 万个视频片段，大约 3000 小时，涵盖网络素材、
+第一人称人类视频和机器人片段，每个片段都由视觉语言模型标注，以描述精确的可视动作。
+To train the gateway in Stage 1, the team filtered 2.84 million video clips, roughly 3,000 hours, across web footage,
+first-person human videos, and robot clips, each captioned by a vision language model to describe the exact visible motion.
+
+28
+00:02:23,810 --> 00:02:33,110
+在第二阶段，策略模型在 22 个数据集和 9 种不同机器人形态的约 20 万个回合上进行中途训练，
+所有动作都在一个统一的末端执行器动作空间内。
+In Stage 2, the policy mid-trains on about 200,000 episodes across 22 datasets
+and 9 different robot embodiments inside one unified end-effector action space.
+
+29
+00:02:33,530 --> 00:02:39,350
+消融实验证实，人类视频和机器人视频是互补的，移除任何一类都会降低下游任务的鲁棒性。
+Ablations confirm human and robot videos are complementary, removing either drop's downstream robustness.
+
+30
+00:02:40,782 --> 00:02:42,150
+效率的飞跃非常显著。
+The efficiency leap is striking.
+
+31
+00:02:42,650 --> 00:02:54,830
+相比基础模型 Cosmos 3 Nano 的 160 亿参数，Cosmos 的潜空间策略仅有 90 亿参数，
+但在 Libero、SimplerNV 和 Robotwin 2.0 上的表现实际上优于更大的视频 WAM 模型。
+With 9 billion parameters versus 16 billion for its base model Cosmos 3, Nano, Cosmos' latent policy actually outperforms the larger
+video WAM across Libero, SimpleryNV, and Robotwin 2.0.
+
+32
+00:02:55,214 --> 00:03:02,550
+在 SimplerNV 成功率相当的情况下，训练后的模型所需
+的计算量减少了 2.7 倍，GPU 小时数减少了 1.9 倍。
+At matched SimpleryNV success, post-training takes 2.7 times fewer flops and 1.9 times fewer GPU hours.
+
+33
+00:03:02,950 --> 00:03:15,650
+在推理时，在 1A 800 上预测 16 步动作块仅需 240 毫秒，比 Cosmos 3 Nano 快 5 倍，
+且与 FastWAM 相当，同时得分高出 20 多分。
+And at inference, predicting a 16-step action chunk takes 240 milliseconds on 1A 800, five times faster than Cosmos 3, Nano,
+and on par with FastWAM, while scoring over 20 points higher.
+
+34
+00:03:17,134 --> 00:03:30,690
+在四个模拟套件中，该策略在 Libro 上达到 99.1%，在 Libro+ 上达到 91.5%，
+在 bimanualrobotwin 2.0 上达到 90.8%，同时在 SimplerNV 上超越了所有对比的 WAM 模型。
+Across four simulation suites, the policy reaches 99.1% on Libro, 91.5% on Libro+, and 90.8% on bimanualrobotwin 2.0,
+while beating every compared WAM on SimplerNB.
+
+35
+00:03:31,090 --> 00:03:40,990
+最令人印象深刻的是，在从未见过的机器人初始扰动状
+态下，它的得分达到了 88.1%，比第二名高出 10 多分。
+Most impressively, under perturbed robot initial states, perturbations never
+seen in training, it scores 88.1%, more than 10 points ahead of the runner-up.
+
+36
+00:03:41,294 --> 00:03:43,110
+这个网关真的捕捉到了运动吗？
+Does the gateway truly capture motion?
+
+37
+00:03:43,110 --> 00:03:55,370
+那么，即使不触碰生成器，仅通过标题预测光流的简单线性探测，
+其 R 平方值就从 0.44 跳升到 0.58，且机器人视频的 FVD 从 1390 改善到 1133。
+Then, even without touching the generator, a simple linear probe predicting optical flow from captions alone jumps from R-squared 0.44
+to 0.58, and robot video FVD improves from 1390 to 1133.
+
+38
+00:03:57,006 --> 00:04:08,960
+在真实的 UR70 机器人手臂上，基于 50 个演示训练并每项任务测试 40 次，
+Cosmos 潜空间策略在所有 5 项任务中均领先，平均成
+In the real world on a UR70 robot arm, trained on 50 demonstrations and tested over 40 trials per task,
+Cosmos Lane Policy leads all 5 tasks with 81% average success versus 54.5% for Pi 0.5 and 48.5% for FastWAM.
+
+39
+00:04:08,960 --> 00:04:13,770
+功率为 81%，而 Pi 0.5 为 54.5%，FastWAM 为 48.5%。
+In the real world on a UR70 robot arm, trained on 50 demonstrations and tested over 40 trials per task,
+Cosmos Lane Policy leads all 5 tasks with 81% average success versus 54.5% for Pi 0.5 and 48.5% for FastWAM.
+
+40
+00:04:14,170 --> 00:04:21,028
+在精细的圆环套入销钉组装任务中，它达到了 62.5%，而没有任何基准模型能超过 15%。
+On delicate ring-on-peg assembly, it achieves 62.5% while no baseline passes 15%.
+
+41
+00:04:21,230 --> 00:04:23,370
+消融实验也展示了这种拆分之所以奏效的原因。
+Ablations also show why the split works.
+
+42
+00:04:23,770 --> 00:04:29,390
+重新加入原始文本没有任何收益，而去掉视觉状态或网关查询都会导致成功率崩溃。
+Adding raw text back gives zero gain, while dropping either visual states or gateway queries causes success to collapse.
+
+43
+00:04:30,926 --> 00:04:33,330
+尽管如此，仍有一些明显的权衡需要注意。
+Still, there are clear trade-offs to keep in mind.
+
+44
+00:04:33,774 --> 00:04:47,510
+首先，虽然后期训练便宜得多，但共享的一次性第一阶段和中期训练仍耗费约 17,500 GPU 小时，
+虽然少于 Cosmos 3 Nano 的 28,800，但仍是沉重的基础设施成本。
+First, while post-training is much cheaper, the shared one-time stage one and mid-training still cost roughly 17,500 GPU hours,
+less than Cosmos 3, Nano's 28,800, yet still heavy infrastructure.
+
+45
+00:04:48,090 --> 00:05:01,510
+其次，当仅在干净的 Robo Dojo 场景中训练时，迁移到高度随机化的视觉效果时成功率仅为
+40.6%，落后于 Motus 和 Pi 0.5，而 Ultra Hard Robo Dojo 仍保持在 3.7% 左右。
+Second, when trained only on clean Robo Twin scenes, transfer to heavily randomized visuals
+reaches 40.6%, trailing Motus and Pi 0.5, and Ultra Hard Robo Dojo remains near 3.7%.
+
+46
+00:05:01,902 --> 00:05:10,090
+第三，视觉语言推理器在第二阶段不能保持冻结，冻结会导致 Libro+ 从 91.5% 降至 61%。
+Third, the Vision Language Reasoner cannot stay frozen in Stage 2, freezing at drops LibroPlus from 91.5% down to 61%.
+
+47
+00:05:11,502 --> 00:05:16,510
+注意连接昨天 360 JEPA 和今天 Cosmos 潜空间策略的这条线索。
+Notice the thread connecting yesterday's 360 JEPA and today's Cosmos-latent policy.
+
+48
+00:05:16,970 --> 00:05:19,390
+像素渲染往往是一个昂贵的弯路。
+Pixel rendering is often an expensive detour.
+
+49
+00:05:19,810 --> 00:05:30,010
+通过插入一个仅含 100 万参数的微型潜空间网关，机器人可以借用视频基础模型的物理直觉，
+且无需生成任何一帧即可实现高达 5 倍的动作速度。
+By inserting a tiny 1 million parameter latent gateway, a robot can borrow a video foundation model's physical intuition and act up to
+five times faster without generating a single frame.
+
+50
+00:05:30,446 --> 00:05:32,170
+感谢今天和我一起研读这篇论文。
+Thanks for studying today's paper with me.
+
+51
+00:05:32,170 --> 00:05:36,990
+可以在英文和韩文标题或音频之间切换以复习，明天见。
+Switch between English and Korean captions or audio to review, and I'll see you tomorrow.
+
