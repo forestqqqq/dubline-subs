@@ -1,0 +1,1852 @@
+1
+00:00:00,078 --> 00:00:02,640
+Welcome to the AI Papers podcast daily.
+
+2
+00:00:03,240 --> 00:00:13,540
+You know, imagine if before you could catch a falling glass, your brain had to vividly render this like high definition slow motion 3D movie of the glass shattering.
+
+3
+00:00:13,820 --> 00:00:15,020
+You'd be way too slow.
+
+4
+00:00:15,300 --> 00:00:17,100
+The glass would definitely break.
+
+5
+00:00:17,400 --> 00:00:17,680
+Exactly.
+
+6
+00:00:18,382 --> 00:00:22,680
+But for years, this is basically how we've been programming our most advanced robots.
+
+7
+00:00:22,860 --> 00:00:24,300
+Yeah, which is pretty wild.
+
+8
+00:00:24,820 --> 00:00:33,160
+So today we are looking at a brand new paper published in an archive from researchers at NVIDIA, Nanyang Technological University, and Peking University.
+
+9
+00:00:33,660 --> 00:00:33,660
+Right.
+
+10
+00:00:34,160 --> 00:00:36,460
+It's titled Cosmos Latent Policy.
+
+11
+00:00:37,220 --> 00:00:40,660
+Video Foundation Model is Action Policy Learner in Latent Space.
+
+12
+00:00:41,100 --> 00:00:41,380
+Right.
+
+13
+00:00:41,460 --> 00:00:48,580
+So we are looking squarely at embodied artificial intelligence today, giving AI a physical presence in the real world.
+
+14
+00:00:48,782 --> 00:00:50,540
+Which is really where the rubber meets the road.
+
+15
+00:00:51,080 --> 00:00:58,220
+I mean, in this space, the state-of-the-art approach has heavily relied on what we call World Action Models, or WAMs.
+
+16
+00:00:58,222 --> 00:00:58,920
+Whams, right.
+
+17
+00:00:59,080 --> 00:00:59,180
+Yeah.
+
+18
+00:00:59,580 --> 00:01:05,080
+And the core idea there is to unify future prediction with robotic control.
+
+19
+00:01:05,960 --> 00:01:10,660
+Essentially, the mathematical model tries to predict what the world will look like in the near future.
+
+20
+00:01:11,120 --> 00:01:15,100
+Just to figure out what motor action the physical robot should take right now.
+
+21
+00:01:15,420 --> 00:01:15,844
+Precisely.
+
+22
+00:01:16,270 --> 00:01:22,040
+But the problem with how these world action models currently operate is exactly what this paper is targeting.
+
+23
+00:01:22,702 --> 00:01:28,740
+Okay, because to figure out what a robot should do, these models are literally generating future video frames, right?
+
+24
+00:01:28,820 --> 00:01:29,840
+Like pixel by pixel.
+
+25
+00:01:30,920 --> 00:01:31,740
+It's incredibly slow.
+
+26
+00:01:31,980 --> 00:01:41,280
+It's like a self-driving car rendering a high-definition 3D CGI movie of the street ahead just to decide whether to turn the steering wheel left or right.
+
+27
+00:01:41,680 --> 00:01:41,900
+Yeah.
+
+28
+00:01:42,254 --> 00:01:45,780
+It is an enormous waste of processing power.
+
+29
+00:01:46,000 --> 00:01:52,380
+Yeah, so this paper is proposing we just read the raw sensor data and, well, skip the rendering entirely.
+
+30
+00:01:52,878 --> 00:01:58,760
+Right, because we need the physical understanding that a video generator has, but we don't actually need the video itself.
+
+31
+00:01:59,160 --> 00:02:01,700
+The video's just like the human readable output.
+
+32
+00:02:02,280 --> 00:02:02,580
+Exactly.
+
+33
+00:02:03,080 --> 00:02:10,479
+So the way the researchers pull this off, separating the understanding of physics from drawing pixels, that's the central focus here.
+
+34
+00:02:10,900 --> 00:02:13,920
+They built a framework to extract the motion priors, right?
+
+35
+00:02:14,400 --> 00:02:14,620
+Yeah.
+
+36
+00:02:15,054 --> 00:02:17,520
+The mathematical understanding of physics and movement.
+
+37
+00:02:18,574 --> 00:02:22,280
+And they extract it directly from the latent states of a video foundation model.
+
+38
+00:02:22,926 --> 00:02:30,300
+which saves massive computational resources because they are working in this compressed mathematical representation.
+
+39
+00:02:30,990 --> 00:02:38,480
+But to really grasp why this is such a necessary leap, we should look at the specific flaws of current state-of-the-art models.
+
+40
+00:02:39,280 --> 00:02:39,400
+Definitely.
+
+41
+00:02:40,206 --> 00:02:48,760
+I mean, we know generating video is expensive, but models like FastWAM or LatentWAMS, they're highly inefficient.
+
+42
+00:02:48,760 --> 00:02:49,420
+Right.
+
+43
+00:02:50,094 --> 00:02:52,340
+How are they operating right now that makes them so heavy?
+
+44
+00:02:53,360 --> 00:02:58,180
+So existing models generally fall into two broad categories for predicting the future.
+
+45
+00:02:59,278 --> 00:03:02,720
+Some explicitly synthesize future observations to guide actions.
+
+46
+00:03:03,566 --> 00:03:09,940
+Like drawing the next frame, analyzing that generated image, and acting based on its own hallucination?
+
+47
+00:03:10,180 --> 00:03:10,920
+Exactly that.
+
+48
+00:03:11,380 --> 00:03:23,200
+The other category tries to decode actions from intermediate representations of massive video generators, like latent world action models might use architectures like Dino V2.
+
+49
+00:03:23,700 --> 00:03:28,420
+And Dino V2, for those tracking Meta's vision models, is essentially a self-supervised system, right?
+
+50
+00:03:28,580 --> 00:03:31,200
+It learns visual features without needing labeled data.
+
+51
+00:03:31,440 --> 00:03:31,620
+Right.
+
+52
+00:03:31,700 --> 00:03:34,640
+It creates very dense, highly structured embeddings of images.
+
+53
+00:03:34,880 --> 00:03:40,660
+So a latent world action model using Dino V2 isn't spitting out a raw JPEG image of the future.
+
+54
+00:03:41,294 --> 00:03:44,100
+It's predicting the mathematical embedding of what the future looks like.
+
+55
+00:03:44,238 --> 00:03:44,640
+Exactly.
+
+56
+00:03:44,840 --> 00:03:46,340
+In a more compact latent space.
+
+57
+00:03:46,560 --> 00:03:50,420
+But I mean, even predicting the future in a latent space is still predicting the future.
+
+58
+00:03:50,862 --> 00:03:53,420
+Yeah, it's still an extra computationally heavy step.
+
+59
+00:03:53,998 --> 00:03:57,820
+The policy has to compute that before it can send a signal to the physical robot arm.
+
+60
+00:03:58,140 --> 00:04:02,920
+You're still forcing the model to calculate what happens next, rather than just what the robot should do.
+
+61
+00:04:03,140 --> 00:04:03,620
+Precisely.
+
+62
+00:04:04,302 --> 00:04:12,880
+Even the latent models retain either a massive video generator inside the policy, or they retain a future prediction objective during the policy training phase.
+
+63
+00:04:12,880 --> 00:04:18,360
+Which means the robotic policy is burdened with fitting future observations alongside the physical actions.
+
+64
+00:04:18,899 --> 00:04:20,720
+And the cost factor there is immense.
+
+65
+00:04:21,358 --> 00:04:26,840
+I mean, these models require the policy to retain video generators with billions of parameters.
+
+66
+00:04:27,160 --> 00:04:27,700
+Wow, billions.
+
+67
+00:04:28,140 --> 00:04:28,340
+Yeah.
+
+68
+00:04:28,860 --> 00:04:34,920
+And adapting these colossal generators to specific real-world robot data makes training incredibly intensive.
+
+69
+00:04:35,320 --> 00:04:36,740
+And it isn't just the training phase, right?
+
+70
+00:04:36,760 --> 00:04:41,600
+It's the actual operation, the inference speed when the robot is standing right in front of you.
+
+71
+00:04:41,600 --> 00:04:42,680
+Oh, absolutely.
+
+72
+00:04:43,342 --> 00:04:46,460
+Most of these world action models rely on iterative denoising.
+
+73
+00:04:46,700 --> 00:04:51,700
+Right, because in a standard diffusion model, generating a frame is not a one-step process.
+
+74
+00:04:51,840 --> 00:04:52,228
+Not at all.
+
+75
+00:04:52,680 --> 00:04:59,320
+It starts with pure static, a Gaussian noise, and iteratively removes that noise step-by-step until a clear image forms.
+
+76
+00:04:59,694 --> 00:05:05,680
+So if a robot has to wait for an iterative denoising process of future frames at every single time step…
+
+77
+00:05:06,190 --> 00:05:07,840
+The inference speed is severely crippled.
+
+78
+00:05:08,046 --> 00:05:11,200
+The latency becomes entirely impractical for real-time robotics.
+
+79
+00:05:12,302 --> 00:05:18,100
+You can't have a factory robot pausing for three seconds to run a denoising loop before it decides to pick up a box.
+
+80
+00:05:18,300 --> 00:05:19,140
+You really can't.
+
+81
+00:05:19,790 --> 00:05:22,740
+Which brings us to the central research question here.
+
+82
+00:05:23,560 --> 00:05:29,980
+Can a robot policy exploit the motion priors of a video world model without actually training a video generator?
+
+83
+00:05:30,500 --> 00:05:36,700
+Because the video generator has learned how the physical world operates by watching millions of videos.
+
+84
+00:05:36,974 --> 00:05:37,240
+Right.
+
+85
+00:05:37,840 --> 00:05:42,420
+It knows that if a glass is pushed off a table, it accelerates downward and shatters.
+
+86
+00:05:42,800 --> 00:05:44,000
+We want those motion priors.
+
+87
+00:05:44,558 --> 00:05:45,340
+We want the physics.
+
+88
+00:05:45,500 --> 00:05:48,220
+We just don't want to force the model to draw the falling glass.
+
+89
+00:05:48,340 --> 00:05:48,760
+Exactly.
+
+90
+00:05:49,550 --> 00:05:51,220
+But I have to push back a little.
+
+91
+00:05:51,620 --> 00:05:56,996
+If a model isn't generating the physical future, how can we be sure it actually understands physics?
+
+92
+00:05:57,550 --> 00:05:58,000
+What do you mean?
+
+93
+00:05:58,260 --> 00:06:01,500
+Well, isn't it just memorizing a script of text-to-action commands?
+
+94
+00:06:01,560 --> 00:06:09,160
+Like, if it just matches the text command pick up the cup to a pre-recorded joint movement doesn't really understand physics at all.
+
+95
+00:06:09,840 --> 00:06:11,160
+It would just be a playback machine.
+
+96
+00:06:11,342 --> 00:06:11,580
+Right.
+
+97
+00:06:12,206 --> 00:06:14,300
+It's skipping visualization entirely.
+
+98
+00:06:14,820 --> 00:06:20,040
+That is exactly why the researchers focused on the internal architecture of the video foundation model itself.
+
+99
+00:06:20,420 --> 00:06:22,720
+They didn't just strip away the generator and hope for the best.
+
+100
+00:06:23,214 --> 00:06:27,040
+So they, okay, they found a way to tap into where the physical understanding actually resides.
+
+101
+00:06:27,040 --> 00:06:27,660
+Yes,
+
+102
+00:06:27,660 --> 00:06:36,500
+exactly, within the neural network, which leads us directly to their core architectural innovation, what they call the latent gateway.
+
+103
+00:06:37,120 --> 00:06:39,020
+Okay, let's break down this latent gateway.
+
+104
+00:06:39,662 --> 00:06:43,820
+They built this using a specific base model called Cosmos 3.0 Nano, right?
+
+105
+00:06:44,142 --> 00:06:44,540
+They did.
+
+106
+00:06:44,820 --> 00:06:49,700
+How is Cosmos 3.0 Nano structured to allow them to extract this physics knowledge?
+
+107
+00:06:50,478 --> 00:06:55,040
+So Cosmos 3.0 Nano is structured with two primary components operating in sequence.
+
+108
+00:06:55,502 --> 00:06:58,280
+The first part is a vision-language reasoner.
+
+109
+00:06:58,702 --> 00:07:01,840
+Okay, the brain that understands the prompt and the state of the world.
+
+110
+00:07:02,120 --> 00:07:02,520
+Exactly.
+
+111
+00:07:03,220 --> 00:07:10,520
+It takes the text instruction from the user and the current visual observation from the camera, and it encodes them into conditioning states.
+
+112
+00:07:11,406 --> 00:07:12,100
+And the second part?
+
+113
+00:07:12,580 --> 00:07:14,420
+The second part is the video generator.
+
+114
+00:07:15,150 --> 00:07:20,820
+The generator takes those conditioning states from the reasoner and uses them to predict and render the future frames.
+
+115
+00:07:21,550 --> 00:07:29,200
+So the reasoner processes the current reality, theory, and the generator hallucinates the future based purely on the reasoner's mathematical output.
+
+116
+00:07:29,560 --> 00:07:38,100
+Yes, but to turn the reasoner's states into a physically plausible video, the generator strictly requires those states to carry the necessary motion priors.
+
+117
+00:07:38,446 --> 00:07:44,180
+So the knowledge of how things move, like gravity, momentum, has to be passed from the reasoner to the generator.
+
+118
+00:07:44,500 --> 00:07:44,900
+Exactly.
+
+119
+00:07:45,380 --> 00:07:47,400
+And here is the key insight for the paper.
+
+120
+00:07:48,494 --> 00:07:52,980
+These states are computed by the reasoner before a single frame of video is synthesized.
+
+121
+00:07:52,980 --> 00:07:53,760
+Oh, I see.
+
+122
+00:07:53,900 --> 00:07:54,060
+Right.
+
+123
+00:07:54,260 --> 00:08:00,100
+Therefore, a policy can theoretically read these states without ever running the computationally heavy generator.
+
+124
+00:08:00,380 --> 00:08:06,200
+But the paper notes that in the original Cosmos 3 nano model, there is no dedicated interface for this, right?
+
+125
+00:08:06,446 --> 00:08:06,740
+Right.
+
+126
+00:08:07,000 --> 00:08:12,280
+The generator just reads the states of every single prompt token in a massive unstructured flow of data.
+
+127
+00:08:12,814 --> 00:08:18,880
+And if you try to read that entire unstructured flow, it's just way too noisy for a fast-reacting robot policy.
+
+128
+00:08:19,120 --> 00:08:19,760
+Far too noisy.
+
+129
+00:08:19,760 --> 00:08:23,360
+That unstructured flow is the structural problem they had to solve.
+
+130
+00:08:23,860 --> 00:08:27,300
+You can't just plug a robot arm into a firehose of raw embeddings.
+
+131
+00:08:27,950 --> 00:08:30,080
+So they introduced this latent gateway.
+
+132
+00:08:30,460 --> 00:08:30,640
+Yeah.
+
+133
+00:08:31,120 --> 00:08:35,919
+They added a small set of what they call learnable queries between the reasoner and the generator.
+
+134
+00:08:36,366 --> 00:08:39,280
+And when they say a small set, they mean about one million parameters.
+
+135
+00:08:39,630 --> 00:08:40,299
+Which are tiny.
+
+136
+00:08:40,400 --> 00:08:40,539
+Yeah.
+
+137
+00:08:40,640 --> 00:08:44,500
+For context, the base models are operating in the many billions of parameters.
+
+138
+00:08:44,500 --> 00:08:49,520
+They inserted this tiny bottleneck of 1 million parameters and made it the sole interface.
+
+139
+00:08:49,760 --> 00:08:49,988
+Right.
+
+140
+00:08:50,350 --> 00:08:54,920
+Between the frozen vision language reasoner and the frozen video generator.
+
+141
+00:08:55,120 --> 00:09:01,400
+It's basically like setting up a dedicated API endpoint with a strict bandwidth limit between two massive databases.
+
+142
+00:09:01,840 --> 00:09:03,000
+That's a great way to put it.
+
+143
+00:09:03,140 --> 00:09:11,380
+Instead of the databases sharing every single line of code with each other in an unstructured dump, they only communicate through this highly compressed, specialized API key.
+
+144
+00:09:11,534 --> 00:09:11,880
+Exactly.
+
+145
+00:09:12,622 --> 00:09:20,020
+By forcing all the information through this narrow, latent gateway, the system is basically compelled to compress and organize the motion priors.
+
+146
+00:09:20,280 --> 00:09:26,220
+Because if the gateway fails to capture the essential physics, the generator on the other side will fail to produce a realistic video.
+
+147
+00:09:27,214 --> 00:09:35,820
+It creates an evolutionary pressure, mathematically speaking, for those one million parameters to become perfectly tuned containers of physical laws.
+
+148
+00:09:36,398 --> 00:09:37,560
+That makes total sense on paper.
+
+149
+00:09:38,160 --> 00:09:45,180
+But teaching a one million parameter gateway to actually understand physics requires an immense amount of data.
+
+150
+00:09:45,440 --> 00:09:52,420
+It does, which brings us to the first phase of their training process, which the paper calls stage one, I imagine.
+
+151
+00:09:52,782 --> 00:09:53,180
+Stage one.
+
+152
+00:09:53,480 --> 00:09:57,440
+This is where the Gateway is trained using a massive corpus of video data, right?
+
+153
+00:09:57,680 --> 00:09:57,980
+Yes.
+
+154
+00:09:58,446 --> 00:09:59,440
+The scale is substantial.
+
+155
+00:09:59,560 --> 00:10:07,000
+They used 2.84 million video clips in total, but, you know, the specific breakdown of those data sets is what makes it effective.
+
+156
+00:10:07,600 --> 00:10:09,600
+Yeah, the diversity seems highly intentional.
+
+157
+00:10:09,600 --> 00:10:10,380
+They
+
+158
+00:10:10,380 --> 00:10:13,140
+didn't just scrape 3 million random YouTube videos.
+
+159
+00:10:13,280 --> 00:10:13,880
+Not at all.
+
+160
+00:10:14,280 --> 00:10:16,060
+They engineered the data mix very carefully.
+
+161
+00:10:16,718 --> 00:10:23,520
+It comprises 1.09 million web videos from data sets like vidgen1m and openvid1m.
+
+162
+00:10:23,662 --> 00:10:27,740
+Which provides a broad third-person perspective on general world physics.
+
+163
+00:10:28,000 --> 00:10:28,340
+Exactly.
+
+164
+00:10:28,814 --> 00:10:32,460
+Then they included .16 million egocentric videos.
+
+165
+00:10:32,900 --> 00:10:35,380
+Egocentric meaning first-person perspective, right?
+
+166
+00:10:35,620 --> 00:10:35,800
+Right.
+
+167
+00:10:35,840 --> 00:10:37,580
+Like a camera mounted on a person's head.
+
+168
+00:10:37,742 --> 00:10:41,140
+Yes, using data sets like EgoVerse and RekkaDaily.
+
+169
+00:10:41,390 --> 00:10:43,940
+Why did they specifically need that egocentric data, though?
+
+170
+00:10:44,320 --> 00:10:47,680
+How does it teach spatial physics differently than a third-person web video?
+
+171
+00:10:47,980 --> 00:10:50,740
+Well, because robots operate from a first-person perspective.
+
+172
+00:10:51,200 --> 00:10:54,920
+A third-person video teaches the model how objects interact with each other from afar.
+
+173
+00:10:55,100 --> 00:11:01,540
+But an egocentric video teaches the model how an agent interacts with objects right in front of the camera lens.
+
+174
+00:11:01,940 --> 00:11:04,540
+It teaches reaching, grasping, and occlusion.
+
+175
+00:11:04,800 --> 00:11:05,280
+Occlusion.
+
+176
+00:11:05,280 --> 00:11:08,900
+Like, when your own arm blocks your view of the object you are holding.
+
+177
+00:11:09,020 --> 00:11:09,360
+Exactly.
+
+178
+00:11:10,094 --> 00:11:13,880
+It bridges the gap between passive observation and active engagement.
+
+179
+00:11:14,830 --> 00:11:19,080
+And finally, they included 1.59 million robot data clips.
+
+180
+00:11:19,438 --> 00:11:25,760
+From sources like RoVidX, Robocoin, OpenXM, and Libero90.
+
+181
+00:11:25,980 --> 00:11:26,720
+So
+
+182
+00:11:26,720 --> 00:11:37,380
+they are mixing general internet videos for broad physics, human perspective videos for interaction mechanics and actual robot operation videos for direct motor context.
+
+183
+00:11:37,620 --> 00:11:38,920
+It's a very robust mix.
+
+184
+00:11:39,660 --> 00:11:46,820
+Now during the stage one training, they keep the massive reasoner entirely frozen and the video generator is also entirely frozen.
+
+185
+00:11:47,278 --> 00:11:51,400
+So they only train those one million learnable queries in the latent gateway.
+
+186
+00:11:51,680 --> 00:11:51,900
+Right.
+
+187
+00:11:52,494 --> 00:12:00,700
+They train the queries using the generator's native denoising objective, which the paper notes is flow matching in its rectified flow form.
+
+188
+00:12:00,910 --> 00:12:06,940
+But how does rectified flow form differ from the standard Gaussian noise diffusion we talked about earlier?
+
+189
+00:12:07,620 --> 00:12:13,360
+So standard diffusion creates a curved, highly iterative trajectory from pure noise to a clear image.
+
+190
+00:12:13,920 --> 00:12:16,320
+It takes many, many steps to walk back along that curve.
+
+191
+00:12:16,440 --> 00:12:16,580
+Right.
+
+192
+00:12:16,640 --> 00:12:17,160
+It's very slow.
+
+193
+00:12:17,360 --> 00:12:17,480
+Yeah.
+
+194
+00:12:18,240 --> 00:12:21,180
+Rectified flow matching attempts to straighten out those trajectories.
+
+195
+00:12:21,806 --> 00:12:26,040
+It learns a straight line between the noise distribution and the data distribution.
+
+196
+00:12:26,446 --> 00:12:28,560
+Making generation much faster and more direct.
+
+197
+00:12:28,760 --> 00:12:29,140
+Exactly.
+
+198
+00:12:29,140 --> 00:12:32,420
+But the central point here is the training dynamic.
+
+199
+00:12:33,070 --> 00:12:36,320
+They give the system a prompt, say a person cutting an apple.
+
+200
+00:12:37,160 --> 00:12:42,460
+The frozen reasoner processes this prompt, then passes the info to the learnable queries.
+
+201
+00:12:43,240 --> 00:12:46,720
+And the queries then pass their compressed state to the frozen video generator.
+
+202
+00:12:46,960 --> 00:12:47,160
+Right.
+
+203
+00:12:47,598 --> 00:12:54,900
+The generator is then tasked with denoising a video of an apple being cut, using that straightened rectified flow trajectory.
+
+204
+00:12:54,900 --> 00:12:55,600
+But
+
+205
+00:12:55,600 --> 00:13:01,160
+because the generator is completely frozen, its internal weights cannot adapt to make the video look better.
+
+206
+00:13:01,422 --> 00:13:01,760
+Exactly.
+
+207
+00:13:02,280 --> 00:13:09,360
+The only way the overall system can reduce its error is by mathematically updating the one million parameters in the gateway queries.
+
+208
+00:13:09,710 --> 00:13:16,100
+The queries are basically forced to learn how to provide better, more physically accurate instructions to the generator.
+
+209
+00:13:16,380 --> 00:13:17,060
+You've got it.
+
+210
+00:13:17,500 --> 00:13:20,320
+And the outcome of this constrained training is highly significant.
+
+211
+00:13:20,320 --> 00:13:30,880
+The researchers report that by training only these lightweight queries, the Gateway manages to match the original, full-scale model in both video quality and caption following.
+
+212
+00:13:31,566 --> 00:13:35,236
+Wow, even though all the communication is being choked through that tiny bottleneck?
+
+213
+00:13:35,374 --> 00:13:37,460
+Yep, the video output remains pristine.
+
+214
+00:13:38,126 --> 00:13:41,560
+This proves that the Gateway has successfully compressed the motion priors.
+
+215
+00:13:42,040 --> 00:13:46,560
+The queries now contain the mathematical essence of how objects move and interact.
+
+216
+00:13:47,246 --> 00:13:49,960
+I have to question the absolute efficiency of this stage, though.
+
+217
+00:13:49,960 --> 00:13:50,260
+Oh.
+
+218
+00:13:50,700 --> 00:13:50,900
+Yeah.
+
+219
+00:13:51,080 --> 00:13:55,812
+I mean, the data suggests they still used nearly 3 million videos to train this.
+
+220
+00:13:56,500 --> 00:14:04,420
+They are running 2.84 million video clips through a multi-billion parameter reasoner and a multi-billion parameter video generator.
+
+221
+00:14:04,680 --> 00:14:13,560
+Even if they are only updating the tiny queries, processing 3 million videos through frozen massive models is still an enormous computational lift.
+
+222
+00:14:14,126 --> 00:14:18,720
+We started by talking about saving compute, but this pre-training sounds incredibly expensive.
+
+223
+00:14:18,720 --> 00:14:21,620
+It is a massive lift, you are entirely correct.
+
+224
+00:14:21,760 --> 00:14:27,700
+But the distinction here is between pre-training and inference or downstream policy training.
+
+225
+00:14:27,820 --> 00:14:28,340
+Oh, I see.
+
+226
+00:14:28,540 --> 00:14:28,660
+Yeah.
+
+227
+00:14:29,006 --> 00:14:32,120
+Stage one is a one-time pre-training step.
+
+228
+00:14:32,740 --> 00:14:39,860
+You pay this computational cost once in a centralized massive data center to create a highly capable latent gateway.
+
+229
+00:14:40,160 --> 00:14:40,340
+Right.
+
+230
+00:14:40,420 --> 00:14:45,200
+And once that gateway is trained, it contains a static, compressed physical understanding of the world.
+
+231
+00:14:45,320 --> 00:14:45,640
+Exactly.
+
+232
+00:14:45,640 --> 00:14:50,840
+You do the heavy lifting once, and then you reap the benefits forever after when you deploy the model.
+
+233
+00:14:51,100 --> 00:14:55,080
+Which leads us directly into Stage 2, which the researchers call the ACT stage.
+
+234
+00:14:55,300 --> 00:14:55,540
+Right.
+
+235
+00:14:55,758 --> 00:15:01,840
+Because once that gateway is trained and holds the physical priors, you no longer need the video generator to figure out how to move.
+
+236
+00:15:02,120 --> 00:15:05,060
+And this is where the architecture takes a radical turn.
+
+237
+00:15:05,838 --> 00:15:13,640
+In Stage 2, the researchers take the video generator, the massive component that actually draws the pixels, and they entirely throw it away.
+
+238
+00:15:13,860 --> 00:15:14,120
+Wow.
+
+239
+00:15:14,446 --> 00:15:15,660
+Or just discard it completely.
+
+240
+00:15:16,340 --> 00:15:22,532
+For stage two, the goal is to map the physical understanding captured by the gateway directly to robotic motor actions.
+
+241
+00:15:23,406 --> 00:15:27,396
+To do this, they attach a lightweight action expert to the reasoner.
+
+242
+00:15:27,820 --> 00:15:32,200
+And the paper notes this action expert is 1.33 billion parameters.
+
+243
+00:15:32,846 --> 00:15:37,820
+So larger than the gateway, but vastly smaller than the discarded video generator.
+
+244
+00:15:38,200 --> 00:15:38,560
+Exactly.
+
+245
+00:15:39,300 --> 00:15:42,460
+The function of this action expert is highly specific.
+
+246
+00:15:42,460 --> 00:15:49,980
+At every layer, it reads the task semantics from the query states, which contain the physics and the general intent.
+
+247
+00:15:50,640 --> 00:15:54,060
+And it reads spatial details directly from the visual states of the reasoner.
+
+248
+00:15:54,414 --> 00:15:54,680
+Right.
+
+249
+00:15:55,022 --> 00:15:58,920
+So it knows exactly where objects are located in the geometric space of the camera view.
+
+250
+00:15:59,360 --> 00:16:01,780
+But the paper highlights an important design choice here.
+
+251
+00:16:02,286 --> 00:16:06,980
+The action expert reads these states without attending to the text tokens.
+
+252
+00:16:07,406 --> 00:16:09,020
+Wait, why is that distinction important?
+
+253
+00:16:09,020 --> 00:16:12,520
+If the user typed a text command, shouldn't the action expert read it?
+
+254
+00:16:12,860 --> 00:16:13,520
+You'd think so.
+
+255
+00:16:13,840 --> 00:16:22,320
+But attending directly to text tokens at the action execution level can cause the model to rely too heavily on language rather than physical reality.
+
+256
+00:16:22,720 --> 00:16:23,460
+Oh, right.
+
+257
+00:16:23,822 --> 00:16:31,600
+Like, if the model relies on the text, move left, instead of looking at the visual state to see a literal obstacle on the left, the robot would just crash.
+
+258
+00:16:31,800 --> 00:16:32,280
+Exactly.
+
+259
+00:16:32,940 --> 00:16:37,040
+Language is inherently ambiguous when it comes to precise millimeter-scale geometry.
+
+260
+00:16:37,040 --> 00:16:45,720
+So by forcing the action expert to only read the visual states and the query states, they ensure the robot's actions are grounded entirely in spatial reality.
+
+261
+00:16:45,920 --> 00:16:46,140
+Yes.
+
+262
+00:16:46,660 --> 00:16:52,740
+Grounded in spatial reality and physical intuition, rather than just linguistic instructions.
+
+263
+00:16:53,454 --> 00:16:59,260
+Now because they threw away the video generator, they can no longer train on general internet videos for stage 2, right?
+
+264
+00:16:59,470 --> 00:16:59,720
+Right.
+
+265
+00:17:00,120 --> 00:17:03,908
+The action expert needs to learn specific motor commands for robotic joints.
+
+266
+00:17:04,640 --> 00:17:11,140
+Therefore, Stage 2 is trained purely on robot data, specifically 203,000 robot episodes.
+
+267
+00:17:11,660 --> 00:17:16,420
+And this data is pulled from datasets like RT1, DROID, BRIDGE, and BCZ.
+
+268
+00:17:16,718 --> 00:17:16,940
+Yeah.
+
+269
+00:17:17,099 --> 00:17:24,060
+For context on those, RT1 and DROID are essentially massive libraries of recorded human tele-operated robot movements.
+
+270
+00:17:24,622 --> 00:17:28,520
+And BRIDGE is heavily focused on robotic manipulation in kitchen environments, right?
+
+271
+00:17:28,760 --> 00:17:30,860
+Picking up spatulas, opening microwaves.
+
+272
+00:17:30,960 --> 00:17:31,240
+Exactly.
+
+273
+00:17:31,240 --> 00:17:39,720
+And BCZ stands for Behavior Cloning Zero-Shot, focusing on how robots can generalize behaviors to unseen tasks.
+
+274
+00:17:40,340 --> 00:17:44,200
+But the unifying factor here is that this training uses action supervision alone.
+
+275
+00:17:44,300 --> 00:17:46,540
+There is no video generation happening at all.
+
+276
+00:17:46,780 --> 00:17:47,000
+None.
+
+277
+00:17:47,320 --> 00:17:56,560
+The model is simply looking at the camera feed, processing the prompt through the reasoner, passing it through the physics-aware latent gateway, and then the action expert outputs the motor commands.
+
+278
+00:17:57,006 --> 00:18:03,840
+And if the robot moves incorrectly compared to the human tele-operated training data, the action expert's weights are adjusted.
+
+279
+00:18:04,080 --> 00:18:04,500
+Exactly.
+
+280
+00:18:05,422 --> 00:18:07,040
+It's kind of like training a chef.
+
+281
+00:18:07,800 --> 00:18:17,200
+In stage one, the chef just watches millions of cooking videos to understand how ingredients react to heat, how water boils, how physics works in a kitchen.
+
+282
+00:18:17,680 --> 00:18:17,940
+Right.
+
+283
+00:18:18,040 --> 00:18:18,820
+They're just observing.
+
+284
+00:18:19,020 --> 00:18:27,360
+But at stage two, you take away the TV, put them in an actual kitchen, and they just use that internalized physics to actually chop the vegetables and turn on the stove.
+
+285
+00:18:27,760 --> 00:18:28,880
+That's the perfect analogy.
+
+286
+00:18:29,230 --> 00:18:33,520
+They don't need to vividly hallucinate a video of the cutting board in their mind to know how to move the knife.
+
+287
+00:18:34,030 --> 00:18:36,420
+They just act based on the physical intuition they developed.
+
+288
+00:18:36,700 --> 00:18:38,404
+The intuition is completely internalized.
+
+289
+00:18:38,880 --> 00:18:43,820
+And because they no longer have to render the visual future, the policy can run incredibly fast.
+
+290
+00:18:44,320 --> 00:18:46,100
+It's purely reacting to the environment.
+
+291
+00:18:46,830 --> 00:18:48,600
+But theoretical architecture is one thing.
+
+292
+00:18:48,980 --> 00:18:54,060
+You know, analyzing the raw data to see if this two-stage process actually beats traditional models is another.
+
+293
+00:18:54,440 --> 00:18:55,660
+Let's look at the performance data.
+
+294
+00:18:56,060 --> 00:18:56,240
+Yeah.
+
+295
+00:18:56,320 --> 00:18:58,920
+How did this model perform in standard simulation benchmarks?
+
+296
+00:18:59,406 --> 00:19:01,280
+The simulation results are highly compelling.
+
+297
+00:19:01,580 --> 00:19:09,340
+The researchers tested the model on the Libero benchmark, which is a standard suite for evaluating robotic manipulation policies in simulated environments.
+
+298
+00:19:09,520 --> 00:19:12,400
+Tests like picking up objects, opening doors, navigating obstacles.
+
+299
+00:19:12,760 --> 00:19:13,000
+Right.
+
+300
+00:19:13,500 --> 00:19:20,200
+On the standard Libero suite, Cosmos latent policy achieved a 99.1 percent average success rate.
+
+301
+00:19:20,334 --> 00:19:20,620
+Wow.
+
+302
+00:19:21,220 --> 00:19:29,060
+And the paper notes that it's just 0.1% behind the very best latent-based approach currently available, which is being H.7.
+
+303
+00:19:29,518 --> 00:19:33,840
+So it is effectively tied for state-of-the-art in that specific simulation suite.
+
+304
+00:19:34,060 --> 00:19:34,520
+It is.
+
+305
+00:19:35,054 --> 00:19:37,920
+But where it really distinguishes itself is on Libero Plus.
+
+306
+00:19:38,480 --> 00:19:42,320
+Which introduces much more complex tasks and environmental variations.
+
+307
+00:19:42,580 --> 00:19:42,840
+Right.
+
+308
+00:19:43,140 --> 00:19:43,320
+Yeah.
+
+309
+00:19:43,540 --> 00:19:47,812
+On Libero Plus, the model hit a 91.5% success rate.
+
+310
+00:19:48,046 --> 00:19:53,860
+Even more impressively, it proved to be the most robust model when dealing with perturbed robot initial states.
+
+311
+00:19:54,380 --> 00:20:00,300
+Perturbed initial states meaning the robot arm doesn't start in the exact perfect mathematical position every time a task begins.
+
+312
+00:20:00,800 --> 00:20:01,180
+Exactly.
+
+313
+00:20:01,520 --> 00:20:03,860
+Real-world robotics is inherently messy.
+
+314
+00:20:04,480 --> 00:20:08,360
+The arm might be slightly off-center, the camera angle might be a millimeter off.
+
+315
+00:20:08,660 --> 00:20:12,400
+Or the object might be rotated slightly differently than in the training data.
+
+316
+00:20:12,622 --> 00:20:12,860
+Right.
+
+317
+00:20:13,230 --> 00:20:22,960
+And on the metric specifically testing robustness to perturbed initial states on Libero+, Cosmos' latent policy achieved an 88.1% success rate.
+
+318
+00:20:23,150 --> 00:20:29,980
+That really demonstrates a deep, underlying understanding of the physical space, rather than just memorized, rigid trajectories.
+
+319
+00:20:30,510 --> 00:20:35,980
+Yeah, because if a model just memorized a trajectory, a slight perturbation would cause it to miss the object entirely.
+
+320
+00:20:36,398 --> 00:20:38,220
+What about the efficiency metrics, though?
+
+321
+00:20:38,220 --> 00:20:44,000
+So, the foundational argument of this paper is that bypassing pixel generation saves computational resources.
+
+322
+00:20:44,974 --> 00:20:46,880
+Does the data back that up in a meaningful way?
+
+323
+00:20:47,374 --> 00:20:47,820
+It does.
+
+324
+00:20:48,080 --> 00:20:49,160
+And the savings are massive.
+
+325
+00:20:49,800 --> 00:20:54,080
+The researchers used a benchmark framework called SimplerEnv to measure this precisely.
+
+326
+00:20:54,320 --> 00:20:55,320
+Okay, SimplerEnv.
+
+327
+00:20:55,420 --> 00:20:55,580
+Yeah.
+
+328
+00:20:56,366 --> 00:21:04,840
+They compared Cosmos' latent policy, which has roughly 9 billion total parameters, against its own base world action model, which has 16 billion parameters.
+
+329
+00:21:04,840 --> 00:21:11,740
+And the 16 billion parameter model is the one that retains the generator and actually generates the future video frames.
+
+330
+00:21:12,120 --> 00:21:12,400
+Exactly.
+
+331
+00:21:13,480 --> 00:21:18,692
+And the data shows that Cosmos Latent Policy uses 2.7 times fewer post-training flops.
+
+332
+00:21:19,118 --> 00:21:23,640
+Flops being floating point operations per second, a standard measure of computational workload.
+
+333
+00:21:23,860 --> 00:21:24,080
+Right.
+
+334
+00:21:24,760 --> 00:21:28,920
+It also required 1.9 times fewer GPU hours to train.
+
+335
+00:21:29,230 --> 00:21:30,200
+That's a huge reduction.
+
+336
+00:21:30,510 --> 00:21:30,900
+It is.
+
+337
+00:21:30,900 --> 00:21:44,320
+And, regarding latency, which is perhaps the most significant metric for real-world deployment, Cosmos' latent policy achieved up to five times lower action chunk latency compared to the 16-billion-parameter-based model.
+
+338
+00:21:45,006 --> 00:21:46,060
+Five times lower.
+
+339
+00:21:46,480 --> 00:21:47,180
+That's incredible.
+
+340
+00:21:47,694 --> 00:21:55,100
+It is making decisions five times faster because it is entirely bypassing the iterative denoising of video frames.
+
+341
+00:21:55,340 --> 00:22:04,020
+And a five-time speed increase is the difference between a robot dynamically catching a falling object and a robot staring blankly while the object shatters on the floor.
+
+342
+00:22:04,622 --> 00:22:09,440
+It moves from turn-based operation to continuous fluid operation.
+
+343
+00:22:09,820 --> 00:22:10,100
+Exactly.
+
+344
+00:22:10,960 --> 00:22:17,300
+And speaking of the real world, the paper also details tests conducted on a physical UR7E robot arm.
+
+345
+00:22:17,966 --> 00:22:24,320
+Because transitioning from simulation to reality is notoriously difficult in robotics, how did it handle the physical world?
+
+346
+00:22:24,320 --> 00:22:26,840
+The transition was remarkably successful.
+
+347
+00:22:27,340 --> 00:22:36,440
+They tested the model on five real-world tasks using the UR7E robot, pushing, stacking, assembling, covering and placing.
+
+348
+00:22:37,120 --> 00:22:43,492
+Across these five tasks, Cosmo's latent policy reached an 81.0% average success rate.
+
+349
+00:22:43,886 --> 00:22:53,700
+To provide context, the best baseline model they tested against, which was Pi 0.5, only achieved a 54.5% average success rate on those exact same physical tasks.
+
+350
+00:22:54,030 --> 00:22:55,900
+That is a staggering difference.
+
+351
+00:22:56,300 --> 00:23:00,060
+The data shows a massive jump in the assembling task specifically, right?
+
+352
+00:23:00,920 --> 00:23:10,100
+Cosmos latent policy achieved 62.5% success on assembling, whereas the baseline model only hit 15.0%.
+
+353
+00:23:10,286 --> 00:23:12,220
+It really is a huge leap.
+
+354
+00:23:12,560 --> 00:23:21,240
+What is it about this specific latent gateway architecture that makes it so much better at complex, multi-part real-world tasks compared to older methods?
+
+355
+00:23:21,710 --> 00:23:28,380
+Well, the assembling task requires a deep, millimeter-perfect understanding of spatial relationships and contact dynamics.
+
+356
+00:23:29,070 --> 00:23:32,000
+You are not just moving an object from point A to point B.
+
+357
+00:23:32,240 --> 00:23:35,980
+You are fitting one solid object into another solid object.
+
+358
+00:23:36,238 --> 00:23:41,980
+A model that relies purely on visual generation can sometimes hallucinate physical impossibilities.
+
+359
+00:23:42,542 --> 00:23:45,480
+Visual models are trained to prioritize visual fidelity.
+
+360
+00:23:45,870 --> 00:23:53,720
+So they might draw a future video where two solid objects slightly clip or pass through each other to complete a task because it visually looks close enough.
+
+361
+00:23:54,040 --> 00:23:54,320
+Exactly.
+
+362
+00:23:54,766 --> 00:23:57,500
+But a physical robot arm cannot pass through a solid table.
+
+363
+00:23:57,820 --> 00:23:58,480
+Obviously not.
+
+364
+00:23:58,800 --> 00:23:58,980
+Right.
+
+365
+00:23:59,566 --> 00:24:05,500
+But a model that operates purely on learned motion priors in a latent space is grounded in mathematical physics.
+
+366
+00:24:06,382 --> 00:24:14,160
+The gateway forces the model to understand the rules of contact, object permanence, and solidity, not just the look of contact.
+
+367
+00:24:14,542 --> 00:24:15,480
+That makes a lot of sense.
+
+368
+00:24:16,174 --> 00:24:26,460
+That foundational physical intuition, knowing that two solid vectors cannot occupy the same coordinate space, is what allows it to handle complex tasks like assembling with such a high success rate.
+
+369
+00:24:26,940 --> 00:24:27,400
+Precisely.
+
+370
+00:24:27,680 --> 00:24:31,500
+It understands the physics of the puzzle pieces, not just the picture on the puzzle.
+
+371
+00:24:32,238 --> 00:24:38,760
+However, to maintain an objective perspective, we really have to shift to a balanced critique of the paper's constraints and potential flaws.
+
+372
+00:24:39,040 --> 00:24:39,460
+Absolutely.
+
+373
+00:24:40,174 --> 00:24:47,160
+The researchers conducted extensive ablation studies, which is where they remove or alter parts of the model to mathematically prove what breaks.
+
+374
+00:24:47,660 --> 00:24:50,940
+What did they find regarding the model's heavy dependency on the reasoner?
+
+375
+00:24:51,758 --> 00:24:54,520
+This is a significant limitation highlighted in the text.
+
+376
+00:24:55,100 --> 00:25:00,600
+The vision language reasoner used in this model is based on the CHWN3VL8V architecture.
+
+377
+00:25:01,006 --> 00:25:09,060
+That's an 8-billion-parameter vision language model out of Alibaba Cloud, known for being incredibly strong at interpreting complex images and spatial queries.
+
+378
+00:25:09,060 --> 00:25:09,420
+Marc Thiessen Right.
+
+379
+00:25:09,700 --> 00:25:19,420
+The ablation studies revealed that this TWIN reasoner absolutely must be fine-tuned during stage two, the ACT stage, for the system to work properly.
+
+380
+00:25:19,598 --> 00:25:31,060
+Kat Kerlin So if they keep the reasoner frozen during stage two, if they just use the pre-trained TWIN model out of the box without altering its internal weights based on the robot data, what happens?
+
+381
+00:25:31,800 --> 00:25:33,892
+Marc Thiessen The success rate collapses completely.
+
+382
+00:25:35,220 --> 00:25:35,580
+Kat Kerlin Oh, wow.
+
+383
+00:25:35,950 --> 00:25:41,180
+Marc Thiessen On some benchmarks, the performance dropped from the high 80s down to 41.0 percent.
+
+384
+00:25:41,200 --> 00:25:41,540
+Amy Quinton Oh, wow.
+
+385
+00:25:42,240 --> 00:25:45,700
+A drop to 41 percent means the robot is failing the majority of its tasks.
+
+386
+00:25:45,870 --> 00:25:46,100
+Marc Thiessen Yeah.
+
+387
+00:25:46,520 --> 00:25:51,800
+The paper explains this catastrophic drop is due to the domain gap between video and action.
+
+388
+00:25:52,014 --> 00:25:55,240
+Amy Quinton Let's elaborate on what that domain gap actually is mechanically.
+
+389
+00:25:55,480 --> 00:25:59,040
+In Stage 1, the latent gateway is trained entirely on video clips.
+
+390
+00:25:59,470 --> 00:26:01,880
+There are no robot actions involved in Stage 1, right?
+
+391
+00:26:01,940 --> 00:26:03,020
+It is purely observation.
+
+392
+00:26:03,020 --> 00:26:03,820
+Exactly.
+
+393
+00:26:04,494 --> 00:26:10,420
+The reasoner learns to encode visual states strictly for the purpose of predicting the next frame of a video.
+
+394
+00:26:10,862 --> 00:26:16,860
+But in stage 2, the action expert needs to read those visual states to control a physical motor on a robot arm.
+
+395
+00:26:17,680 --> 00:26:23,820
+Controlling a physical arm requires a fundamentally different kind of spatial precision than simply predicting a future image array.
+
+396
+00:26:24,270 --> 00:26:25,840
+That is exactly the domain gap.
+
+397
+00:26:26,478 --> 00:26:31,280
+The visual states that are perfect for drawing a video are not perfectly tuned for moving a motor.
+
+398
+00:26:31,280 --> 00:26:40,640
+So, the pre-trained reasoner cannot adapt its visual states for physical control unless its internal weights are fine-tuned during that action supervision stage.
+
+399
+00:26:40,900 --> 00:26:41,120
+Right.
+
+400
+00:26:41,640 --> 00:26:50,400
+If the reasoner remains frozen, the action expert is essentially receiving fuzzy, video-optimized coordinates rather than crisp, motor-optimized coordinates.
+
+401
+00:26:50,862 --> 00:26:55,680
+The researchers also noted that the model is highly sensitive to the exact size of the latent gateway.
+
+402
+00:26:56,174 --> 00:27:00,060
+The number of learnable queries is a major factor in whether the system functions or fails.
+
+403
+00:27:00,462 --> 00:27:03,076
+It is a highly sensitive mathematical variable.
+
+404
+00:27:03,740 --> 00:27:09,000
+They found that using 128 to 256 queries works exceptionally well.
+
+405
+00:27:09,518 --> 00:27:11,860
+The performance remained stable and high within that range.
+
+406
+00:27:12,200 --> 00:27:15,260
+But when they dropped the query count down to 16 queries?
+
+407
+00:27:15,726 --> 00:27:18,780
+The model experienced a catastrophic loss in capability.
+
+408
+00:27:19,460 --> 00:27:22,440
+The success rate dropped by up to 20.5 points.
+
+409
+00:27:22,862 --> 00:27:26,160
+Why does dropping to 16 queries cause such a mathematical failure?
+
+410
+00:27:26,160 --> 00:27:27,040
+Well,
+
+411
+00:27:27,040 --> 00:27:38,340
+if we think about vector dimensionality and embedding spaces, 128 queries provide enough bandwidth to map complex 3D spatial relationships, friction, object weight, and momentum.
+
+412
+00:27:38,990 --> 00:27:44,140
+But when you squeeze that down to 16 queries, you lack the vector dimensionality to hold all those physical parameters.
+
+413
+00:27:44,660 --> 00:27:48,300
+The model is forced to drop essential physical data just to fit the information through the gateway.
+
+414
+00:27:48,660 --> 00:27:49,120
+Exactly.
+
+415
+00:27:49,960 --> 00:27:55,340
+Squeezing the information through 128 queries forces the model to extract the essence of physics.
+
+416
+00:27:55,820 --> 00:27:59,600
+Squeezing it through 16 queries just deletes the physics entirely.
+
+417
+00:27:59,854 --> 00:28:01,940
+It's the exact mathematical trade-off they discovered.
+
+418
+00:28:02,220 --> 00:28:10,960
+You need enough parameters to hold the complexity of physical interaction, but few enough parameters to prevent the model from just memorizing raw, unstructured visual data.
+
+419
+00:28:11,220 --> 00:28:14,148
+You have to find the perfect bottleneck width.
+
+420
+00:28:14,542 --> 00:28:14,800
+Right.
+
+421
+00:28:15,438 --> 00:28:18,600
+I want to point out an architectural limitation here based on the text.
+
+422
+00:28:18,670 --> 00:28:24,640
+— this entire framework seems entirely dependent on the specific Cosmos 3 architecture, right?
+
+423
+00:28:25,326 --> 00:28:30,400
+Where a generator is conditioned on a vision-language reasoner that outputs distinct visual states.
+
+424
+00:28:30,680 --> 00:28:32,400
+Yes, that is a structural dependency.
+
+425
+00:28:32,760 --> 00:28:39,360
+So if a lab is using a world model conditioned purely by a text encoder, this latent gateway structure wouldn't work at all.
+
+426
+00:28:40,142 --> 00:28:44,300
+If the reasoner is just handing over text tokens, it is essentially flying blind spatially.
+
+427
+00:28:44,686 --> 00:28:47,180
+The researchers acknowledge this limitation explicitly.
+
+428
+00:28:47,180 --> 00:28:56,800
+The action expert relies heavily on reading the spatial details directly from the visual states of the Cosmos-3 Reasoner at every single layer of the network.
+
+429
+00:28:57,300 --> 00:29:02,308
+So if you applied this framework to a world model whose generator is conditioned solely by a text encoder…
+
+430
+00:29:02,420 --> 00:29:03,780
+The action expert would be blind.
+
+431
+00:29:04,206 --> 00:29:12,680
+It would receive the text commands and the physical intent from the queries, but it would have no source of visual states to map those commands to the actual geometry of the room.
+
+432
+00:29:13,070 --> 00:29:21,240
+It is a highly specialized architecture that requires a specific type of vision-language based model, like the TWIN architecture they used to function.
+
+433
+00:29:21,560 --> 00:29:21,900
+Absolutely.
+
+434
+00:29:22,480 --> 00:29:29,240
+Zooming out to explain why this matters to the broader AI and robotics industry today, the field impact of this paper is substantial.
+
+435
+00:29:29,710 --> 00:29:36,760
+By bypassing pixel generation entirely, what does this prove about how the industry should be teaching robots moving forward?
+
+436
+00:29:36,760 --> 00:29:44,260
+Well, it proves that the industry does not need to rely on computationally heavy video synthesis to teach robots physics.
+
+437
+00:29:44,686 --> 00:29:53,120
+Because for a long time, the prevailing assumption was that the best way to leverage the power of video foundation models was to have them actually generate video.
+
+438
+00:29:53,440 --> 00:29:53,640
+Right.
+
+439
+00:29:53,806 --> 00:30:04,240
+But this research demonstrates that the motion priors, the fundamental mathematical understanding of movement, gravity, and physical consequence, are already trapped in the latent space of these models.
+
+440
+00:30:04,240 --> 00:30:06,800
+We don't need to render the image to access the physics.
+
+441
+00:30:07,260 --> 00:30:09,920
+We just needed a way to extract those mathematical priors.
+
+442
+00:30:10,200 --> 00:30:12,868
+Which is exactly what the latent gateway accomplishes.
+
+443
+00:30:13,360 --> 00:30:16,100
+And the commercial viability of this extraction method is enormous.
+
+444
+00:30:16,640 --> 00:30:26,760
+By cutting post-training flops by a factor of nearly 3 and dropping latency by a factor of 5, this makes deploying highly capable robot brains on edge hardware far more viable.
+
+445
+00:30:27,310 --> 00:30:31,520
+The edge hardware aspect is perhaps the most immediate industrial application of this paper.
+
+446
+00:30:32,020 --> 00:30:39,170
+Right now, running a complex world action model often requires maintaining a continuous high-bandwidth connection to massive crowd servers,
+
+447
+00:30:39,170 --> 00:30:41,200
+which is a huge bottleneck in itself.
+
+448
+00:30:41,760 --> 00:30:51,800
+The robot sends the camera feed to the cloud, the cloud server handles the computational load of rendering the future frames and calculating the action, and then sends the motor command back to the robot.
+
+449
+00:30:52,180 --> 00:30:54,244
+If the Wi-Fi drops, the robot stops.
+
+450
+00:30:54,680 --> 00:30:57,620
+If the network is congested, the robot lags.
+
+451
+00:30:57,838 --> 00:31:05,300
+But with Cosmo Latent Policy, the model is small enough and fast enough to run locally on a computer attached directly to the robot.
+
+452
+00:31:05,806 --> 00:31:07,720
+You remove the cloud dependency entirely.
+
+453
+00:31:08,260 --> 00:31:21,500
+Amy Quinton Removing the need for massive cloud compute means you can deploy these advanced systems in factories, remote warehouses, or hazardous environments where latency and connectivity issues make cloud-dependent robots dangerous or impractical.
+
+454
+00:31:22,414 --> 00:31:32,620
+By proving that video foundation models are action policy learners in latent space, these researchers have essentially decoupled the understanding of physics from the rendering of pixels.
+
+455
+00:31:33,260 --> 00:31:41,680
+It shifts the entire paradigm of embodied AI away from visual imagination and towards pure, efficient mathematical intuition.
+
+456
+00:31:42,126 --> 00:31:49,412
+The robot no longer needs to see the future in its mind's eye, it just inherently calculates how the physics will play out based on the latent states.
+
+457
+00:31:49,520 --> 00:31:54,800
+It is a profound shift from a visualization-heavy approach to an intuition-heavy approach.
+
+458
+00:31:54,800 --> 00:32:08,440
+And the data from both the simulation suites and the real-world UR7E tests validate that this intuition is not just faster, but in many complex, contact-heavy cases, significantly more accurate than models relying on generated visual features.
+
+459
+00:32:08,718 --> 00:32:09,900
+The numbers definitely back it up.
+
+460
+00:32:10,158 --> 00:32:18,080
+It really leaves you wondering: If a model can extract perfect physical intuition from the latent space of compressed video data without ever rendering a single image.
+
+461
+00:32:18,440 --> 00:32:30,280
+what other complex human understandings, like complex social dynamics, human behavioral patterns, or advanced spatial navigation, are currently hiding inside the latent layers of our existing foundation models?
+
+462
+00:32:30,830 --> 00:32:34,240
+They might just be waiting for the right architectural gateway to unlock them.
+
+463
+00:32:34,640 --> 00:32:35,760
+Thank you for being with us today.
+
