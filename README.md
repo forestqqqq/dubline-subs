@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Can Weight-Space Programming Replace GRPO for LLM Post-Training?](medias/WQVA0/) | AI Papers Podcast Daily | 2026-12-26 |
 | [AI-Assisted Coding for AEM: Tools, Workflows, and Best Practices](medias/SGQ0P/) | Adobe Experience Manager User Groups | 2026-12-26 |
 | [What's new with the Gemini agent: live demos from Google team](medias/QRRET/) | Google Cloud Tech | 2026-12-26 |
 | [Self-Managing Agent Teams Achieve Collective Intelligence](medias/QCZHV/) | AI Papers Podcast Daily | 2026-12-26 |
