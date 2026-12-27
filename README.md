@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [AI coding in 2026 & what's next in 2027 (from Google engineers)](medias/PV5GG/) | Google Cloud Tech | 2026-12-26 |
 | [INTELLECT-4: Testing a Native Recursive Language Model](medias/PM8KE/) | Fahd Mirza | 2026-12-26 |
 | [INTELLECT-4: Prime Intellect's 284B Model That Manages Its Own Memory](medias/JEX9Q/) | saffyk1 | 2026-12-26 |
 | [Agents Gone Wild - Windows' New Surface Laptop Ultra & RTX Spark Dev Box!](medias/GV0TH/) | This Week in Tech | 2026-12-26 |
