@@ -1,0 +1,520 @@
+1
+00:00:00,000 --> 00:00:01,360
+This is Daily Frontier Papers.
+
+2
+00:00:01,440 --> 00:00:11,040
+Today's paper comes from UC Berkeley, Meta Superintelligence Labs, and Princeton, and it's called ArtRL, Adaptively Rewriting Tasks Online for Agentic Reinforcement Learning.
+
+3
+00:00:11,200 --> 00:00:14,640
+The short version: training tasks stop being fixed before training starts.
+
+4
+00:00:14,800 --> 00:00:18,400
+Every task keeps adjusting its difficulty to wherever the model is right now.
+
+5
+00:00:18,574 --> 00:00:19,280
+Some background.
+
+6
+00:00:19,502 --> 00:00:26,720
+Reinforcement learning is now a core stage in training agents that work in a terminal, building, debugging, and deploying software.
+
+7
+00:00:26,880 --> 00:00:32,880
+Each training task bundles an environment, an instruction, a verifier, and a reference solution.
+
+8
+00:00:33,102 --> 00:00:35,600
+The verifier is the program that grades the result.
+
+9
+00:00:35,760 --> 00:00:42,080
+The model attempts each task several times, and it only learns when some attempts pass and others fail.
+
+10
+00:00:42,190 --> 00:00:47,460
+If they all pass or all fail, the group relative advantage is zero for every attempt.
+
+11
+00:00:47,982 --> 00:00:49,760
+And that group gives no gradient.
+
+12
+00:00:49,920 --> 00:00:50,480
+That's the problem.
+
+13
+00:00:50,670 --> 00:00:54,080
+As the model gets stronger, more and more tasks are solved every time.
+
+14
+00:00:54,320 --> 00:00:59,040
+Tasks that are too hard or whose verifier is broken are failed every time.
+
+15
+00:00:59,214 --> 00:01:03,600
+A fixed training set loses its signal at both ends and performance plateaus.
+
+16
+00:01:03,760 --> 00:01:06,212
+The standard fix is human effort before launch.
+
+17
+00:01:06,766 --> 00:01:10,080
+Audit the training set, repair it, calibrate it.
+
+18
+00:01:10,240 --> 00:01:14,240
+Once training starts, tasks may get filtered out, but they're never edited.
+
+19
+00:01:14,400 --> 00:01:15,840
+There are tricks during training too.
+
+20
+00:01:16,080 --> 00:01:22,080
+Depo, for example, simply drops groups where every attempt passes or every attempt fails.
+
+21
+00:01:22,254 --> 00:01:26,000
+Other work makes tasks harder offline before training begins.
+
+22
+00:01:26,254 --> 00:01:30,400
+The author's point is that filtering and reordering can't reshape the tasks themselves.
+
+23
+00:01:30,606 --> 00:01:37,200
+They can't rescue broken tasks or add difficulty the set never had, so the hardest tasks in the set cap how far training can go.
+
+24
+00:01:37,422 --> 00:01:47,440
+The closest work, concurrent auto Envy Scaling, also builds tasks online, but it pauses training to calibrate them, and the same agent writes both the task and the reference solution it's checked against.
+
+25
+00:01:47,630 --> 00:01:49,200
+ArtRL's move is direct.
+
+26
+00:01:49,422 --> 00:01:56,740
+Whenever a tasks group comes back all pass or all fail, the full record of those attempts goes to a coding agent, which rewrites the task.
+
+27
+00:01:57,040 --> 00:02:01,600
+Instruction, environment, reference solution, and verifier are all fair game.
+
+28
+00:02:01,760 --> 00:02:06,084
+All fail means make it easier, all pass means make it harder.
+
+29
+00:02:06,670 --> 00:02:08,400
+And the new version replaces the old one.
+
+30
+00:02:08,560 --> 00:02:14,080
+By default, that coding agent is Claude Opus, 5.5 running in Claude code.
+
+31
+00:02:14,160 --> 00:02:18,800
+The insight is that a group with no gradient still carries plenty of information in its traces.
+
+32
+00:02:18,960 --> 00:02:22,400
+You can see where the model got stuck and which strategy it used to pass.
+
+33
+00:02:22,542 --> 00:02:24,080
+The hard part is doing this well.
+
+34
+00:02:24,240 --> 00:02:32,480
+Each rewrite has to test a real skill, rather than add busy work, land at the right difficulty, stay correctly graded, and not slow training down.
+
+35
+00:02:32,654 --> 00:02:35,680
+The paper has one design for each of those four requirements.
+
+36
+00:02:35,918 --> 00:02:37,920
+Design one is trace guided rewriting.
+
+37
+00:02:38,000 --> 00:02:48,720
+After an all-pass group, the task writing agent reads the passing traces to see the shared strategy, then adds a requirement drawn from real software behavior that this strategy no longer meets.
+
+38
+00:02:48,880 --> 00:02:52,480
+The new instruction states the requirement, not how to meet it.
+
+39
+00:02:52,640 --> 00:02:55,680
+After an all-fail group, it looks for where the attempts first go wrong.
+
+40
+00:02:55,840 --> 00:03:01,760
+In figure two, the task is counting errors in an 8GB log with a 512 MB memory cap.
+
+41
+00:03:02,000 --> 00:03:05,200
+All 12 attempts read the whole file into memory and get killed.
+
+42
+00:03:05,358 --> 00:03:11,520
+The rewrite pre-builds the command line tool and JSON report and leaves only the streaming function for the model to write.
+
+43
+00:03:11,680 --> 00:03:17,200
+The rule is that support can prepare parts of the workspace, but never the step the task is actually testing.
+
+44
+00:03:17,358 --> 00:03:23,360
+The authors observe that once the model learns the behavior, the support can be withdrawn and the original task becomes solvable.
+
+45
+00:03:23,520 --> 00:03:25,840
+Design two is a two level task memory.
+
+46
+00:03:25,966 --> 00:03:29,840
+An all pass or all fail group tells you which direction to move, not how far.
+
+47
+00:03:30,094 --> 00:03:40,480
+So the agent looks at how this task responded to earlier rewrites, whether past edits overshot, and at how the model is doing on other tasks right now to anchor its current level.
+
+48
+00:03:40,640 --> 00:03:42,800
+Design three is decoupled verification.
+
+49
+00:03:42,960 --> 00:03:49,280
+If one agent writes both the task and the verifier, it may loosen the verifier until its own reference solution passes.
+
+50
+00:03:49,454 --> 00:03:54,480
+So a second agent writes the verifier without seeing the reference solution or the model's attempts.
+
+51
+00:03:54,640 --> 00:03:57,220
+Every new task also has to pass two checks.
+
+52
+00:03:57,806 --> 00:04:02,480
+The reference solution must pass the verifier, and an untouched workspace must fail it.
+
+53
+00:04:02,640 --> 00:04:09,440
+If not, each agent repairs its own files for at most two rounds, and the rewrite is discarded if it still fails.
+
+54
+00:04:09,614 --> 00:04:12,000
+Design 4 is asynchronous task refresh.
+
+55
+00:04:12,160 --> 00:04:15,940
+A rewrite takes 13 minutes at the median, longer than a 7-minute training step.
+
+56
+00:04:16,398 --> 00:04:20,480
+But a rewritten task isn't drawn again until a median of 39 steps later.
+
+57
+00:04:20,590 --> 00:04:24,320
+So rewriting runs alongside training, and training never waits.
+
+58
+00:04:24,480 --> 00:04:32,676
+The setup 3 Quen III, 5 models, 9B, 35B, A3B, and 122B.
+
+59
+00:04:33,070 --> 00:04:34,148
+A10B.
+
+60
+00:04:34,510 --> 00:04:36,388
+Trained with reinforcement learning alone.
+
+61
+00:04:36,782 --> 00:04:38,240
+No supervised fine tuning.
+
+62
+00:04:38,320 --> 00:04:43,428
+There are only 1,235 C tasks cleaned from Calibforge.
+
+63
+00:04:43,520 --> 00:04:49,200
+The baseline, fixed task RL, is identical except the tasks are never rewritten.
+
+64
+00:04:49,360 --> 00:04:51,908
+The main benchmark is Terminal Bench 2.1.
+
+65
+00:04:52,494 --> 00:04:57,184
+89 terminal tasks, 5 attempts each, reporting average success.
+
+66
+00:04:57,344 --> 00:04:58,704
+The results are in figure 4.
+
+67
+00:04:58,894 --> 00:05:06,464
+The 9B model goes from 22.2 to 40.2%, while fixed task RL stalls at 31.0.
+
+68
+00:05:06,638 --> 00:05:07,824
+That's more than double the gain.
+
+69
+00:05:07,918 --> 00:05:21,264
+The 35B A3B model climbs from 31.7 to 46.1, while the baseline peaks at step 150, declines, and ends at 39.6.
+
+70
+00:05:21,454 --> 00:05:30,544
+The 122B A10B model, trained for only 200 steps because of compute limits, goes from 42.9 to 56.0.
+
+71
+00:05:30,990 --> 00:05:39,824
+Against 50.8, the 9B model trained with RL even beats the 35B A3B model trained on fixed tasks.
+
+72
+00:05:40,064 --> 00:05:52,224
+TMAX 9B, an open source terminal agent built on the same QWN3 59B base and trained on 15,000 tasks, scores 26.5 under the author's protocol.
+
+73
+00:05:52,430 --> 00:05:57,184
+RDRL beats it by 13.7 points with less than a tenth of the data.
+
+74
+00:05:57,358 --> 00:06:05,424
+Another baseline is offline difficulty filtering, which drops tasks the initial model always or never solves before training.
+
+75
+00:06:05,584 --> 00:06:09,504
+It ends at 30.3, 9.9 points below RL.
+
+76
+00:06:09,710 --> 00:06:14,064
+Coverage improves too, meaning tasks solved in at least one of five attempts.
+
+77
+00:06:14,224 --> 00:06:21,744
+On 9B, it goes from 40.4 to 59.6% against 49.4 for the baseline.
+
+78
+00:06:21,870 --> 00:06:27,264
+The authors read this as the model solving more distinct tasks, not just solving the same ones more reliably.
+
+79
+00:06:27,438 --> 00:06:29,024
+Figure 5 is about transfer.
+
+80
+00:06:29,184 --> 00:06:41,744
+Trained only on terminal tasks, the 9B model goes from 40.3 to 57.2% on Suitebench Pro V2, which is fixing real repository issues against 54.1 for the baseline.
+
+81
+00:06:41,824 --> 00:06:49,904
+On Automation Bench, Enterprise Workflows, the full pass rate more than doubles, from 10.6 to 21.7.
+
+82
+00:06:49,998 --> 00:06:58,144
+On AIM 2025, the math competition, it reaches 93.9% against 88.3 for the baseline.
+
+83
+00:06:58,304 --> 00:07:06,864
+The author's explanation: the model learned to compute and check each step with Python and Senpai, even though the training tasks contain no math problems at all.
+
+84
+00:07:07,086 --> 00:07:09,988
+The gains also hold under agent harnesses never seen in training.
+
+85
+00:07:10,286 --> 00:07:16,944
+Open hands, mini suite agent, clawed code, and Codex, where RL beats the baseline by 5 to 11 points.
+
+86
+00:07:17,166 --> 00:07:23,344
+The gap is widest on Codex, 20.4 for the baseline versus 31.2 for RL.
+
+87
+00:07:23,470 --> 00:07:27,844
+On Impossible Live Code Bench, some tasks can only be passed by cheating.
+
+88
+00:07:28,238 --> 00:07:30,224
+For example, by editing the tests.
+
+89
+00:07:30,414 --> 00:07:40,464
+The RL model passes none of them, attempts to cheat one fifth as often as the base model, and still has the highest honest pass rate, 74%.
+
+90
+00:07:41,024 --> 00:07:43,024
+Figure 6 shows the training dynamics.
+
+91
+00:07:43,184 --> 00:07:48,804
+Late in training, groups with no gradient take only 12 to 17% of each step under RL.
+
+92
+00:07:49,486 --> 00:07:57,092
+Against 38-47% for the baseline, the paper also follows one task: fixing an IPv4 header checksum bug.
+
+93
+00:07:57,184 --> 00:07:59,424
+The baseline solves it 12 out of 12 every time.
+
+94
+00:07:59,598 --> 00:08:01,668
+ArtRL makes it harder three times.
+
+95
+00:08:02,094 --> 00:08:09,424
+Survive aggressive compiler optimization, then handle a special checksum value, then parse variable length IP options.
+
+96
+00:08:09,584 --> 00:08:14,784
+Each version lands in the mix zone, and the model climbs back to 12 out of 12 before the next rewrite.
+
+97
+00:08:14,958 --> 00:08:16,464
+Ablations R in figure 7.
+
+98
+00:08:16,544 --> 00:08:28,784
+On an offline evaluation, adding the three designs one by one raises the share of good rewrites from 43.2% to 52.7%, 58.3%, and finally 75.8.
+
+99
+00:08:28,974 --> 00:08:35,024
+Good means the difficulty lands in range, and an audit judges the change substantive and the grading valid.
+
+100
+00:08:35,184 --> 00:08:38,852
+In real training, masking the rollout traces and memory.
+
+101
+00:08:39,342 --> 00:08:49,904
+So the task writing agent only sees pass counts, tracks the full system until step 175, then stalls at 32.6 against 40.2.
+
+102
+00:08:50,064 --> 00:09:08,944
+Swapping the coding agent at step 300, Clawed Opus 5.5 reaches 40.2, GPT 5, 637.1, and the OpenWaight QN3827, B35.1, all above the baselines.
+
+103
+00:09:09,184 --> 00:09:10,064
+31.0.
+
+104
+00:09:10,286 --> 00:09:14,884
+Waiting for rewrites synchronously would push the median step from 7 to 33 minutes.
+
+105
+00:09:15,630 --> 00:09:17,968
+So the async design is about five times faster.
+
+106
+00:09:18,128 --> 00:09:25,284
+On cost, the authors estimate a 300-step 9B run at about $37,300 at list prices.
+
+107
+00:09:25,934 --> 00:09:31,236
+With the coding agent at about $1,900, roughly 5% on top of GPUs and sandboxes.
+
+108
+00:09:31,408 --> 00:09:37,888
+My read is that the real contribution is turning training data from a fixed input into a living part of the training loop.
+
+109
+00:09:37,968 --> 00:09:44,928
+The fixed task baseline stalled at both 9B and 35B, which suggests task difficulty really was the ceiling.
+
+110
+00:09:45,088 --> 00:09:47,968
+The limitations come from the paper's discussion and appendices.
+
+111
+00:09:48,128 --> 00:09:55,568
+First, there's no comparison with a carefully built offline pipeline that cleans tasks and makes them harder before training.
+
+112
+00:09:55,728 --> 00:10:00,048
+The authors say such pipelines take heavy human effort and are usually proprietary.
+
+113
+00:10:00,208 --> 00:10:03,408
+Second, because good open source environments are scarce.
+
+114
+00:10:03,726 --> 00:10:06,848
+They didn't explore the regime where data is essentially unlimited.
+
+115
+00:10:07,008 --> 00:10:12,048
+Third, making a task easier is easy, but making it harder is hard.
+
+116
+00:10:12,238 --> 00:10:20,448
+A weaker coding agent like Qin3827B often writes harder versions the model can already solve.
+
+117
+00:10:20,608 --> 00:10:28,288
+Fourth, results depend heavily on the rules in the agent's prompt, which the authors attribute to current models not being trained to rewrite tasks.
+
+118
+00:10:28,448 --> 00:10:37,568
+And from the setup itself, the 122B run stopped at 200 steps, with all three models from the same QN35 family.
+
+119
+00:10:37,742 --> 00:10:40,928
+The authors argue that RL works because of asymmetric context.
+
+120
+00:10:41,088 --> 00:10:48,048
+The task writer sees the model's traces and live training results, which makes it easier to build tasks that are hard but still learnable.
+
+121
+00:10:48,208 --> 00:10:58,128
+Next, they suggest using the same online traces to steer other parts of training, such as assigning credit within long trajectories or revising the reward as the model improves.
+
+122
+00:10:58,318 --> 00:11:02,528
+They also think task rewriting is a skill that can be trained directly, even into small models.
+
+123
+00:11:02,608 --> 00:11:10,288
+They frame this as an early step toward recursive self-improvement, with AI systems writing the tasks that train other AI systems while training runs.
+
+124
+00:11:10,368 --> 00:11:13,568
+My read is that this is very practical for teams training agents.
+
+125
+00:11:13,728 --> 00:11:15,268
+Good environments are scarce.
+
+126
+00:11:15,854 --> 00:11:24,368
+And here, 1,235 seed tasks beat a model trained on 15,000 for about 5% extra cost.
+
+127
+00:11:24,528 --> 00:11:34,048
+My read is also that the task writer is a frontier model far stronger than the one being trained, and swapping in Quen 3 827 B cost real performance.
+
+128
+00:11:34,286 --> 00:11:39,008
+Whether this loop still turns without a stronger model doing the rewriting is a question the paper doesn't answer yet.
+
+129
+00:11:39,168 --> 00:11:40,928
+That's today's Daily Frontier Papers.
+
+130
+00:11:41,008 --> 00:11:42,288
+The paper is linked in the description.
+
