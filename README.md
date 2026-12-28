@@ -6,6 +6,7 @@
 |---|---|---|
 | [Building Muse, Working with Mark Zuckerberg & The Future of AI \| Alexandr Wang, Meta](medias/Z53Y2/) | David Senra | 2026-12-27 |
 | [Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space](medias/Y9FM8/) | AI Papers Podcast Daily | 2026-12-27 |
+| [System Design Course – APIs, Databases, Caching, CDNs, Load Balancing & Production Infra](medias/GJFFZ/) | freeCodeCamp.org | 2026-12-27 |
 | [Cosmos-Latent-Policy (NVIDIA): 5× Faster Robots Without Video Rendering](medias/G3N8Q/) | daily paper study | 2026-12-27 |
 | [INTELLECT-4: architettura, benchmark, costi e limiti](medias/F1QWG/) | Nebula | 2026-12-27 |
 | [The #1 Claude Video Editing Workflow Just Dropped](medias/DE7BT/) | Chase AI | 2026-12-27 |
