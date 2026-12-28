@@ -9,6 +9,7 @@
 | [System Design Course – APIs, Databases, Caching, CDNs, Load Balancing & Production Infra](medias/GJFFZ/) | freeCodeCamp.org | 2026-12-27 |
 | [Cosmos-Latent-Policy (NVIDIA): 5× Faster Robots Without Video Rendering](medias/G3N8Q/) | daily paper study | 2026-12-27 |
 | [INTELLECT-4: architettura, benchmark, costi e limiti](medias/F1QWG/) | Nebula | 2026-12-27 |
+| [How The Top 1% of Engineers Architect Apps with AI \| System Design & Architecture](medias/DMXYT/) | JS Mastery | 2026-12-27 |
 | [The #1 Claude Video Editing Workflow Just Dropped](medias/DE7BT/) | Chase AI | 2026-12-27 |
 | [From Next.js To TanStack Start: Lovable Shows Why](medias/BJQXV/) | ByteGrad | 2026-12-27 |
 | [Claude Projects Just Got Rebuilt (Full Guide)](medias/B5N1S/) | AI Foundations | 2026-12-27 |
