@@ -6,6 +6,7 @@
 |---|---|---|
 | [Building Muse, Working with Mark Zuckerberg & The Future of AI \| Alexandr Wang, Meta](medias/Z53Y2/) | David Senra | 2026-12-27 |
 | [Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space](medias/Y9FM8/) | AI Papers Podcast Daily | 2026-12-27 |
+| [Design with AI - Full Guide (Tools, Workflows, Design Systems)](medias/KSY82/) | UI Collective | 2026-12-27 |
 | [[Agent] Tasks rewritten mid-training \| ArtRL: Adaptively Rewriting Tasks Online for Agentic RL](medias/KGGV8/) | Daily Frontier Papers | 2026-12-27 |
 | [Google's Gemini Titanium is WILD...](medias/K70DB/) | Wes Roth | 2026-12-27 |
 | [System Design Course – APIs, Databases, Caching, CDNs, Load Balancing & Production Infra](medias/GJFFZ/) | freeCodeCamp.org | 2026-12-27 |
