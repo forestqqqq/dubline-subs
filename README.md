@@ -4,6 +4,7 @@
 
 | 视频 | 原作者 | 更新 |
 |---|---|---|
+| [Stanford CME295 Transformers & LLMs \| Autumn 2026 \| Lecture 3 - LLM training](medias/SXE06/) | Stanford Online | 2026-12-28 |
 | [I Tested Opus 5.6 (Full Breakdown vs Astra-6.3 & Gemini 4 Neon)](medias/PW68B/) | Peter Yang | 2026-12-28 |
 | [Building Muse, Working with Mark Zuckerberg & The Future of AI \| Alexandr Wang, Meta](medias/Z53Y2/) | David Senra | 2026-12-27 |
 | [Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space](medias/Y9FM8/) | AI Papers Podcast Daily | 2026-12-27 |
